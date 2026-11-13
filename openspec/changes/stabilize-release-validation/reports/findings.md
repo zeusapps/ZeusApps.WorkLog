@@ -20,6 +20,8 @@ Orchestrator-owned ledger.
 - **Next:** DEV-003 fixes ANALYSIS-030, ANALYSIS-032 and ORCH-004, then a QA fix review `qa-002` (QA-030..049), then the checkpoint commit (needs the user's OK).
 - **DEV-003 and `qa-002` (2026-11-13):** ANALYSIS-030, ANALYSIS-032 and ORCH-004 are verified, with no new findings. Target `files=12 diff=f60920d71d73 untracked=5/9bfd57db6fec`. The orchestrator rebuilt (dashboard at 11:29, Release at 11:36) and ran a final packaged and fixture full run (`soak-20261113-113634`): both 61/61. Task 3.3 evidence on the new code: packaged 3/4, fixture 4/4. The single failure is ORCH-005, which predates this change and is outside the changed code. 3.3 stays unchecked pending the user's decision, because its acceptance says "no test failing". Hygiene re-scan over the 32 committable files is clean (only pattern lists and two pre-existing number false positives).
 - **User decisions (2026-11-13):** 3.3 accepted with ORCH-005 as a known issue (deferred). Commit locally only, with no push or PR yet, so 5.1 stays open until the user pushes or authorizes it.
+- **Checkpoint commit:** `f291c88` (local only, on `change/stabilize-release-validation`).
+- **User decision (2026-11-13):** merge into `main` locally and delete the change branch. Still no push, so 5.1 (CI confirmation) stays open until `main` is pushed.
 - **Next:** 5.1: push the branch and open a PR to main, then confirm that Validate passes and shows its flaky summary.
 
 ## Reservations
