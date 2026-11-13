@@ -8,4 +8,5 @@ dashboard/dist/
 dashboard/.angular/
 dashboard/out-tsc/
 dashboard/playwright-report/
+dashboard/playwright-report-first/
 dashboard/test-results/

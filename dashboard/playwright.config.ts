@@ -7,10 +7,13 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   fullyParallel: false,
   workers: 1,
+  // No per-test retries: the serial tests build on shared fixture state, so a retry cannot pass. On CI, scripts/run-browser-acceptance.ps1
+  // reruns the whole run once from a fresh fixture (a new webServer and regenerated data) and scripts/flaky-summary.ps1 reports the difference.
+  retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   outputDir: "test-results/results",
-  reporter: [["list"], ["html", { open: "never" }]],
+  reporter: [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/report.json" }]],
   use: {
     baseURL: `http://127.0.0.1:${testPort}`,
     channel: process.env["WORKLOG_BROWSER_CHANNEL"] ?? "msedge",

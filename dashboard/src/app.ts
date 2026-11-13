@@ -328,6 +328,8 @@ export class App implements OnDestroy, AfterViewInit {
   private supersessionFollowupEpoch = -1;
   private authorizationEpoch = 0;
   private readerScrollEpoch = 0;
+  /** Position restores of a navigated-to document that are queued but have not run yet. */
+  private pendingPositionRestores = 0;
   private startupAttempt?: Promise<void>;
   private autoStartLive = false;
   private catalogEpoch = 0;
@@ -964,6 +966,14 @@ export class App implements OnDestroy, AfterViewInit {
     // Ask for the full response on those transitions; otherwise preserve the unchanged-content fast path.
     return this.loadDocument(this.readRequest(selected), undefined, true, !(catalogChanged || archiveStateChanged));
   }
+  /**
+   * Puts the reader pane at a remembered position at once. The pane has `scroll-behavior: smooth`, so assigning scrollTop would start
+   * an animation that reads as 0 and that the next scroll write, such as a baseline refresh preserving that 0, cancels.
+   */
+  private restoreScroll(pane: HTMLElement, top: number) {
+    if (typeof pane.scrollTo === "function") pane.scrollTo({ top, behavior: "instant" });
+    else pane.scrollTop = top;
+  }
   private async refreshOpenBaseline(selection: number): Promise<boolean> {
     if (this.destroyed) return false;
     const initial = this.document();
@@ -991,11 +1001,13 @@ export class App implements OnDestroy, AfterViewInit {
         }
         if (current.revision !== selected.revision) continue;
         const restoreFocus = !!readerFocus && document.activeElement === readerFocusedElement;
-        const scrollToPreserve = pane?.scrollTop;
+        // While a navigation's saved position is still queued the pane has not reached it yet; a 0 read here is not the reader's position.
+        const unrestored = this.pendingPositionRestores > 0 && pane?.scrollTop === 0;
+        const scrollToPreserve = unrestored ? undefined : pane?.scrollTop;
         const scrollEpochForRestore = this.readerScrollEpoch;
         this.baseline.set(baseline);
         this.renderDocument(current);
-        if (pane && scrollToPreserve !== undefined) pane.scrollTop = scrollToPreserve;
+        if (pane && scrollToPreserve !== undefined) this.restoreScroll(pane, scrollToPreserve);
         setTimeout(() => {
           if (this.destroyed) return;
           const latest = this.document();
@@ -1003,7 +1015,7 @@ export class App implements OnDestroy, AfterViewInit {
             || latest.revision !== current.revision) return;
           const currentPane = document.querySelector<HTMLElement>(".document-scroll");
           if (currentPane && scrollToPreserve !== undefined && this.readerScrollEpoch === scrollEpochForRestore)
-            currentPane.scrollTop = scrollToPreserve;
+            this.restoreScroll(currentPane, scrollToPreserve);
           if (restoreFocus) {
             const active = document.activeElement;
             const neutralFocus = active === document.body || active === document.documentElement || !active?.isConnected;
@@ -1443,32 +1455,62 @@ export class App implements OnDestroy, AfterViewInit {
   async loadHistory(more = false): Promise<boolean> {
     return this.joined(more ? "history-more" : "history", (newest) => this.loadHistoryNow(newest, more));
   }
+  /** Set while a "Load more" has not been applied, so a refresh that supersedes it can re-issue it from the new snapshot. */
+  private historyMorePending = false;
+  private historyScope(query: TimelineQuery | null) {
+    return query
+      ? JSON.stringify([query.from, query.to, query.timezone, query.groupBy, query.repositories, query.ticket ?? ""])
+      : "";
+  }
   private async loadHistoryNow(newest: (error?: unknown) => Promise<boolean>, more: boolean): Promise<boolean> {
     const epoch = ++this.historyEpoch;
     this.loading.set(true);
     this.error.set("");
+    let reissue = false;
     try {
-      const query =
-        more && this.historyQuery
-          ? {
-              ...this.historyQuery,
-              snapshot: this.timeline()?.snapshot,
-              offset: this.timeline()?.nextOffset ?? 0,
-            }
-          : this.query();
-      const page = await api<Timeline>("timeline", query);
+      if (more && this.historyQuery) {
+        this.historyMorePending = true;
+        const query = { ...this.historyQuery, snapshot: this.timeline()?.snapshot, offset: this.timeline()?.nextOffset ?? 0 };
+        const page = await api<Timeline>("timeline", query);
+        if (epoch !== this.historyEpoch) return newest();
+        page.rows = [...(this.timeline()?.rows ?? []), ...page.rows];
+        this.historyQuery = { ...query, snapshot: page.snapshot, offset: 0 };
+        this.historyMorePending = false;
+        this.timeline.set(page);
+        return true;
+      }
+      const query = this.query();
+      // A refresh in an unchanged scope keeps the rows the reader loaded: it follows nextOffset under one snapshot.
+      const sameScope = this.historyScope(query) === this.historyScope(this.historyQuery);
+      const wanted = sameScope ? (this.timeline()?.rows.length ?? 0) : 0;
+      if (!sameScope) this.historyMorePending = false;
+      reissue = this.historyMorePending;
+      let page = await api<Timeline>("timeline", query);
       if (epoch !== this.historyEpoch) return newest();
-      if (more) page.rows = [...(this.timeline()?.rows ?? []), ...page.rows];
-      this.historyQuery = { ...query, snapshot: page.snapshot, offset: 0 };
+      const rows = [...page.rows];
+      const snapshot = page.snapshot;
+      while (rows.length < wanted && page.nextOffset !== null) {
+        page = await api<Timeline>("timeline", { ...query, snapshot, offset: page.nextOffset });
+        if (epoch !== this.historyEpoch) return newest();
+        rows.push(...page.rows);
+      }
+      page.rows = rows;
+      this.historyQuery = { ...query, snapshot, offset: 0 };
       this.timeline.set(page);
-      return true;
+      if (reissue) this.historyMorePending = false;
+      reissue = reissue && page.nextOffset !== null;
     } catch (error) {
       if (epoch !== this.historyEpoch) return newest(error);
+      this.historyMorePending = false;
       this.report(error);
       return false;
     } finally {
       if (epoch === this.historyEpoch) this.loading.set(false);
     }
+    // The "Load more" this refresh superseded asks for the next page of the refreshed snapshot. This refresh is already applied, so its
+    // result does not wait for that page; the reissued call publishes and reports its own outcome.
+    if (reissue) void this.loadHistory(true);
+    return true;
   }
   private ongoingEpoch = 0;
   async loadOngoing(): Promise<boolean> {
@@ -1970,7 +2012,9 @@ export class App implements OnDestroy, AfterViewInit {
             : "Document updated. Your comment is retained; reselect its passage before saving.",
         );
       if (!poll) this.useDocument(value);
+      this.pendingPositionRestores++;
       setTimeout(() => {
+        this.pendingPositionRestores--;
         // Skip only when this render is no longer the visible one (a newer render, a close or a navigation).
         const visible = this.document();
         if (this.destroyed || render !== this.renderEpoch || !visible || this.documentKey(visible) !== renderedKey) return;
@@ -1981,9 +2025,9 @@ export class App implements OnDestroy, AfterViewInit {
         else {
           const el = document.querySelector<HTMLElement>(".document-scroll");
           if (el)
-            el.scrollTop = same
+            this.restoreScroll(el, same
               ? scroll
-              : (this.preferences.positions?.[this.documentKey(value)] ?? 0);
+              : (this.preferences.positions?.[this.documentKey(value)] ?? 0));
         }
         if (same && poll) restoreReaderFocus(document.querySelector<HTMLElement>(".document-scroll"), readerFocus);
         if (!same && !anchor) {

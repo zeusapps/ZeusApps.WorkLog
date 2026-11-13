@@ -14,6 +14,10 @@ For each release:
    ./scripts/package-update-fixtures.ps1
    ```
 
+   A passing local packaged no-Node browser run is required before tagging. Set `WORKLOG_DASHBOARD_EXECUTABLE` to the packaged `worklog.exe` and `WORKLOG_DASHBOARD_NO_NODE=true`, leave `CI` unset so a test is never retried, and run `npm run test:e2e --prefix dashboard`. Every test must pass. A retry on the Validate runner hides nothing, because its summary names each flaky test, but a local run is the release gate.
+
+   Pushing the feature branch or opening a pull request is recommended, so the Validate workflow (it runs on `pull_request`) checks the change before release day instead of on the release commit.
+
 3. Commit and push main. Observe the GitHub validation workflow and resolve failures.
 4. Push its matching `vMAJOR.MINOR.PATCH` tag. The release workflow independently requires successful Windows validation and rejects tag/application version mismatches.
 5. Observe the publish job. Verify that the public release contains `worklog-VERSION-win-x64.zip` and its `.sha256` file, download them independently, compare the hash, and check the extracted executable version/MCP startup against isolated data.

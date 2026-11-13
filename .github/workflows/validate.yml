@@ -41,8 +41,13 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           $env:WORKLOG_DASHBOARD_EXECUTABLE = (Resolve-Path "artifacts/releases/worklog-$version-win-x64/worklog.exe").Path
           $env:WORKLOG_DASHBOARD_NO_NODE = 'true'
-          npm run test:e2e --prefix dashboard
+          # On CI a failed run is rerun once from a fresh fixture; the step fails only if the rerun fails.
+          ./dashboard/scripts/run-browser-acceptance.ps1
           if ($LASTEXITCODE -ne 0) { throw 'Packaged dashboard acceptance failed' }
+      - name: Packaged dashboard flaky and failed tests
+        if: always()
+        shell: pwsh
+        run: ./dashboard/scripts/flaky-summary.ps1 -Report dashboard/test-results/report.json -FirstReport dashboard/test-results/report.first.json -Title 'Packaged dashboard browser acceptance'
       - name: Mixed-version update and launcher acceptance
         shell: pwsh
         run: ./scripts/package-update-fixtures.ps1
@@ -56,4 +61,8 @@ jobs:
             artifacts/update-smoke/**/evidence.json
             artifacts/launcher-smoke/**/*.json
             dashboard/test-results/results/**
+            dashboard/test-results/report.json
+            dashboard/test-results/report.first.json
+            dashboard/test-results/results-first/**
             dashboard/playwright-report/**
+            dashboard/playwright-report-first/**

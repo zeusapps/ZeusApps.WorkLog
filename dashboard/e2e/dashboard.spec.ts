@@ -5,6 +5,7 @@ import { dirname, resolve, join } from "node:path";
 import { createHmac, randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
+import { expectFreshRows } from "./helpers";
 const testPort = Number(process.env["WORKLOG_DASHBOARD_TEST_PORT"] ?? "47942");
 if (!Number.isInteger(testPort) || testPort < 1 || testPort > 65535 || testPort === 47831)
   throw new Error("WORKLOG_DASHBOARD_TEST_PORT must be a valid test port other than 47831.");
@@ -683,6 +684,31 @@ test("shows factual history, continuation and observation details", async ({
   await page.getByRole("button", { name: "Load more observations" }).click();
   await expect(page.locator(".observation")).toHaveCount(125);
   await expect(page.locator(".detail-footnote")).toContainText("125 of 125");
+});
+
+test("History keeps the loaded rows and shows work recorded by another process", async ({ page }) => {
+  const isolated = await isolatedDailyServer();
+  try {
+    await authorize(page, isolated.baseUrl, isolated.info);
+    await page.getByRole("button", { name: "All repositories", exact: true }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Work history" }).click();
+    await expect(page.getByRole("heading", { name: "Work over time" })).toBeVisible();
+    await expect(page.locator(".timeline-row")).toHaveCount(50);
+    await page.getByRole("button", { name: "Load more work items" }).click();
+    await expect(page.locator(".timeline-row")).toHaveCount(74);
+    const smoke = resolve("../tools/WorkLog.Smoke/bin/Release/net10.0/WorkLog.Smoke.dll");
+    const logged = spawnSync(
+      "dotnet",
+      [smoke, "--dashboard-log", isolated.info.root, "example/worklog", "in_progress", "-", "WL-LIVE-1", new Date().toISOString(), "Recorded while History is open."],
+      { encoding: "utf8", windowsHide: true },
+    );
+    expect(logged.status, logged.stdout + logged.stderr).toBe(0);
+    // The live refresh keeps the 74 loaded rows and adds the new item, instead of collapsing to the first page.
+    await expect(page.locator(".timeline-row").filter({ hasText: "WL-LIVE-1" })).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator(".timeline-row")).toHaveCount(75);
+  } finally {
+    await isolated.close();
+  }
 });
 
 test("keeps links working after archiving and honors repeat no-open launches", async ({
@@ -1556,22 +1582,22 @@ test("links tickets, repositories and branches from recorded facts without navig
   await openHistory(page);
   await ticketFilter(page).fill("DEP-12");
   await ticketFilter(page).press("Enter");
-  await expect(page.locator(".timeline-row")).toHaveCount(2);
+  await expectFreshRows(page.locator(".timeline-row"), 2);
   const hrefs = await page.locator(".timeline-row .ticket-link").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")).sort());
   expect(hrefs).toEqual(["https://company.atlassian.net/browse/DEP-12", "https://other.atlassian.net/browse/DEP-12"]);
   // Azure DevOps organization/project, a recorded URL, an unrecognized scope, and a local-only repository.
   await ticketFilter(page).fill("4211");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row .ticket-link"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://dev.azure.com/contoso/Payments/_workitems/edit/4211']")).toBeVisible();
-  await expect(page.locator(".timeline-row .ticket-link")).toHaveCount(1);
   await ticketFilter(page).fill("REC-5");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row .ticket-link"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://tracker.example.invalid/browse/REC-5']")).toBeVisible();
-  await expect(page.locator(".timeline-row .ticket-link")).toHaveCount(1);
   await ticketFilter(page).fill("UNK-7");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-id")).toHaveText("UNK-7");
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   await expect(page.locator(".timeline-row a")).toHaveCount(0);
   // Copy ID works without a link.
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
@@ -1580,8 +1606,8 @@ test("links tickets, repositories and branches from recorded facts without navig
   // A link opens only after an explicit click, through window.open without the opener.
   await ticketFilter(page).fill("jira:company.atlassian.net:DEP-12");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://company.atlassian.net/browse/DEP-12']")).toBeVisible();
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   await page.evaluate(() => {
     (window as unknown as { opened: unknown[] }).opened = [];
     window.open = ((...args: unknown[]) => ((window as unknown as { opened: unknown[] }).opened.push(args), null)) as typeof window.open;
@@ -1601,8 +1627,8 @@ test("links tickets, repositories and branches from recorded facts without navig
   // No repository or branch link for a local-only identity.
   await ticketFilter(page).fill("DEP-30");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://company.atlassian.net/browse/DEP-30']")).toBeVisible();
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   await expect(page.locator(".timeline-row .ticket-link")).toHaveAttribute("href", "https://company.atlassian.net/browse/DEP-30");
   await page.locator(".timeline-row .row-label").click();
   await expect(detail.locator(".observation")).toHaveCount(1);
@@ -1620,18 +1646,18 @@ test("filters History by ticket, keeps the full lifecycle, and remembers the fil
   await expect(page.locator(".timeline-row")).toHaveCount(50);
   await ticketFilter(page).fill("  jira:other.atlassian.net:DEP-12  ");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://other.atlassian.net/browse/DEP-12']")).toBeVisible();
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   await expect(page.locator(".ticket-filter-active")).toContainText("jira:other.atlassian.net:DEP-12");
   await ticketFilter(page).fill("jira:company.atlassian.net:DEP-12");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://company.atlassian.net/browse/DEP-12']")).toBeVisible();
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   // The company ticket's two observations are 4 days apart: the filter keeps its whole recorded span.
   await expect(page.locator(".timeline-row .row-label small")).toContainText("2 activity dates");
   await ticketFilter(page).fill("DEP-12");
   await ticketFilter(page).press("Enter");
-  await expect(page.locator(".timeline-row")).toHaveCount(2);
+  await expectFreshRows(page.locator(".timeline-row"), 2);
   await expect(page.locator(".timeline-row .ticket-link[href='https://company.atlassian.net/browse/DEP-12']")).toBeVisible();
   await expect(page.locator(".timeline-row .ticket-link[href='https://other.atlassian.net/browse/DEP-12']")).toBeVisible();
   await expect.poll(async () => page.evaluate(async () => (await (await fetch("/api/state")).json()).history?.ticket), { timeout: 20_000 }).toBe("DEP-12");
@@ -1652,8 +1678,8 @@ test("copies a work item as Markdown, loading every observation page", async ({ 
   await openHistory(page);
   await ticketFilter(page).fill("jira:company.atlassian.net:DEP-12");
   await ticketFilter(page).press("Enter");
+  await expectFreshRows(page.locator(".timeline-row"), 1);
   await expect(page.locator(".timeline-row .ticket-link[href='https://company.atlassian.net/browse/DEP-12']")).toBeVisible();
-  await expect(page.locator(".timeline-row")).toHaveCount(1);
   await page.locator(".timeline-row .row-label").click();
   await expect(page.locator(".observation")).toHaveCount(2);
   await page.getByRole("button", { name: "Copy as Markdown" }).click();

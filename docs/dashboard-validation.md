@@ -22,6 +22,17 @@ The packaged executable was exercised with Node.js and the OpenSpec CLI absent f
 
 Browser screenshots, traces on failure, and the HTML report are generated in dashboard/test-results and dashboard/playwright-report. Fixture data remains in artifacts/dashboard-e2e for inspection; these directories are ignored by Git.
 
+## CI fresh rerun and flaky reporting (stabilize-release-validation)
+
+- Playwright `retries` is 0 everywhere. The `dashboard.spec.ts` tests are a serial group over one shared, never-reset fixture, and a retry reruns the whole group on that dirtied fixture. A measured CI-mode rerun (a probe test placed last failed on its first attempt only) took 3.5 minutes for the first pass and then failed at once on its first test (24 change cards where 3 were expected). A per-test retry therefore cannot pass.
+- On CI only, the Validate workflow runs the packaged browser acceptance through `dashboard/scripts/run-browser-acceptance.ps1`. If the first run fails, it runs `npm run test:e2e` once more. Each run starts its own Playwright webServer, which regenerates the fixture data under a new directory and starts a new dashboard process, so the rerun shares nothing with the first run. The step fails only if the rerun fails. Outside CI nothing is rerun, so a new race is still found locally.
+- The first run's evidence is kept beside the rerun's: `test-results/report.first.json`, `test-results/results-first` and `playwright-report-first`. The rerun writes `test-results/report.json`, `test-results/results` and `playwright-report`. All of them are in the `windows-test-results` artifact.
+- `dashboard/scripts/flaky-summary.ps1` compares the two reports and appends to the job summary (`if: always()`): a test that failed in the first run and passed in the rerun is `flaky`, a test that failed in the final run is `failed`, or "None." It never turns a missing report into an error.
+- A flaky entry is a defect to triage like a failure in the next change. The rerun keeps one rare race from blocking a release; it does not make the race acceptable. It costs about 2.5 minutes, and only when something failed.
+- Probe evidence (2026-11-13, a temporary spec using a marker file in a temp directory that the fixture setup does not touch; removed afterwards): with `CI` unset, a test that fails once fails the run (exit 1) and nothing is rerun. With `CI=true`, the same test fails the first run, passes the fresh rerun, the step exits 0 and the summary lists it as flaky. A test that always fails fails the rerun too, the step exits 1, and the summary lists it as failed.
+- Stale-view waits: `e2e/helpers.ts` provides `expectFreshRows`, which waits for the row count of the new result before a strict assertion or click that follows a filter. Do not use it to wait out a product defect.
+- The release procedure requires a passing local packaged no-Node run with `CI` unset before tagging (see `docs/releases.md`).
+
 ## Realtime dashboard updates (`realtime-dashboard-updates`)
 
 ### Current implementation and safe commands
