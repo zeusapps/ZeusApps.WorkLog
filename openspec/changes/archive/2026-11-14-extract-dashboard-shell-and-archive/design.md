@@ -1,6 +1,6 @@
 # Design
 
-The shared decisions are in the [roadmap](../../../docs/roadmaps/dashboard-modernization.md#shared-decisions): frozen behavior, state before views, signal services, child components, aliases, the boundary rule, tests moving with behavior, and the SCSS rules. This document covers only step 1.
+The shared decisions are in the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md#shared-decisions): frozen behavior, state before views, signal services, child components, aliases, the boundary rule, tests moving with behavior, and the SCSS rules. This document covers only step 1.
 
 ## Context
 

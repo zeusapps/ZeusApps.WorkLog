@@ -421,6 +421,8 @@ An expired or already-used launch token SHALL NOT prevent an already-authorized 
 ### Requirement: Cross-process live dashboard updates
 The dashboard SHALL detect committed observation and digest changes from independent compatible writer processes, changes to approved document sources, repository configuration changes, and review/read-state changes. A visible connected browser SHALL refresh affected views from authoritative local data without a manual reload or periodic catalog/document polling. Delivery SHALL preserve complete snapshot and pagination semantics and the current repository, ticket, date, and archive scopes. Changes arriving during an in-flight refresh SHALL remain pending until the affected state is reconciled. Duplicate or out-of-order notifications SHALL NOT replace newer accepted state. After a notification gap, detection failure, connection restart, or visibility resume, the dashboard SHALL reconcile authoritative state rather than assume that every intermediate notification was delivered. Detection SHALL NOT create or migrate a journal or require a particular agent client or a change to existing writer contracts.
 
+When History has shown more than its first page through "Load more", a refresh in the same scope SHALL show at least as many rows as were shown before it, when the journal still has that many, and all of them SHALL come from one consistent snapshot. A "Load more" request that overlaps a refresh SHALL NOT be discarded silently: once the refresh is applied, the next page SHALL be loaded from the refreshed snapshot. A change of repository, ticket, date range, or focused day SHALL still start again from the first page.
+
 #### Scenario: Another process records work
 - **WHEN** an independent compatible MCP server saves an observation while History or Ongoing work is visible
 - **THEN** the affected views update without a page reload, using recorded facts and complete lifecycle context, regardless of which agent integration initiated logging
@@ -444,6 +446,18 @@ The dashboard SHALL detect committed observation and digest changes from indepen
 #### Scenario: Another browser marks a document read
 - **WHEN** an authorized second browser changes shared read state
 - **THEN** read indicators refresh in the first browser without overwriting its unsaved comment, document selection, or local preferences
+
+#### Scenario: Live refresh after loading more History
+- **WHEN** History shows 74 rows after "Load more" and another process records work in the same scope
+- **THEN** the refreshed History shows at least 74 rows from one new snapshot, including the new work, and does not fall back to the first 50
+
+#### Scenario: Load more overlaps a refresh
+- **WHEN** the reader selects "Load more" and a History refresh starts before the next page arrives
+- **THEN** after the refresh is applied the next page is loaded from the refreshed snapshot, and the rows are neither duplicated nor dropped
+
+#### Scenario: Scope change resets History
+- **WHEN** the reader changes the repository, ticket filter, date range, or focused day after loading more History
+- **THEN** History starts again from the first page of the new scope
 
 ### Requirement: Live connection health and recovery
 The dashboard SHALL expose accessible connection states labeled Live, Reconnecting, or Updates paused, and identify the last successful refresh when available. Live SHALL mean that a delivery connection is established and the affected visible resources have successfully reconciled, not merely that a connection opened. Initial connection failure and exhaustion of reconnect attempts SHALL expose a useful Retry action with bounded automatic attempts and no accumulated duplicate notices. Retry SHALL be single-flight. Refresh failures SHALL retain the last readable data, preserve pending changes, and expose recovery without falsely reporting Live. A confirmed authorization failure SHALL stop automatic connection and protected refresh attempts and explain how to authorize the browser again; it SHALL NOT discard drafts. After reconnect or server restart, the browser SHALL establish the current authoritative state before returning to Live. While Live, the state SHALL be presented by a compact header indicator whose accessible name and tooltip give the state and last successful refresh, without a page-level status bar. A page-level status surface SHALL appear for Updates paused, always with Retry, and for Reconnecting only when it persists beyond a short grace period of about two seconds; routine reconciliation within that period SHALL NOT present Reconnecting. The initial connection attempt and deferring work while the tab is hidden are not failures: they SHALL be presented only by the header indicator in a neutral connecting state, never as Updates paused or a page-level bar, until a connection attempt or refresh actually fails.

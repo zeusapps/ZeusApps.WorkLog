@@ -61,7 +61,7 @@ These apply to every step unless a change records a justified exception.
 
 | # | Change | Moves | Status |
 |---|---|---|---|
-| 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
+| 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/archive/2026-11-14-extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
 | 2 | `extract-dashboard-daily-view` | Daily state and digest refresh, `DailyView` | planned |
 | 3 | `extract-dashboard-history-view` | History range, timezone, timeline, search, `HistoryView` | planned |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |
@@ -73,7 +73,7 @@ Steps 2-5 go in this order: from least to most coupled to live sync, with the re
 
 ## Carried into step 2
 
-Step 1 left these items for the next change, from its final review (`openspec/changes/extract-dashboard-shell-and-archive/reports/analysis-002.md`). Step 2 resolves them before Daily registers its own refresh:
+Step 1 left these items for the next change, from its final review (`openspec/changes/archive/2026-11-14-extract-dashboard-shell-and-archive/reports/analysis-002.md`). Step 2 resolves them before Daily registers its own refresh:
 
 - **Declared refresh-job table** (ANALYSIS-021). Job names, domains and order are declared once in live sync. Owners attach parts to a declared name, each part may contribute a scope segment, and a job with no scope part fails loudly instead of being skipped silently.
 - **Live-sync intent methods** (ANALYSIS-022). `refresh(name)` (enqueue, or load now when not connected) and `activate(names)` replace the direct connection and tracker reach-ins in `App`. The remaining reach-ins go by step 5.

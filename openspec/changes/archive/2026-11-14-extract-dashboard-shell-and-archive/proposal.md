@@ -1,6 +1,6 @@
 # Proposal
 
-**Roadmap step 1** of [dashboard modernization](../../../docs/roadmaps/dashboard-modernization.md). The goal, target state and shared decisions live there and are not repeated here.
+**Roadmap step 1** of [dashboard modernization](../../../../docs/roadmaps/dashboard-modernization.md). The goal, target state and shared decisions live there and are not repeated here.
 
 ## Why
 
