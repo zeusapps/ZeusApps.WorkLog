@@ -2,6 +2,9 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": { "analytics": false },
+  "schematics": {
+    "@schematics/angular:component": { "style": "scss" }
+  },
   "projects": {
     "dashboard": {
       "projectType": "application",
@@ -15,7 +18,8 @@
             "index": "src/index.html",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "styles": ["src/styles.css"],
+            "styles": ["src/styles.scss"],
+            "inlineStyleLanguage": "scss",
             "assets": [{ "glob": "favicon.svg", "input": "src", "output": "/" }],
             "outputHashing": "all",
             "extractLicenses": true

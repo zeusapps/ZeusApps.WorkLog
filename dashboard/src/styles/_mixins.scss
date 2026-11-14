@@ -1,0 +1,51 @@
+@use "sass:list";
+
+// Breakpoints in use. Kept as the exact pixel values so the compiled media queries stay identical.
+$bp-600: 600px;
+$bp-760: 760px;
+$bp-850: 850px;
+$bp-1000: 1000px;
+$bp-1100: 1100px;
+$bp-1200: 1200px;
+$bp-1650: 1650px;
+
+@mixin max-width($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+
+@mixin min-width($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+// Repository footer colors: name -> (dark background, dark text, light background). Light text is the same for every color.
+$repository-footer-light-text: #263541;
+$repository-footer-colors: (
+  "teal": (#203b3a, #edf8f4, #e4f3ee),
+  "blue": (#26374a, #f0f5fc, #e8eff9),
+  "sand": (#3c3528, #fbf6e9, #f4efdf),
+  "green": (#2d3b2d, #f1f8ed, #edf4e6),
+  "rose": (#3d2d35, #fbf0f4, #f7eaf0),
+  "violet": (#352f43, #f5f1fc, #f0ebf8),
+  "aqua": (#203940, #edf8fa, #e5f2f4),
+  "amber": (#403328, #fcf4eb, #f7eee3),
+);
+
+// Emits the dark rules for every color, then the light rules for every color, as the stylesheet always had them.
+@mixin repository-footer-rules {
+  @each $name, $c in $repository-footer-colors {
+    :root .board-card[data-repository-color="#{$name}"] {
+      --repository-footer-background: #{list.nth($c, 1)};
+      --repository-footer-text: #{list.nth($c, 2)};
+    }
+  }
+  @each $name, $c in $repository-footer-colors {
+    :root[data-theme="light"] .board-card[data-repository-color="#{$name}"] {
+      --repository-footer-background: #{list.nth($c, 3)};
+      --repository-footer-text: #{$repository-footer-light-text};
+    }
+  }
+}
