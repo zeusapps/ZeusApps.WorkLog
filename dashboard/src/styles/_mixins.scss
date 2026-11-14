@@ -1,3 +1,4 @@
+// Emits no CSS: safe to @use from components.
 @use "sass:list";
 
 // Breakpoints in use. Kept as the exact pixel values so the compiled media queries stay identical.

@@ -3,6 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { App } from "./app";
+import { ActivityStore } from "./state/activity-store";
+import { LiveSyncService } from "./state/live-sync";
 import { baselineKey } from "./reviews";
 import { Catalog, Change, DocumentContent, ReviewItem } from "./models";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
@@ -521,7 +523,7 @@ describe("updated since read", () => {
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "tasks.md", 2, "Two"), item(archived, "design.md", 3, "Old")], unavailable: [] };
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
     app.ready.set(true);
-    app["activityScope"].set("[]");
+    TestBed.inject(ActivityStore).scope.set("[]");
     await app.refreshOverview();
     fixture.detectChanges();
     const cards = Array.from(fixture.nativeElement.querySelectorAll(".change-card")) as HTMLElement[];
@@ -617,12 +619,12 @@ describe("open review comments panel", () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
     primeLiveRevision(app);
-    for (let i = 0; i < 5; i++) await app["receiveRevision"](app["revisionTracker"].desired()!);
+    for (let i = 0; i < 5; i++) await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(server.count("/api/reviews")).toBe(0);
     expect(server.count("/api/reads/summary")).toBe(0);
     server.catalog = { ...server.catalog, revision: "2" };
     await sendRevision(app, { documents: 2, dirty: ["documents"] });
-    await app["receiveRevision"](app["revisionTracker"].desired()!);
+    await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(server.count("/api/reviews")).toBe(1);
     expect(server.count("/api/reads/summary")).toBe(1);
     server.reviews = { items: [], unavailable: [] };
@@ -737,11 +739,11 @@ describe("navigating between changes", () => {
     server.seed("design.md", design);
     await open("design.md");
     primeLiveRevision(app);
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
       authorizationLost: () => {},
     } as any;
     const edited = server.edit("design.md", design.replace("Intro paragraph.", "Intro, rewritten."));

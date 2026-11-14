@@ -1,10 +1,13 @@
+import { TestBed } from "@angular/core/testing";
 import type { App } from "./app";
-import { LiveDomain, RevisionSnapshot, RevisionTracker } from "./live-updates";
+import { LiveDomain, RevisionSnapshot } from "./live-updates";
+import { LiveSyncService } from "./state/live-sync";
 
 const allDomains: LiveDomain[] = ["catalog", "documents", "journal", "digests", "reads"];
 
 export function primeLiveRevision(app: App, patch: Partial<RevisionSnapshot> = {}) {
-  const tracker = app["revisionTracker"] as RevisionTracker;
+  const sync = TestBed.inject(LiveSyncService);
+  const tracker = sync.revisionTracker;
   const value: RevisionSnapshot = {
     instance: "fixture-instance",
     catalog: 1,
@@ -17,13 +20,13 @@ export function primeLiveRevision(app: App, patch: Partial<RevisionSnapshot> = {
   };
   tracker.accept(value);
   tracker.markApplied(value.instance, value, allDomains);
-  app["journalSnapshot"] = value.journal;
-  app["digestRevision"] = value.digests;
+  sync.journalSnapshot = value.journal;
+  sync.digestRevision = value.digests;
   return value;
 }
 
 export function revisionFrom(app: App, patch: Partial<RevisionSnapshot> = {}): RevisionSnapshot {
-  const current = (app["revisionTracker"] as RevisionTracker).desired();
+  const current = TestBed.inject(LiveSyncService).revisionTracker.desired();
   return {
     instance: current?.instance ?? "fixture-instance",
     catalog: current?.catalog ?? 1,
@@ -37,5 +40,5 @@ export function revisionFrom(app: App, patch: Partial<RevisionSnapshot> = {}): R
 }
 
 export function sendRevision(app: App, patch: Partial<RevisionSnapshot> = {}) {
-  return app["receiveRevision"](revisionFrom(app, patch));
+  return TestBed.inject(LiveSyncService).receiveRevision(revisionFrom(app, patch));
 }

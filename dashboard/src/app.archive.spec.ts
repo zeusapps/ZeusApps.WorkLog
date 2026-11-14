@@ -3,6 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { ArchiveView } from "./views/archive-view";
 import type { Catalog, Change, DocumentContent } from "./models";
 
 function archived(name: string, archivedOn: string | null): Change {
@@ -54,13 +55,61 @@ afterEach(() => {
 describe("Archive view and Open in editor", () => {
   it("lists archived changes of the selected repositories newest first and applies the name filter", () => {
     const { app, fixture } = setup();
+    const view = TestBed.createComponent(ArchiveView);
+    const archive = view.componentInstance;
     app.selectedRepos.set(["r"]);
-    expect(app.archiveList().map((e) => e.change.name)).toEqual(["newer", "old", "undated"]);
-    app.archiveFilter.set("OL");
-    expect(app.archiveList().map((e) => e.change.name)).toEqual(["old"]);
+    expect(archive.archiveList().map((e) => e.change.name)).toEqual(["newer", "old", "undated"]);
+    archive.archiveFilter.set("OL");
+    expect(archive.archiveList().map((e) => e.change.name)).toEqual(["old"]);
     app.selectedRepos.set(null);
-    app.archiveFilter.set("");
-    expect(app.archiveList().map((e) => e.change.name)).toEqual(["elsewhere", "newer", "old", "undated"]);
+    archive.archiveFilter.set("");
+    expect(archive.archiveList().map((e) => e.change.name)).toEqual(["elsewhere", "newer", "old", "undated"]);
+    view.destroy();
+    fixture.destroy();
+  });
+
+  it("keeps the name filter and the filtered list when the view switches away and back", async () => {
+    const { app, fixture } = setup();
+    app.selectedRepos.set(["r"]);
+    app.ready.set(true);
+    app.view.set("archive");
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const input = () => root.querySelector<HTMLInputElement>("input.archive-filter")!;
+    const names = () => Array.from(root.querySelectorAll("[data-testid=archive-name]")).map((e) => e.textContent!.trim());
+    input().value = "OL";
+    input().dispatchEvent(new Event("input"));
+    fixture.detectChanges();
+    expect(names()).toEqual(["old"]);
+    app.view.set("ongoing");
+    fixture.detectChanges();
+    expect(root.querySelector("archive-view")).toBeNull();
+    app.view.set("archive");
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(input().value).toBe("OL");
+    expect(names()).toEqual(["old"]);
+    fixture.destroy();
+  });
+
+  it("renders the entries with their test IDs and emits the chosen change or document", () => {
+    const { app, fixture } = setup();
+    app.selectedRepos.set(["r"]);
+    const view = TestBed.createComponent(ArchiveView);
+    view.componentRef.setInput("commentCounts", new Map([["s/v-newer", 2]]));
+    view.detectChanges();
+    const root = view.nativeElement as HTMLElement;
+    const opened: { change: Change; path?: string }[] = [];
+    view.componentInstance.open.subscribe((e) => opened.push(e));
+    expect(root.querySelector("[data-testid=archive-count]")!.textContent!.trim()).toBe("3 changes");
+    expect(Array.from(root.querySelectorAll("[data-testid=archive-name]")).map((e) => e.textContent!.trim())).toEqual(["newer", "old", "undated"]);
+    expect(Array.from(root.querySelectorAll("[data-testid=archive-date]")).map((e) => e.textContent!.trim())).toEqual(["Archived 2026-10-09", "Archived 2026-10-01", "Archive date unknown"]);
+    expect(Array.from(root.querySelectorAll("[data-testid=archive-comments]")).map((e) => e.textContent!.trim())).toEqual(["2 comments"]);
+    root.querySelector<HTMLButtonElement>("[data-testid=archive-name]")!.click();
+    root.querySelector<HTMLElement>(".card-documents button")!.click();
+    expect(opened.map((e) => [e.change.name, e.path])).toEqual([["newer", undefined], ["newer", "design.md"]]);
+    view.destroy();
     fixture.destroy();
   });
 

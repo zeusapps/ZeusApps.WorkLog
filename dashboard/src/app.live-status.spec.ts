@@ -2,7 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App, reconnectingGraceMs } from "./app";
+import { App } from "./app";
+import { ActivityStore } from "./state/activity-store";
+import { reconnectingGraceMs, LiveSyncService } from "./state/live-sync";
 import { Catalog } from "./models";
 
 const catalog = {
@@ -40,7 +42,7 @@ function setup() {
 }
 function stubLoaders(app: App) {
   vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-  vi.spyOn(app, "loadActivity").mockResolvedValue(true);
+  vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
   vi.spyOn(app, "loadHistory").mockResolvedValue(true);
   vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
   vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
@@ -50,10 +52,10 @@ function stubLoaders(app: App) {
 function fakeLive(app: App) {
   return {
     stop: async () => {},
-    markReconciling: () => app.setLiveStatus("reconnecting"),
-    markReconciled: () => app.setLiveStatus("live"),
-    markDeferred: () => app.setLiveStatus("connecting"),
-    markPaused: () => app.setLiveStatus("paused"),
+    markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+    markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+    markDeferred: () => TestBed.inject(LiveSyncService).setLiveStatus("connecting"),
+    markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
   } as never;
 }
 const readerDocument = {
@@ -81,11 +83,11 @@ describe("first launch before the first live revision (ORCH-023)", () => {
       app.view.set(view);
       app["dataLoaded"] = true;
       const markReconciled = vi.fn();
-      app["liveConnection"] = { stop: async () => {}, markReconciled, markPaused: vi.fn() } as never;
+      TestBed.inject(LiveSyncService).liveConnection = { stop: async () => {}, markReconciled, markPaused: vi.fn() } as never;
       const spies = (["loadOngoing", "loadActivity", "loadHistory", "loadDaily"] as const).map(
-        (name) => [name, vi.spyOn(app, name).mockResolvedValue(true)] as const,
+        (name) => [name, (name === "loadActivity" ? vi.spyOn(TestBed.inject(ActivityStore), "load") : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
       );
-      expect(app["revisionTracker"].desired()).toBeNull();
+      expect(TestBed.inject(LiveSyncService).revisionTracker.desired()).toBeNull();
 
       await app["activateLiveScope"]();
 
@@ -103,17 +105,17 @@ describe("first launch before the first live revision (ORCH-023)", () => {
   it("shows Live only after the first revision has reconciled the visible data", async () => {
     const { app, fixture } = setup();
     app["dataLoaded"] = true;
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as never;
     let finishOngoing!: (value: boolean) => void;
     const ongoing = vi
       .spyOn(app, "loadOngoing")
       .mockImplementation(() => new Promise<boolean>((resolve) => { finishOngoing = resolve; }));
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
     vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
     vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
     vi.spyOn(app, "search").mockResolvedValue(true as never);
@@ -126,7 +128,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
     await activation;
     expect(app.liveStatus()).toBe("connecting");
 
-    const revision = app["receiveRevision"]({
+    const revision = TestBed.inject(LiveSyncService).receiveRevision({
       instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [],
     });
     await vi.waitFor(() => expect(ongoing).toHaveBeenCalledTimes(2));
@@ -160,20 +162,20 @@ describe("connecting and hidden-tab states (DEV-044, DEV-045)", () => {
     const live = {
       stop: async () => {},
       markReconciling: vi.fn(),
-      markReconciled: () => app.setLiveStatus("live"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
       markDeferred: vi.fn(),
-      markPaused: vi.fn(() => app.setLiveStatus("paused")),
+      markPaused: vi.fn(() => TestBed.inject(LiveSyncService).setLiveStatus("paused")),
     };
-    app["liveConnection"] = live as never;
+    TestBed.inject(LiveSyncService).liveConnection = live as never;
     const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
-    const success = await app["applyRevisionSnapshot"](snapshot, false);
+    const success = await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false);
     expect(success).toBe(false);
-    expect(app["deferredWhileHidden"]).toBe(true);
-    expect(app["revisionTracker"].pending().length).toBeGreaterThan(0);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending().length).toBeGreaterThan(0);
     // The same revision again (a checkpoint) while still hidden is also only deferred.
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(false);
-    expect(app["deferredWhileHidden"]).toBe(true);
-    await app["receiveRevision"]({ ...snapshot, journal: 6 });
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...snapshot, journal: 6 });
     expect(live.markPaused).not.toHaveBeenCalled();
     expect(live.markReconciling).not.toHaveBeenCalled();
     expect(app.liveStatus()).toBe("connecting");
@@ -181,7 +183,7 @@ describe("connecting and hidden-tab states (DEV-044, DEV-045)", () => {
     // The tab becomes visible: the pending work reconciles and Live is shown.
     vi.spyOn(document, "hidden", "get").mockReturnValue(false);
     stubLoaders(app);
-    expect(await app["applyRevisionSnapshot"]({ ...snapshot, journal: 6 }, false)).toBe(true);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot({ ...snapshot, journal: 6 }, false)).toBe(true);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -189,33 +191,33 @@ describe("connecting and hidden-tab states (DEV-044, DEV-045)", () => {
   it("is not Live while a newer revision waits for a hidden tab, and reconciles after it becomes visible (ANALYSIS-781)", async () => {
     const { app, fixture } = setup();
     stubLoaders(app);
-    app["liveConnection"] = fakeLive(app);
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive(app);
     const first = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
-    await app["receiveRevision"](first);
+    await TestBed.inject(LiveSyncService).receiveRevision(first);
     expect(app.liveStatus()).toBe("live");
 
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    await app["receiveRevision"]({ ...first, journal: 6 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...first, journal: 6 });
     expect(app.liveStatus()).toBe("connecting");
-    expect(app["revisionTracker"].pending()).toContain("journal");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
 
     hidden.mockReturnValue(false);
-    await app["receiveRevision"]({ ...first, journal: 6 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...first, journal: 6 });
     expect(app.liveStatus()).toBe("live");
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     fixture.destroy();
   });
 
   it("does not pause when window focus resumes before the visibility change (ANALYSIS-781)", async () => {
     const { app, fixture } = setup();
     stubLoaders(app);
-    app["liveConnection"] = fakeLive(app);
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive(app);
     const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(false);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
     hidden.mockReturnValue(false);
     // Focus arrives first: the apply is not marked forced by visibilitychange yet.
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(true);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(true);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -226,30 +228,30 @@ describe("reader status follows the grace period (ANALYSIS-782, QA-650)", () => 
     vi.useFakeTimers();
     const { app, fixture } = setup();
     app.document.set(readerDocument);
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     const strip = () => el(fixture, "[data-testid=reader-live-status]")!;
     const dot = () => el(fixture, ".reader-meta .live-dot")!;
     expect(strip().dataset["state"]).toBe("live");
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs - 200);
     fixture.detectChanges();
     expect(strip().dataset["state"]).toBe("live");
     expect(strip().textContent).not.toContain("Reconnecting");
     expect(dot().dataset["state"]).toBe("live");
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     expect(strip().textContent).not.toContain("Reconnecting");
     // Paused stays immediate, with Retry.
-    app.setLiveStatus("paused");
+    TestBed.inject(LiveSyncService).setLiveStatus("paused");
     fixture.detectChanges();
     expect(strip().dataset["state"]).toBe("paused");
     expect(strip().querySelector("button")).not.toBeNull();
     // A Reconnecting that outlasts the grace period is shown.
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs + 50);
     fixture.detectChanges();
@@ -271,9 +273,9 @@ describe("presented status details", () => {
   it("shows Reconnecting on the header only after the grace period", async () => {
     vi.useFakeTimers();
     const { app, fixture } = setup();
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs + 50);
     fixture.detectChanges();
@@ -285,10 +287,10 @@ describe("presented status details", () => {
   it("shows paused, not Live, when paused and reconnecting happen with no rendering between (ANALYSIS-800)", () => {
     const { app, fixture } = setup();
     app.document.set(readerDocument);
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
-    app.setLiveStatus("paused");
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("paused");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     expect(el(fixture, "[data-testid=reader-live-status]")!.dataset["state"]).toBe("paused");
     expect(el(fixture, ".reader-meta .live-dot")!.dataset["state"]).toBe("paused");
@@ -298,18 +300,18 @@ describe("presented status details", () => {
   it("retries a failed refresh on the first visible apply after a deferral, whichever event comes first", async () => {
     const { app, fixture } = setup();
     stubLoaders(app);
-    app["liveConnection"] = fakeLive(app);
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive(app);
     let fail = true;
     vi.spyOn(app, "loadOngoing").mockImplementation(async () => !fail);
     const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(false);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(false);
-    expect(app["deferredWhileHidden"]).toBe(true);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
     hidden.mockReturnValue(false);
     fail = false;
-    expect(await app["applyRevisionSnapshot"](snapshot, false)).toBe(true);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(true);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     fixture.destroy();
   });
 });
@@ -317,7 +319,7 @@ describe("presented status details", () => {
 describe("live status presentation", () => {
   it("shows no page-level bar while Live and exposes the state on the header indicator", () => {
     const { app, fixture } = setup();
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
     fixture.detectChanges();
     expect(el(fixture, ".live-status")).toBeNull();
@@ -334,9 +336,9 @@ describe("live status presentation", () => {
   it("does not show a Reconnecting bar for a reconciliation shorter than the grace period", async () => {
     vi.useFakeTimers();
     const { app, fixture } = setup();
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs - 100);
     fixture.detectChanges();
@@ -345,7 +347,7 @@ describe("live status presentation", () => {
     expect(el(fixture, ".live-indicator")!.dataset["state"]).toBe("live");
     expect(el(fixture, ".live-indicator")!.getAttribute("title")).toMatch(/^Live/);
     expect(el(fixture, ".live-indicator")!.getAttribute("aria-label")).toContain("Live");
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs * 2);
     fixture.detectChanges();
@@ -358,7 +360,7 @@ describe("live status presentation", () => {
   it("shows the Reconnecting bar once the grace period has passed and removes it when Live returns", async () => {
     vi.useFakeTimers();
     const { app, fixture } = setup();
-    app.setLiveStatus("reconnecting");
+    TestBed.inject(LiveSyncService).setLiveStatus("reconnecting");
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(reconnectingGraceMs + 50);
     fixture.detectChanges();
@@ -367,7 +369,7 @@ describe("live status presentation", () => {
     expect(bar.textContent).toContain("Reconnecting");
     expect(bar.querySelector("button")).toBeNull();
     expect(el(fixture, "[data-testid=live-announcer]")!.textContent).toContain("Reconnecting");
-    app.setLiveStatus("live");
+    TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     expect(el(fixture, ".live-status")).toBeNull();
     expect(el(fixture, "[data-testid=live-announcer]")!.textContent).toContain("Live");
@@ -376,7 +378,7 @@ describe("live status presentation", () => {
 
   it("shows the paused bar with Retry immediately and announces it politely", () => {
     const { app, fixture } = setup();
-    app.setLiveStatus("paused");
+    TestBed.inject(LiveSyncService).setLiveStatus("paused");
     app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
     fixture.detectChanges();
     const bar = el(fixture, ".live-status")!;
@@ -400,9 +402,9 @@ describe("keyboard focus during Retry updates (ANALYSIS-705)", () => {
   function paused(withReader: boolean) {
     const { app, fixture } = setup();
     document.body.appendChild(fixture.nativeElement);
-    app["liveConnection"] = { retry: () => new Promise<boolean>(() => {}), stop: async () => {}, markPaused: () => {} } as never;
+    TestBed.inject(LiveSyncService).liveConnection = { retry: () => new Promise<boolean>(() => {}), stop: async () => {}, markPaused: () => {} } as never;
     if (withReader) app.document.set(readerDocument);
-    app.setLiveStatus("paused");
+    TestBed.inject(LiveSyncService).setLiveStatus("paused");
     fixture.detectChanges();
     return { app, fixture };
   }

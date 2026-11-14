@@ -3,6 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { ActivityStore } from "./state/activity-store";
+import { LiveSyncService } from "./state/live-sync";
 import type { Catalog, Change, ChangeActivity, Entry, Row, Ticket } from "./models";
 
 const linked: Ticket = { provider: "jira", scope: "company.atlassian.net", id: "DEP-12" };
@@ -149,7 +151,7 @@ describe("quiet active changes", () => {
 
   it("marks a 15-day change quiet with its latest date, leaves a 13-day change alone, and flags a change without activity", () => {
     const { app, fixture, element } = setup();
-    app["activityScope"].set("[]");
+    TestBed.inject(ActivityStore).scope.set("[]");
     app.activity.set([activity("recent", 13), activity("old", 15)]);
     fixture.detectChanges();
     const result = chips(element);
@@ -165,7 +167,7 @@ describe("quiet active changes", () => {
     const { app, fixture, element } = setup();
     fixture.detectChanges();
     expect(Object.values(chips(element)).flat()).toEqual([]);
-    app["activityScope"].set(JSON.stringify(["other"]));
+    TestBed.inject(ActivityStore).scope.set(JSON.stringify(["other"]));
     app.selectedRepos.set(["github.com/acme/api"]);
     fixture.detectChanges();
     expect(Object.values(chips(element)).flat()).toEqual([]);
@@ -179,15 +181,15 @@ describe("quiet active changes", () => {
       calls.push(String(path));
       return Response.json([]);
     });
-    await app.loadActivity();
-    await app.loadActivity();
+    await TestBed.inject(ActivityStore).load();
+    await TestBed.inject(ActivityStore).load();
     expect(calls).toEqual(["/api/activity/changes"]);
-    app["journalSnapshot"] = 5;
-    await app.loadActivity();
+    TestBed.inject(LiveSyncService).journalSnapshot = 5;
+    await TestBed.inject(ActivityStore).load();
     expect(calls).toHaveLength(2);
     app.view.set("history");
-    app["journalSnapshot"] = 6;
-    await app.loadActivity();
+    TestBed.inject(LiveSyncService).journalSnapshot = 6;
+    await TestBed.inject(ActivityStore).load();
     expect(calls).toHaveLength(2);
     fixture.destroy();
   });

@@ -3,6 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
+import { ActivityStore } from "./state/activity-store";
+import { LiveSyncService } from "./state/live-sync";
 import { localDate } from "./api";
 import { validTimezone } from "./range";
 import { Catalog, Change, DailyDigest, DocumentContent } from "./models";
@@ -503,7 +505,7 @@ describe("revision-driven updates", () => {
     app.ready.set(true);
     app["now"] = () => clock.now;
     app["evaluate"]();
-    app["journalSnapshot"] = server.catalog.journalSnapshot;
+    TestBed.inject(LiveSyncService).journalSnapshot = server.catalog.journalSnapshot;
     app.searchText = "needle";
     await app.search();
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md" });
@@ -528,11 +530,11 @@ describe("revision-driven updates", () => {
 
   describe("a load superseded by a foreground call of the same loader (ANALYSIS-702)", () => {
     const stubLive = (app: App) => {
-      app["liveConnection"] = {
+      TestBed.inject(LiveSyncService).liveConnection = {
         stop: async () => {},
-        markReconciling: () => app.setLiveStatus("reconnecting"),
-        markReconciled: () => app.setLiveStatus("live"),
-        markPaused: () => app.setLiveStatus("paused"),
+        markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+        markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+        markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
         authorizationLost: () => {},
       } as any;
     };
@@ -566,7 +568,7 @@ describe("revision-driven updates", () => {
       held.release(Response.json({ items: [], unavailable: [] }));
       await refresh;
 
-      expect(app["revisionTracker"].pending()).toEqual([]);
+      expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
       expect(app.liveStatus()).toBe("live");
       expect(held.requests()).toBe(2);
       fixture.destroy();
@@ -587,7 +589,7 @@ describe("revision-driven updates", () => {
       await refresh;
 
       expect(app.liveStatus()).toBe("paused");
-      expect(app["revisionTracker"].pending().length).toBeGreaterThan(0);
+      expect(TestBed.inject(LiveSyncService).revisionTracker.pending().length).toBeGreaterThan(0);
       fixture.destroy();
     });
 
@@ -647,7 +649,7 @@ describe("revision-driven updates", () => {
       await more;
       await refresh;
 
-      expect(app["revisionTracker"].pending()).toContain("journal");
+      expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
       expect(app.liveStatus()).toBe("paused");
       fixture.destroy();
     });
@@ -679,9 +681,9 @@ describe("revision-driven updates", () => {
     await open(app, server, clock);
     const rendered = app.html();
     const current = app.document();
-    const same = app["revisionTracker"].desired()!;
-    await app["receiveRevision"](same);
-    await app["receiveRevision"]({ ...same, dirty: ["documents", "journal"] });
+    const same = TestBed.inject(LiveSyncService).revisionTracker.desired()!;
+    await TestBed.inject(LiveSyncService).receiveRevision(same);
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...same, dirty: ["documents", "journal"] });
     expect(server.calls).toEqual([]);
     expect(puts(server)).toHaveLength(0);
     expect(app.html()).toBe(rendered);
@@ -697,11 +699,11 @@ describe("revision-driven updates", () => {
     app["now"] = () => clock.now;
     app.view.set("history");
     app["evaluate"]();
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     const initial = {
       instance: "startup-instance",
@@ -713,13 +715,13 @@ describe("revision-driven updates", () => {
       dirty: [],
     };
 
-    await app["receiveRevision"](initial);
+    await TestBed.inject(LiveSyncService).receiveRevision(initial);
 
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.lastSuccessfulRefresh()).toBe(clock.now.toISOString());
     expect(app.liveStatus()).toBe("live");
     const requestsAfterSnapshot = [...server.calls];
-    await app["receiveRevision"](initial);
+    await TestBed.inject(LiveSyncService).receiveRevision(initial);
     expect(server.calls).toEqual(requestsAfterSnapshot);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
@@ -733,12 +735,12 @@ describe("revision-driven updates", () => {
     app.view.set("daily");
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-    app["liveConnection"] = {
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     let finishDaily!: (response: Response) => void;
     const originalFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -764,7 +766,7 @@ describe("revision-driven updates", () => {
       dirty: [],
     };
 
-    const snapshot = app["receiveRevision"](initial);
+    const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
     const activation = app["activateLiveScope"]();
     await Promise.resolve();
@@ -774,17 +776,17 @@ describe("revision-driven updates", () => {
 
     expect(server.count("/api/daily")).toBe(1);
     expect(app.dailyData()?.digest).toEqual(daily);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
 
     vi.mocked(globalThis.fetch).mockImplementation(originalFetch);
-    await app["receiveRevision"]({ ...initial, journal: 6 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 6 });
     expect(server.count("/api/daily")).toBe(2);
-    await app["receiveRevision"]({ ...initial, journal: 6, digests: 4 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 6, digests: 4 });
     expect(server.count("/api/daily")).toBe(3);
-    await app["receiveRevision"]({ ...initial, journal: 7, digests: 5 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 7, digests: 5 });
     expect(server.count("/api/daily")).toBe(4);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -795,12 +797,12 @@ describe("revision-driven updates", () => {
     app.view.set("daily");
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-    app["liveConnection"] = {
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     const originalFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -818,11 +820,11 @@ describe("revision-driven updates", () => {
       dirty: [],
     };
 
-    await app["receiveRevision"](initial);
+    await TestBed.inject(LiveSyncService).receiveRevision(initial);
 
     expect(server.count("/api/daily")).toBe(1);
-    expect(app["revisionTracker"].pending()).toContain("journal");
-    expect(app["revisionTracker"].pending()).toContain("digests");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("digests");
     expect(app.liveStatus()).toBe("paused");
     expect(app.dailyData()).toBeNull();
     fixture.destroy();
@@ -835,12 +837,12 @@ describe("revision-driven updates", () => {
     app.dailyDay = "2026-01-01";
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-    app["liveConnection"] = {
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     const responses: Array<(response: Response) => void> = [];
     const originalFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -858,7 +860,7 @@ describe("revision-driven updates", () => {
       reads: 1,
       dirty: [],
     };
-    const snapshot = app["receiveRevision"](initial);
+    const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
 
     app.dailyDay = "2025-12-31";
@@ -874,7 +876,7 @@ describe("revision-driven updates", () => {
     await Promise.all([snapshot, activation]);
 
     expect(app.dailyData()?.digest.day).toBe("2025-12-31");
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -891,12 +893,12 @@ describe("revision-driven updates", () => {
       app["evaluate"]();
       vi.spyOn(app, "loadHistory").mockResolvedValue(true);
       vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-      vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-      app["liveConnection"] = {
+      vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+      TestBed.inject(LiveSyncService).liveConnection = {
         stop: async () => {},
-        markReconciling: () => app.setLiveStatus("reconnecting"),
-        markReconciled: () => app.setLiveStatus("live"),
-        markPaused: () => app.setLiveStatus("paused"),
+        markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+        markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+        markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
       } as any;
       const responses: Array<(response: Response) => void> = [];
       const originalFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -915,7 +917,7 @@ describe("revision-driven updates", () => {
         dirty: [],
       };
       const selectionEpoch = app["selectionEpoch"];
-      const snapshot = app["receiveRevision"](initial);
+      const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
       await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
 
       let contextRefresh: Promise<unknown> = Promise.resolve();
@@ -938,7 +940,7 @@ describe("revision-driven updates", () => {
       expect(app.dailyData()).toBeNull();
       expect(app.dailyLoading()).toBe(true);
       expect(app.liveStatus()).toBe("reconnecting");
-      expect(app["revisionTracker"].pending()).not.toEqual([]);
+      expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).not.toEqual([]);
       if (scopeChange === "timezone") expect(server.calls.filter((call) => call.path === "/api/daily")[1].body.timezone).toBe("Europe/Warsaw");
       if (scopeChange === "repositories") expect(server.calls.filter((call) => call.path === "/api/daily")[1].body.repositories).toEqual(["r"]);
 
@@ -946,7 +948,7 @@ describe("revision-driven updates", () => {
       await Promise.all([snapshot, contextRefresh]);
       expect(app.dailyData()?.digest.day).toBe("2026-03-25");
       expect(app.dailyLoading()).toBe(false);
-      expect(app["revisionTracker"].pending()).toEqual([]);
+      expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
       expect(app.liveStatus()).toBe("live");
       fixture.destroy();
     },
@@ -959,12 +961,12 @@ describe("revision-driven updates", () => {
     app.dailyDay = "2026-01-01";
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-    app["liveConnection"] = {
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
       authorizationLost: vi.fn(),
     } as any;
     let failOld!: (response: Response) => void;
@@ -985,7 +987,7 @@ describe("revision-driven updates", () => {
       reads: 1,
       dirty: [],
     };
-    const snapshot = app["receiveRevision"](initial);
+    const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
     app.dailyDay = "2025-12-31";
     app["selectionEpoch"]++;
@@ -998,8 +1000,8 @@ describe("revision-driven updates", () => {
     expect(app.error()).toContain("Latest authorization expired.");
     expect(app.error()).not.toContain("Old day unavailable.");
     expect(app.unauthorized()).toBe(true);
-    expect(app["revisionTracker"].pending()).toContain("journal");
-    expect(app["revisionTracker"].pending()).toContain("digests");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("digests");
     expect(app.liveStatus()).toBe("paused");
     fixture.destroy();
   });
@@ -1011,23 +1013,23 @@ describe("revision-driven updates", () => {
     app["evaluate"]();
     vi.spyOn(app, "loadHistory").mockResolvedValue(true);
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(app, "loadActivity").mockResolvedValue(true);
-    app["liveConnection"] = {
+    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     const initial = primeLiveRevision(app);
-    await app["receiveRevision"]({ ...initial, journal: 2, digests: 2 });
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 2, digests: 2 });
     expect(server.count("/api/daily")).toBe(0);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
 
     app.view.set("daily");
     await app["activateLiveScope"]();
 
     expect(server.count("/api/daily")).toBe(1);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -1074,11 +1076,11 @@ describe("revision-driven updates", () => {
         : Promise.resolve(Response.json(stored));
     });
 
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
@@ -1088,7 +1090,7 @@ describe("revision-driven updates", () => {
     await refresh;
     expect(app.document()?.text).toContain("Latest text");
     expect(app.baseline()?.revision).toBe(stored.revision);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     expect(server.count("/api/reads/get")).toBe(2);
     fixture.destroy();
@@ -1115,11 +1117,11 @@ describe("revision-driven updates", () => {
         ? new Promise<Response>((resolve) => { finishBaseline = resolve; })
         : Promise.resolve(Response.json({ error: "Read baseline is unavailable." }, { status: 503 }));
     });
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
     const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
@@ -1130,7 +1132,7 @@ describe("revision-driven updates", () => {
 
     expect(app.comment()).toBe("Unsaved comment");
     expect(app.document()?.text).toContain("Latest text");
-    expect(app["revisionTracker"].pending()).toEqual(["documents", "reads"]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual(["documents", "reads"]);
     expect(app.liveStatus()).toBe("paused");
     fixture.destroy();
   });
@@ -1150,11 +1152,11 @@ describe("revision-driven updates", () => {
       if (++reads === 1) return new Promise<Response>((resolve) => { finishBaseline = resolve; });
       return Promise.resolve(Response.json({ revision: "current-baseline", text: "# Current selection" }));
     });
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
     const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
@@ -1169,7 +1171,7 @@ describe("revision-driven updates", () => {
     expect(app.document()?.path).toBe("tasks.md");
     expect(app.baseline()?.revision).toBe("current-baseline");
     expect(server.count("/api/reads/get")).toBe(2);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -1189,11 +1191,11 @@ describe("revision-driven updates", () => {
       if (++baselineReads === 1) return new Promise<Response>((resolve) => { finishOldBaseline = resolve; });
       return Promise.resolve(Response.json({ revision: "tasks-baseline", text: "# Tasks\n\nBody" }));
     });
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
     const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
@@ -1206,7 +1208,7 @@ describe("revision-driven updates", () => {
     expect(app.document()?.path).toBe("tasks.md");
     expect(app.baseline()?.revision).toBe("tasks-baseline");
     expect(server.count("/api/reads/get")).toBe(3);
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
   });
@@ -1227,11 +1229,11 @@ describe("revision-driven updates", () => {
         ? new Promise<Response>((resolve) => { finishFirstCatalog = resolve; })
         : realFetch(input, options);
     });
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
     const documentsCheckpoint = { catalog: 1, documents: 2, dirty: ["documents"] };
@@ -1245,7 +1247,7 @@ describe("revision-driven updates", () => {
     const catalogCount = server.count("/api/catalog");
     await sendRevision(app, documentsCheckpoint);
     expect(app.document()?.path).toBe("tasks.md");
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     expect(catalogCount).toBeGreaterThanOrEqual(2);
     expect(server.count("/api/catalog")).toBe(catalogCount);
@@ -1405,12 +1407,12 @@ describe("revision-driven updates", () => {
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => String(input) === "/api/reads/get"
       ? (server.calls.push({ path: "/api/reads/get", method: options?.method ?? "GET", body: options?.body ? JSON.parse(options.body as string) : undefined }), Promise.resolve(Response.json({ error: "Unauthorized" }, { status: 401 })))
       : realFetch(input, options));
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       authorizationLost: () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
     await sendRevision(app, { reads: 2, dirty: ["reads"] });
@@ -1419,7 +1421,7 @@ describe("revision-driven updates", () => {
     expect(app.unauthorized()).toBe(true);
     expect(app.liveStatus()).toBe("paused");
     expect(server.count("/api/reads/get")).toBe(1);
-    expect(app["revisionTracker"].pending()).toEqual(["reads"]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual(["reads"]);
     fixture.destroy();
   });
 
@@ -1491,7 +1493,7 @@ describe("revision-driven updates", () => {
     await refresh;
     expect(server.count("/api/document")).toBe(1);
     expect(app.document()?.text).toContain("Saved after external edit");
-    expect(app["revisionTracker"].pending()).toEqual([]);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.lastSuccessfulRefresh()).not.toBeNull();
     fixture.destroy();
   });
@@ -1499,7 +1501,7 @@ describe("revision-driven updates", () => {
   it("shows an accessible paused status and preserves the last successful refresh", () => {
     const { app, fixture } = setup();
     app.ready.set(true);
-    app.setLiveStatus("paused");
+    TestBed.inject(LiveSyncService).setLiveStatus("paused");
     app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
     fixture.detectChanges();
     const status = fixture.nativeElement.querySelector(".live-status") as HTMLElement;
@@ -1527,12 +1529,12 @@ describe("revision-driven updates", () => {
     for (const [state, label] of [["live", "Live"], ["reconnecting", "Reconnecting"], ["paused", "Updates paused"]] as const) {
       it(`shows ${state} truthfully, with one live region and a state-bound dot`, async () => {
         const { app, fixture } = await openReader();
-        app.setLiveStatus(state);
+        TestBed.inject(LiveSyncService).setLiveStatus(state);
         app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
         fixture.detectChanges();
         // Reconnecting is presented only after the grace period; paused and Live are immediate.
         if (state === "reconnecting") {
-          app["reconnectingLong"].set(true);
+          TestBed.inject(LiveSyncService)["reconnectingLong"].set(true);
           fixture.detectChanges();
         }
         const el = reader(fixture);
@@ -1554,8 +1556,8 @@ describe("revision-driven updates", () => {
       const { app, fixture } = await openReader();
       const retry = vi.fn(async () => {});
       const stop = vi.fn();
-      app["liveConnection"] = { retry, stop } as never;
-      app.setLiveStatus("paused");
+      TestBed.inject(LiveSyncService).liveConnection = { retry, stop } as never;
+      TestBed.inject(LiveSyncService).setLiveStatus("paused");
       fixture.detectChanges();
       const before = app.document();
       const button = reader(fixture).querySelector("button") as HTMLButtonElement;
@@ -1618,7 +1620,7 @@ describe("revision-driven updates", () => {
     app.timezone = "Europe/Warsaw";
     app.ready.set(true);
     app.activity.set([{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }]);
-    app["activityScope"].set("[]");
+    TestBed.inject(ActivityStore).scope.set("[]");
     app["evaluate"]();
     const card = app.fullBoard().in_progress.find((item) => item.kind === "change")!;
     expect(app.quiet(card)).toBe(false);
@@ -1685,11 +1687,11 @@ describe("revision-driven updates", () => {
     app.dailyDay = "2026-03-25";
     app.ready.set(true);
     app["evaluate"]();
-    app["liveConnection"] = {
+    TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
-      markReconciling: () => app.setLiveStatus("reconnecting"),
-      markReconciled: () => app.setLiveStatus("live"),
-      markPaused: () => app.setLiveStatus("paused"),
+      markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
     primeLiveRevision(app);
     const dailyLine = (id: string, summary: string) => ({
@@ -1778,8 +1780,8 @@ describe("revision-driven updates", () => {
       tickets: [],
     }]);
     app["ongoingScope"].set("[]");
-    app["activityScope"].set("[]");
-    app["activityKey"] = "1|[]";
+    TestBed.inject(ActivityStore).scope.set("[]");
+    TestBed.inject(ActivityStore)["key"] = "1|[]";
     app["evaluate"]();
     const changeCard = app.fullBoard().in_progress.find((card) => card.kind === "change")!;
     expect(app.quiet(changeCard)).toBe(false);
@@ -1794,7 +1796,7 @@ describe("revision-driven updates", () => {
     });
     const liveStatesWereReconciled = [] as boolean[];
     const live = {
-      resume: vi.fn(async () => app["applyRevisionSnapshot"]({
+      resume: vi.fn(async () => TestBed.inject(LiveSyncService).applyRevisionSnapshot({
         instance: "fixture-instance",
         catalog: 1,
         documents: 2,
@@ -1810,13 +1812,13 @@ describe("revision-driven updates", () => {
           && app.quiet(app.fullBoard().in_progress.find((card) => card.kind === "change")!)
           && !app.fullBoard().in_progress.some((card) => card.kind === "adhoc"),
         );
-        app.setLiveStatus("live");
+        TestBed.inject(LiveSyncService).setLiveStatus("live");
       }),
-      markPaused: vi.fn(() => app.setLiveStatus("paused")),
-      markReconciling: vi.fn(() => app.setLiveStatus("reconnecting")),
+      markPaused: vi.fn(() => TestBed.inject(LiveSyncService).setLiveStatus("paused")),
+      markReconciling: vi.fn(() => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting")),
       stop: async () => {},
     };
-    app["liveConnection"] = live as any;
+    TestBed.inject(LiveSyncService).liveConnection = live as any;
     server.calls.length = 0;
     app["armClockTimer"]();
     hidden.mockReturnValue(true);

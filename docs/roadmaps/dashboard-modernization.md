@@ -40,10 +40,11 @@ These apply to every step unless a change records a justified exception.
 2. **State before views.** A view moves only after the data it shows has an owner outside `App`. The live revision pipeline refreshes every view, so it moves first (step 1). Each data owner registers its own refreshes with `LiveSyncService`, keeping the same job names, domains, tokens, order and guards.
 3. **Plain signal-based `@Injectable({ providedIn: "root" })` services, with no state library.** Services expose read-only signals and intent methods.
 4. **Views are child components inside the existing `view()` switch.** The router mapping already works, and the unit specs stub the `Router`. Converting to routed components and lazy loading is an optional step at the end (step 6).
-5. **Transition aliases.** While a signal's consumers are still in `App`, `App` exposes the moved signal as the same instance, for example `catalog = inject(CatalogStore).catalog`. Methods are not aliased. Each step removes the aliases it makes unnecessary, and step 5 removes the remaining ones.
+5. **Transition aliases.** While a signal's consumers are still in `App`, `App` exposes the moved signal as the same instance, for example `catalog = inject(CatalogStore).catalog`. Methods are not aliased, with one exception: while `App`'s own template still calls a moved method, `App` keeps a one-line delegate until the last template that uses it moves. Each step removes the aliases it makes unnecessary, and step 5 removes the remaining ones.
 6. **Boundary rule.** A view injects what has already moved. Anything still in `App` reaches the view through inputs and outputs, which later steps replace with injection.
-7. **Tests move with behavior.** Unit specs covering moved behavior are retargeted to the new owner, with assertions unchanged in substance. Specs for behavior still in `App` keep working through the aliases. Any assertion change beyond retargeting is justified in the change.
-8. **SCSS.**
+7. **View state survives view switches.** View components are recreated on every switch. State that lived on `App` for the whole page lifetime (filters, inputs, selected day, search text) moves to a root store, not to component-local fields, unless the change records the reset as an accepted behavior change. Templates call injected stores (`protected readonly`) directly for pure lookups such as labels and formatting. Component methods are kept for view logic and boundary adapters only. Only root stores and the shell register refreshes with `LiveSyncService`; view components never do.
+8. **Tests move with behavior.** Unit specs covering moved behavior are retargeted to the new owner, with assertions unchanged in substance. Specs for behavior still in `App` keep working through the aliases. Any assertion change beyond retargeting is justified in the change.
+9. **SCSS.**
    - Theme colors stay CSS custom properties, because light and dark switch at runtime.
    - Sass is used for structure only: partials, mixins and loops.
    - Use `@use` and `@forward` only, never `@import` (deprecated in Sass).
@@ -60,7 +61,7 @@ These apply to every step unless a change records a justified exception.
 
 | # | Change | Moves | Status |
 |---|---|---|---|
-| 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | proposed |
+| 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
 | 2 | `extract-dashboard-daily-view` | Daily state and digest refresh, `DailyView` | planned |
 | 3 | `extract-dashboard-history-view` | History range, timezone, timeline, search, `HistoryView` | planned |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |
@@ -69,6 +70,24 @@ These apply to every step unless a change records a justified exception.
 | 7 | `make-dashboard-installable` | Web app manifest, service worker, "WorkLog is not running" screen | planned |
 
 Steps 2-5 go in this order: from least to most coupled to live sync, with the reader last because it carries the most recently stabilized behavior (History paging and reader position across live refreshes). Step 7 doesn't depend on the split and can be moved earlier if needed.
+
+## Carried into step 2
+
+Step 1 left these items for the next change, from its final review (`openspec/changes/extract-dashboard-shell-and-archive/reports/analysis-002.md`). Step 2 resolves them before Daily registers its own refresh:
+
+- **Declared refresh-job table** (ANALYSIS-021). Job names, domains and order are declared once in live sync. Owners attach parts to a declared name, each part may contribute a scope segment, and a job with no scope part fails loudly instead of being skipped silently.
+- **Live-sync intent methods** (ANALYSIS-022). `refresh(name)` (enqueue, or load now when not connected) and `activate(names)` replace the direct connection and tracker reach-ins in `App`. The remaining reach-ins go by step 5.
+- **`ViewState`** (ANALYSIS-024). A root store for the current view and the navigation epoch, written only by route handling. It replaces the host hooks.
+- **`NewestLoads`** (ANALYSIS-023). The newest-call supersession helper moves out of `App`, so stores stop borrowing it.
+- **Fail-fast registration** (ANALYSIS-025). Attaching a second host or registering twice throws.
+- **A test pinning the registered jobs** (QA-020): names, domains and order.
+- **Timezone formatting** (ANALYSIS-028). `day()` and the last-refresh label move into `DisplayFormat` with their first consumer.
+
+Later: in step 4, read-only `ActivityStore` signals with a `seed` intent for tests, the repository palette in one map (ANALYSIS-001, ANALYSIS-029). The aliases still on `App` after step 1 are listed in the step 1 change's `reports/findings.md` (task 6.2).
+
+## Open questions
+
+- **Shell extraction** (ANALYSIS-027). The target state has a `Shell` component, but no step extracts it, so the live-status aliases the sidebar and topbar read have no removal step. Options: fold the shell into step 5, or add a separate step.
 
 ## Step 7 outline: installable dashboard
 

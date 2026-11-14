@@ -3,6 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { ActivityStore } from "./state/activity-store";
 import type { BoardCard } from "./board";
 import type { Catalog, Change, ChangeActivity, Entry, Row } from "./models";
 
@@ -58,7 +59,7 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
   } as Catalog;
   app.catalog.set(catalog);
   app.ready.set(true);
-  app["activityScope"].set("[]");
+  TestBed.inject(ActivityStore).scope.set("[]");
   app.activity.set([activity("busy", 1), activity("second", 4)]);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
     const path = String(input);
@@ -383,7 +384,7 @@ describe("board rendering", () => {
 
   it("shows no change cards until the activity of the selection is loaded", () => {
     const { app, fixture, element } = setup();
-    app["activityScope"].set(JSON.stringify(["other"]));
+    TestBed.inject(ActivityStore).scope.set(JSON.stringify(["other"]));
     app.selectedRepos.set([repo]);
     app.ongoing.set([row("DEP-12")]);
     fixture.detectChanges();
@@ -516,7 +517,7 @@ describe("reordering", () => {
     const hidden = change("hidden", 0, 9, { repositories: ["github.com/acme/web"] });
     const { app, calls, fixture } = setup([change("busy", 0, 9), change("second", 0, 9), hidden]);
     app.selectedRepos.set([repo]);
-    app["activityScope"].set("[]");
+    TestBed.inject(ActivityStore).scope.set("[]");
     app.activity.set([activity("busy", 1), activity("second", 4)]);
     const hiddenKey = "change:github.com/acme/web/hidden";
     app.boardOrder.set([hiddenKey]);

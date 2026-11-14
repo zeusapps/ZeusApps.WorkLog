@@ -43,7 +43,13 @@ The shared decisions are in the [roadmap](../../../docs/roadmaps/dashboard-moder
 
    An owner registers `{ name, depends, scope(), run() }`. `reconcileDomains` becomes a loop over the registrations, in registration order, with unchanged names, tokens and `retryFailed` handling. Conditional jobs, such as daily-digest that only runs on the Daily view, express their condition inside `scope()` and `run()` so that registration order stays fixed.
 
-   Guards stay with their owners. `App` supplies two hooks: `isSuperseded()` (it owns `selectionEpoch` and the reader) and `waitForForegroundIdle()`. The service calls them at the same points the current code checks them, so the supersession follow-up keeps its semantics. `ActivityStore` registers the activity part of journal-view, and `App` registers the rest.
+   Guards stay with their owners. As implemented (DEV-002):
+   - `App` supplies a `LiveSyncHost` with a `selectionEpoch()` hook. The service compares epoch values itself, because the supersession follow-up is de-duplicated per epoch value, which a boolean `isSuperseded()` cannot express.
+   - `waitForForegroundIdle()` is not a hook. Only `App`'s own job closures call it, so it stays in `App`.
+   - `run(context)` receives `{ changes, selectionEpoch, authorizationEpoch }`, the values the catalog-and-reader and open-read-baseline jobs captured.
+   - Several registrations may share a name. They run as parts of one job, in registration order. Journal-view is three parts: `App`'s view load, the `ActivityStore` activity part, and `App`'s open-detail refresh. That keeps the order ongoing, then activity, then detail.
+   - A `null` scope means the job is not enqueued. Daily-digest uses it outside the Daily view.
+   - `journalSnapshot` and `digestRevision` live in `LiveSyncService`.
 
    Alternative considered: moving only the connection and leaving the queue in `App`. Rejected, because every later view would then still reach into `App` for its refresh.
 

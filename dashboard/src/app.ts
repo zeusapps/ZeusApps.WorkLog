@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  effect,
   inject,
   signal,
   untracked,
@@ -13,7 +12,6 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
-import { HttpTransportType, HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import {
   api,
   ApiError,
@@ -23,10 +21,14 @@ import {
   humanize,
   localDate,
 } from "./api";
-import { LiveConnectionController, LiveConnectionStatus } from "./live-connection";
-import { LiveDomain, RefreshQueue, RevisionSnapshot, RevisionTracker, revisionToken } from "./live-updates";
+import { LiveConnectionStatus } from "./live-connection";
+import { ActivityStore } from "./state/activity-store";
+import { CatalogStore } from "./state/catalog-store";
+import { DisplayFormat } from "./state/display-format";
+import { RevisionSnapshot } from "./live-updates";
+import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
-import { activityFor, archiveEntries, editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
+import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
 import { branchUrl, repositoryUrl, ticketTitle, ticketUrl } from "./links";
 import { quietDays } from "./quiet";
 import {
@@ -50,6 +52,7 @@ import { DailyFormat, dailyBlockers, dailyText, dailyToday, dayLabel, digestFor,
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
 import { repositoryColorKey } from "./repository-colors";
+import { ArchiveView } from "./views/archive-view";
 import { groupDocuments } from "./document-navigation";
 import {
   baselineKey,
@@ -79,7 +82,6 @@ import {
   Change,
   DailyDigest,
   DailyItem,
-  ChangeActivity,
   EditorPreset,
   DocumentContent,
   DocumentRequest,
@@ -105,8 +107,6 @@ import {
 export type ViewName = "ongoing" | "history" | "archive" | "daily";
 
 /** Most recently used reading positions and remembered document selections kept in preferences. */
-/** A Reconnecting state shorter than this is a routine reconciliation and does not raise the page-level status bar. */
-export const reconnectingGraceMs = 2_000;
 export const positionLimit = 100;
 export const documentLimit = 200;
 /** 60 KiB, not the server's 64 KiB: the server counts `&`, `+`, `<`, `>`, `'` and non-ASCII characters as 6-byte \uXXXX escapes. */
@@ -138,41 +138,29 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 @Component({
   selector: "worklog-app",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet],
+  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView],
   templateUrl: "./app.html",
 })
 export class App implements OnDestroy, AfterViewInit {
   readonly router = inject(Router);
   private sanitizer = inject(DomSanitizer);
-  catalog = signal<Catalog | null>(null);
+  private readonly catalogStore = inject(CatalogStore);
+  private readonly format = inject(DisplayFormat);
+  private readonly activityStore = inject(ActivityStore);
+  private readonly liveSync = inject(LiveSyncService);
+  /** Transition aliases: the same signal instances their owners keep. */
+  catalog = this.catalogStore.catalog;
+  selectedRepos = this.catalogStore.selectedRepos;
   preferences: Preferences = { schemaVersion: 1 };
-  selectedRepos = signal<string[] | null>(null);
   view = signal<ViewName>("ongoing");
   ready = signal(false);
-  /** The last status that was not Reconnecting; written synchronously with every status change so no steady state is missed. */
-  private readonly steadyStatus = signal<LiveConnectionStatus>("connecting");
-  private readonly liveStatusState = signal<LiveConnectionStatus>("connecting");
-  readonly liveStatus = this.liveStatusState.asReadonly();
-  /** The only writer of the status: it records the last steady (not Reconnecting) state synchronously. */
-  setLiveStatus(value: LiveConnectionStatus) {
-    if (value !== "reconnecting") this.steadyStatus.set(value);
-    this.liveStatusState.set(value);
-  }
-  /** Set when revision work was postponed because the tab is hidden; that is not a failure. */
-  private deferredWhileHidden = false;
+  readonly liveStatus = this.liveSync.liveStatus;
+  readonly presentedLiveStatus = this.liveSync.presentedLiveStatus;
+  readonly liveBarVisible = this.liveSync.liveBarVisible;
+  liveAnnouncement = this.liveSync.liveAnnouncement;
   liveRetrying = signal(false);
-  /** True once a Reconnecting state has lasted longer than the grace period; routine reconciliations never reach it. */
-  private reconnectingLong = signal(false);
-  /** The text of the polite status region: only real state changes are announced, never a routine reconciliation. */
-  liveAnnouncement = signal("");
-  private liveAnnounced = false;
-  /** The page-level bar is for Updates paused and for Reconnecting that outlasts the grace period; Live uses the header indicator only. */
-  readonly liveBarVisible = computed(() => {
-    const status = this.presentedLiveStatus();
-    return status === "paused" || status === "reconnecting";
-  });
-  lastSuccessfulRefresh = signal<string | null>(null);
-  unauthorized = signal(false);
+  lastSuccessfulRefresh = this.liveSync.lastSuccessfulRefresh;
+  unauthorized = this.liveSync.unauthorized;
   startupRetrying = signal(false);
   error = signal("");
   notice = signal("");
@@ -243,14 +231,8 @@ export class App implements OnDestroy, AfterViewInit {
   editingReview = signal<(Review & { revision: string }) | null>(null);
   deletingReview = signal<(Review & { revision: string }) | null>(null);
   sourceView = signal(false);
-  /** Case-insensitive name filter of the Archive view. */
-  archiveFilter = signal("");
   /** First and latest recorded observation of every change name in the selected repositories. */
-  activity = signal<ChangeActivity[]>([]);
-  private activityKey = "";
-  /** The repository selection (as JSON) the loaded activity covers; null until the first load. */
-  private activityScope = signal<string | null>(null);
-  private activityEpoch = 0;
+  activity = this.activityStore.activity;
   /** The repository selection (as JSON) the loaded Ongoing rows and unlinked entries cover; null until the first load. */
   private ongoingScope = signal<string | null>(null);
   /** The remembered editor preset for Open in editor. */
@@ -269,7 +251,13 @@ export class App implements OnDestroy, AfterViewInit {
   to = "";
   fromInput = "";
   toInput = "";
-  timezone = "UTC";
+  /** The reporting timezone lives in DisplayFormat. It is read untracked, as the plain field it replaced was. */
+  get timezone() {
+    return untracked(() => this.format.timezone());
+  }
+  set timezone(value: string) {
+    this.format.timezone.set(value);
+  }
   timezoneInput = "UTC";
   range: HistoryRange = { ...defaultRange };
   readonly rangePresets = rangePresets;
@@ -283,8 +271,6 @@ export class App implements OnDestroy, AfterViewInit {
   private preferencesNoticeShown = false;
   private rememberedTimezone?: string;
   private evaluatedDate = "";
-  private journalSnapshot: number | undefined;
-  private digestRevision: number | undefined;
   private searchRevision: string | null = null;
   private lastSaved = "";
   protected now = () => new Date();
@@ -316,17 +302,9 @@ export class App implements OnDestroy, AfterViewInit {
   detailQuery: TimelineQuery | null = null;
   private clockTimer?: ReturnType<typeof setTimeout>;
   private clockRevision = signal(0);
-  private liveConnection?: LiveConnectionController;
-  private readonly revisionTracker = new RevisionTracker();
-  private readonly refreshQueue = new RefreshQueue();
-  private revisionWork: Promise<boolean> | null = null;
-  private pendingRevision: { snapshot: RevisionSnapshot; force: boolean } | null = null;
-  private forceNextSnapshot = false;
   private selectionEpoch = 0;
   private foregroundWaiters: (() => void)[] = [];
   private destroyed = false;
-  private supersessionFollowupEpoch = -1;
-  private authorizationEpoch = 0;
   private readerScrollEpoch = 0;
   /** Position restores of a navigated-to document that are queued but have not run yet. */
   private pendingPositionRestores = 0;
@@ -358,24 +336,16 @@ export class App implements OnDestroy, AfterViewInit {
   readonly activeChanges = computed(() =>
     this.filteredChanges().filter((c) => !c.archived),
   );
-  readonly archiveList = computed(() =>
-    archiveEntries(
-      this.catalog()?.changes ?? [],
-      (repositories) => this.inScope(repositories),
-      this.archiveFilter(),
-      this.activity(),
-    ),
-  );
   readonly filteredChanges = computed(
     () =>
-      this.catalog()?.changes.filter((c) => this.inScope(c.repositories)) ?? [],
+      this.catalog()?.changes.filter((c) => this.catalogStore.inScope(c.repositories)) ?? [],
   );
   /** Every card in priority order, before the filter. Reordering works on this. */
   readonly fullBoard = computed<Board>(() =>
     (this.clockRevision(), buildBoard(
       {
         changes: this.filteredChanges(),
-        activity: this.activityReady() ? this.activity() : null,
+        activity: this.activityStore.ready() ? this.activity() : null,
         rows: this.ongoing(),
         unlinked: this.unlinked(),
         order: this.boardOrder(),
@@ -386,7 +356,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** What the Daily view lists under Today: the unfiltered board, the current day's lines, and the saved priority order. */
   readonly dailyTodayView = computed(() => {
     const data = this.dailyData();
-    return data && this.activityReady() && this.ongoingReady()
+    return data && this.activityStore.ready() && this.ongoingReady()
       ? dailyToday(this.fullBoard(), data.before, data.digest.today, { zone: this.timezone, order: this.boardOrder() })
       : null;
   });
@@ -458,24 +428,77 @@ export class App implements OnDestroy, AfterViewInit {
       if (event instanceof NavigationEnd && this.ready())
         void this.routeChanged();
     });
-    effect((onCleanup) => {
-      const status = this.liveStatus();
-      untracked(() => {
-        this.reconnectingLong.set(false);
-        if (status === "paused") this.announceLive("Updates paused");
-        else if (status === "live") this.announceLive(this.liveAnnounced ? "Live" : "");
-      });
-      if (status !== "reconnecting") return;
-      const timer = setTimeout(() => {
-        this.reconnectingLong.set(true);
-        this.announceLive("Reconnecting");
-      }, reconnectingGraceMs);
-      onCleanup(() => clearTimeout(timer));
+    this.liveSync.attach({
+      selectionEpoch: () => this.selectionEpoch,
+      now: () => this.now(),
+      report: (error) => this.report(error),
+      authorizationLost: () => {
+        this.invalidateAuthorizationWork();
+        this.notice.set(this.authorizationLostMessage);
+      },
+      authorizationRestored: () => {
+        this.error.set("");
+        this.notice.set("");
+      },
     });
+    this.activityStore.attach({
+      joined: (name, run) => this.joined(name, run),
+      report: (error) => this.report(error),
+      historyOpen: () => this.view() === "history",
+      loaded: () => this.armClockTimer(),
+    });
+    this.registerRefreshes();
   }
-  private announceLive(text: string) {
-    this.liveAnnounced = text !== "" && text !== "Live";
-    this.liveAnnouncement.set(text);
+  /**
+   * The refresh jobs of a live revision, in the order they are queued. journal-view has three parts that run in this order:
+   * the view's own list, the activity part (registered by the store), then the open detail.
+   */
+  private registerRefreshes() {
+    const sync = this.liveSync;
+    sync.register({
+      name: "catalog-and-reader",
+      depends: ["catalog", "documents"],
+      scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
+      run: async (context: RefreshContext) => {
+        if (!await this.refreshCatalog()) return false;
+        if (context.selectionEpoch !== this.selectionEpoch) return true;
+        await this.waitForForegroundIdle();
+        if (context.selectionEpoch !== this.selectionEpoch) return true;
+        return this.refreshSelectedDocument(context.changes.has("catalog"));
+      },
+    });
+    sync.register({ name: "reviews", depends: ["documents"], scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReviews() });
+    sync.register({ name: "read-summary", depends: ["documents", "reads"], scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReadSummary() });
+    sync.register({
+      name: "open-read-baseline",
+      depends: ["reads"],
+      scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
+      run: async (context: RefreshContext) => {
+        await this.waitForForegroundIdle();
+        if (this.destroyed || sync.unauthorized() || context.authorizationEpoch !== sync.authorizationEpoch) return false;
+        return this.refreshOpenBaseline(this.selectionEpoch);
+      },
+    });
+    sync.register({
+      name: "search",
+      depends: ["catalog", "documents"],
+      scope: () => this.searchText.trim() + ":" + this.searchScope + ":" + JSON.stringify(this.selectedRepos()),
+      run: () => this.search(),
+    });
+    sync.register({
+      name: "journal-view",
+      depends: ["journal"],
+      scope: () => this.journalScope(),
+      run: () => this.view() === "history" ? this.loadHistory() : this.view() === "archive" ? Promise.resolve(true) : this.loadOngoing(),
+    });
+    this.activityStore.registerRefresh();
+    sync.register({ name: "journal-view", depends: ["journal"], run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
+    sync.register({
+      name: "daily-digest",
+      depends: ["journal", "digests"],
+      scope: () => (this.view() === "daily" ? this.dailyScope() : null),
+      run: () => this.loadDaily(),
+    });
   }
   ngAfterViewInit() {
     this.autoStartLive = true;
@@ -492,14 +515,12 @@ export class App implements OnDestroy, AfterViewInit {
     this.summaryEpoch++;
     this.detailEpoch++;
     this.ongoingEpoch++;
-    this.pendingRevision = null;
     this.releaseForegroundWaiters();
     clearTimeout(this.clockTimer);
     clearTimeout(this.saveTimer);
     clearTimeout(this.searchTimer);
     clearTimeout(this.toastTimer);
-    void this.liveConnection?.stop();
-    this.refreshQueue.clear();
+    this.liveSync.destroy();
   }
   private async start() {
     if (this.ready()) return;
@@ -590,8 +611,8 @@ export class App implements OnDestroy, AfterViewInit {
       // A range saved by an earlier version has no kind and becomes the default relative range.
       this.range = normalizeRange(state.history?.range);
       this.evaluate();
-      this.journalSnapshot = catalog.journalSnapshot;
-      this.digestRevision = catalog.digestRevision;
+      this.liveSync.journalSnapshot = catalog.journalSnapshot;
+      this.liveSync.digestRevision = catalog.digestRevision;
       this.ready.set(true);
       if (
         window.location.pathname === "/" &&
@@ -604,43 +625,11 @@ export class App implements OnDestroy, AfterViewInit {
       this.dataLoaded = true;
       await this.refreshData();
       await this.refreshOverview();
-      if (this.autoStartLive) this.startLiveUpdates();
+      if (this.autoStartLive) this.liveSync.start();
       this.armClockTimer();
     } catch (error) {
       this.report(error);
     }
-  }
-  private startLiveUpdates() {
-    if (this.liveConnection) return;
-    this.liveConnection = new LiveConnectionController({
-      create: () => new HubConnectionBuilder()
-        .withUrl("/api/live", {
-          transport: HttpTransportType.WebSockets | HttpTransportType.ServerSentEvents,
-          withCredentials: true,
-        })
-        .configureLogging(LogLevel.None)
-        .build(),
-      onRevision: (snapshot) => this.receiveRevision(snapshot),
-      onSnapshot: async (snapshot) => {
-        const force = this.forceNextSnapshot;
-        this.forceNextSnapshot = false;
-        const success = await this.applyRevisionSnapshot(snapshot, force);
-        return !success && this.deferredWhileHidden ? "deferred" : success;
-      },
-      onStatus: (status) => this.setLiveStatus(status),
-      onUnauthorized: () => {
-        this.invalidateAuthorizationWork();
-        this.notice.set(this.authorizationLostMessage);
-      },
-      onAuthorized: () => {
-        this.authorizationEpoch++;
-        this.pendingRevision = null;
-        this.unauthorized.set(false);
-        this.error.set("");
-        this.notice.set("");
-      },
-    });
-    void this.liveConnection.start();
   }
   /**
    * Keyboard focus on the Retry button would fall to the body once the button is disabled or removed while recovery runs.
@@ -653,11 +642,11 @@ export class App implements OnDestroy, AfterViewInit {
   }
   async retryLiveUpdates(event?: Event) {
     this.keepFocusOffRetry(event, globalThis.document?.querySelector<HTMLElement>("[data-testid=live-indicator]") ?? globalThis.document?.querySelector<HTMLElement>("main"));
-    if (!this.liveConnection) return;
-    this.forceNextSnapshot = true;
+    if (!this.liveSync.liveConnection) return;
+    this.liveSync.forceNextSnapshot = true;
     this.liveRetrying.set(true);
     try {
-      await this.liveConnection.retry();
+      await this.liveSync.liveConnection.retry();
     } finally {
       this.liveRetrying.set(false);
     }
@@ -672,12 +661,6 @@ export class App implements OnDestroy, AfterViewInit {
       if (reader?.isConnected && (!active || active === globalThis.document.body)) reader.focus({ preventScroll: true });
     });
   }
-  /** The status the page presents: a Reconnecting shorter than the grace period keeps showing the previous state. */
-  readonly presentedLiveStatus = computed<LiveConnectionStatus>(() => {
-    const status = this.liveStatus();
-    if (status !== "reconnecting") return status;
-    return this.reconnectingLong() ? status : this.steadyStatus();
-  });
   presentedLabel() {
     return this.labelFor(this.presentedLiveStatus());
   }
@@ -701,150 +684,6 @@ export class App implements OnDestroy, AfterViewInit {
       return "Last successful refresh " + value;
     }
   }
-  private receiveRevision(snapshot: RevisionSnapshot): Promise<void> {
-    if (this.destroyed || this.unauthorized()) return Promise.resolve();
-    // A hidden tab only postpones the work: the status stays as it is until the tab is visible again.
-    if (!document.hidden) {
-      if (this.liveConnection) this.liveConnection.markReconciling();
-      else this.setLiveStatus("reconnecting");
-    }
-    return this.queueRevisionWork(snapshot, false).then((success) => {
-      if (success) this.liveConnection?.markReconciled();
-      else if (this.deferredWhileHidden) this.liveConnection?.markDeferred();
-      else this.liveConnection?.markPaused();
-    });
-  }
-  private applyRevisionSnapshot(snapshot: RevisionSnapshot, forcePending: boolean): Promise<boolean> {
-    return this.queueRevisionWork(snapshot, forcePending);
-  }
-  private queueRevisionWork(snapshot: RevisionSnapshot, forcePending: boolean): Promise<boolean> {
-    if (this.destroyed || this.unauthorized()) return Promise.resolve(false);
-    if (this.revisionWork) {
-      const pending = this.pendingRevision;
-      this.pendingRevision = {
-        snapshot: pending ? this.mergeRevisionSnapshots(pending.snapshot, snapshot) : snapshot,
-        force: forcePending || !!pending?.force,
-      };
-      return this.revisionWork;
-    }
-    const work = this.drainRevisionWork(snapshot, forcePending);
-    this.revisionWork = work;
-    void work.then(() => this.finishRevisionWork(work), () => this.finishRevisionWork(work));
-    return work;
-  }
-  private finishRevisionWork(work: Promise<boolean>) {
-    if (this.revisionWork !== work) return;
-    this.revisionWork = null;
-    const pending = this.pendingRevision;
-    this.pendingRevision = null;
-    if (pending && !this.destroyed) void this.queueRevisionWork(pending.snapshot, pending.force);
-  }
-  private async drainRevisionWork(snapshot: RevisionSnapshot, force: boolean): Promise<boolean> {
-    const authorizationEpoch = this.authorizationEpoch;
-    let success = false;
-    let current: { snapshot: RevisionSnapshot; force: boolean } | null = { snapshot, force };
-    while (current) {
-      if (this.destroyed || this.unauthorized() || authorizationEpoch !== this.authorizationEpoch) return false;
-      success = await this.applyRevisionSnapshotNow(current.snapshot, current.force);
-      if (this.destroyed || this.unauthorized() || authorizationEpoch !== this.authorizationEpoch) return false;
-      current = this.pendingRevision;
-      this.pendingRevision = null;
-    }
-    return success;
-  }
-  private mergeRevisionSnapshots(left: RevisionSnapshot, right: RevisionSnapshot): RevisionSnapshot {
-    if (left.instance !== right.instance) return right;
-    return {
-      instance: right.instance,
-      catalog: Math.max(left.catalog, right.catalog),
-      documents: Math.max(left.documents, right.documents),
-      journal: Math.max(left.journal, right.journal),
-      digests: Math.max(left.digests, right.digests),
-      reads: Math.max(left.reads, right.reads),
-      dirty: [...new Set([...left.dirty, ...right.dirty])],
-    };
-  }
-  private async applyRevisionSnapshotNow(snapshot: RevisionSnapshot, forcePending: boolean): Promise<boolean> {
-    if (this.destroyed || this.unauthorized()) return false;
-    const wasDeferred = this.deferredWhileHidden;
-    this.deferredWhileHidden = false;
-    let change;
-    try {
-      change = this.revisionTracker.accept(snapshot);
-    } catch (error) {
-      this.report(error);
-      return false;
-    }
-    const pending = this.revisionTracker.pending();
-    if (!change.changed && pending.length === 0) return true;
-    if (document.hidden) {
-      // Pending work waits for the tab to become visible again; that is not a failure.
-      this.deferredWhileHidden = true;
-      return false;
-    }
-    // The first visible apply after a deferral is forced, whichever of focus and visibility arrives first.
-    if (!change.changed && !forcePending && !wasDeferred) return false;
-    const domains = change.changed ? pending : pending;
-    const target = this.revisionTracker.desired();
-    if (!target) return false;
-    this.journalSnapshot = target.journal;
-    this.digestRevision = target.digests;
-    const success = await this.reconcileDomains(target, domains, forcePending || wasDeferred);
-    if (this.destroyed) return false;
-    if (!success) return false;
-    this.revisionTracker.markApplied(target.instance, target, domains);
-    if (this.revisionTracker.pending().length !== 0) return false;
-    this.supersessionFollowupEpoch = -1;
-    this.lastSuccessfulRefresh.set(this.now().toISOString());
-    this.liveConnection?.markReconciled();
-    return true;
-  }
-  private async reconcileDomains(target: RevisionSnapshot, domains: readonly LiveDomain[], retryFailed: boolean): Promise<boolean> {
-    if (this.destroyed || this.unauthorized()) return false;
-    const authorizationEpoch = this.authorizationEpoch;
-    const selectedAtStart = this.selectionEpoch;
-    const changes = new Set(domains);
-    const work: Promise<boolean>[] = [];
-    const add = (name: string, depends: readonly LiveDomain[], scope: string, run: () => Promise<boolean>) => {
-      if (!depends.some((domain) => changes.has(domain))) return;
-      const token = revisionToken(target, depends) + ":" + scope;
-      work.push(this.refreshQueue.enqueue(name, token, run, retryFailed));
-    };
-
-    add("catalog-and-reader", ["catalog", "documents"], this.document() ? this.documentKey(this.document()!) : "closed", async () => {
-      if (!await this.refreshCatalog()) return false;
-      if (selectedAtStart !== this.selectionEpoch) return true;
-      await this.waitForForegroundIdle();
-      if (selectedAtStart !== this.selectionEpoch) return true;
-      return this.refreshSelectedDocument(changes.has("catalog"));
-    });
-    add("reviews", ["documents"], JSON.stringify(this.selectedRepos()), () => this.loadReviews());
-    add("read-summary", ["documents", "reads"], JSON.stringify(this.selectedRepos()), () => this.loadReadSummary());
-    add("open-read-baseline", ["reads"], this.document() ? this.documentKey(this.document()!) : "closed", async () => {
-      await this.waitForForegroundIdle();
-      if (this.destroyed || this.unauthorized() || authorizationEpoch !== this.authorizationEpoch) return false;
-      return this.refreshOpenBaseline(this.selectionEpoch);
-    });
-    add("search", ["catalog", "documents"], this.searchText.trim() + ":" + this.searchScope + ":" + JSON.stringify(this.selectedRepos()), () => this.search());
-
-    add("journal-view", ["journal"], this.journalScope(), () => this.loadVisibleJournal());
-    if (this.view() === "daily")
-      add("daily-digest", ["journal", "digests"], this.dailyScope(), () => this.loadDaily());
-    const results = await Promise.all(work);
-    if (this.destroyed || this.unauthorized() || authorizationEpoch !== this.authorizationEpoch) return false;
-    if (selectedAtStart !== this.selectionEpoch) {
-      if (this.supersessionFollowupEpoch !== this.selectionEpoch) {
-        this.supersessionFollowupEpoch = this.selectionEpoch;
-        const pending = this.pendingRevision;
-        this.pendingRevision = {
-          snapshot: pending ? this.mergeRevisionSnapshots(pending.snapshot, target) : target,
-          force: true,
-        };
-      }
-      return false;
-    }
-    return results.every(Boolean);
-  }
   private rangeKey() {
     return [this.from, this.to, this.timezone, this.ticket, this.groupBy, this.focusedDay()].join("|");
   }
@@ -854,52 +693,33 @@ export class App implements OnDestroy, AfterViewInit {
   private dailyScope() {
     return (this.dailyDay ?? "latest") + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.timezone + ":" + localDate(this.now(), this.timezone) + ":" + this.selectionEpoch;
   }
-  private queueDailyRefresh(target: RevisionSnapshot, retryFailed = false) {
-    return this.refreshQueue.enqueue(
-      "daily-digest",
-      revisionToken(target, ["journal", "digests"]) + ":" + this.dailyScope(),
-      () => this.view() === "daily" ? this.loadDaily() : Promise.resolve(true),
-      retryFailed,
-    );
-  }
   private refreshDaily(retryFailed = false): Promise<boolean> {
     if (this.view() !== "daily") return Promise.resolve(true);
-    const target = this.revisionTracker.desired();
-    if (!this.liveConnection || !target) return this.loadDaily();
+    const target = this.liveSync.revisionTracker.desired();
+    if (!this.liveSync.liveConnection || !target) return this.loadDaily();
     return this.queueDailyRefresh(target, retryFailed);
   }
-  private async loadVisibleJournal(): Promise<boolean> {
-    const journalWork: Promise<boolean>[] = [];
-    if (this.view() === "history") journalWork.push(this.loadHistory());
-    else if (this.view() === "archive") journalWork.push(this.loadActivity());
-    else {
-      journalWork.push(this.loadOngoing(), this.loadActivity());
-    }
-    if (this.detail()) journalWork.push(this.refreshDetail());
-    const results = await Promise.all(journalWork);
-    return results.every(Boolean);
+  private queueDailyRefresh(target: RevisionSnapshot, retryFailed = false) {
+    return this.liveSync.enqueue("daily-digest", target, retryFailed, () => this.view() === "daily" ? this.loadDaily() : Promise.resolve(true));
   }
   private async activateLiveScope() {
     if (this.destroyed || document.hidden) return;
-    const target = this.revisionTracker.desired();
-    if (!target || !this.liveConnection) {
+    const target = this.liveSync.revisionTracker.desired();
+    const connection = this.liveSync.liveConnection;
+    if (!target || !connection) {
       // ORCH-023: before the first live revision the visible view must not wait for one. The opening route is loaded by
       // start(); once the live connection exists, any activation loads its own data. Live still waits for a reconciled revision.
-      if (this.dataLoaded && this.liveConnection) await Promise.all([this.loadVisibleJournal(), this.refreshDaily()]);
+      if (this.dataLoaded && connection) await Promise.all([this.liveSync.runNow("journal-view"), this.refreshDaily()]);
       return;
     }
-    const journal = this.refreshQueue.enqueue(
-      "journal-view",
-      revisionToken(target, ["journal"]) + ":" + this.journalScope(),
-      () => this.loadVisibleJournal(),
-    );
+    const journal = this.liveSync.enqueue("journal-view", target);
     const daily = this.view() === "daily"
       ? this.queueDailyRefresh(target)
       : Promise.resolve(true);
     const results = await Promise.all([journal, daily]);
     if (this.destroyed) return;
-    if (results.every(Boolean) && this.revisionTracker.pending().length === 0) this.liveConnection.markReconciled();
-    else this.liveConnection.markPaused();
+    if (results.every(Boolean) && this.liveSync.revisionTracker.pending().length === 0) connection.markReconciled();
+    else connection.markPaused();
   }
   private newestLoads = new Map<string, Promise<boolean>>();
   /**
@@ -1054,15 +874,12 @@ export class App implements OnDestroy, AfterViewInit {
   private report(error: unknown) {
     if (error instanceof ApiError && error.status === 401) {
       this.invalidateAuthorizationWork();
-      this.liveConnection?.authorizationLost();
+      this.liveSync.liveConnection?.authorizationLost();
     }
     this.error.set(error instanceof Error ? error.message : String(error));
   }
   private invalidateAuthorizationWork() {
-    if (!this.unauthorized()) this.authorizationEpoch++;
-    this.unauthorized.set(true);
-    this.pendingRevision = null;
-    this.refreshQueue.clear();
+    this.liveSync.invalidateAuthorization();
     this.releaseForegroundWaiters();
   }
   private applyTheme(theme: "dark" | "light") {
@@ -1074,14 +891,8 @@ export class App implements OnDestroy, AfterViewInit {
     this.preferences.theme = this.theme();
     this.remember();
   }
-  inScope(repositories: string[]) {
-    return (
-      this.selectedRepos() === null ||
-      repositories.some((r) => this.selectedRepos()!.includes(r))
-    );
-  }
   repositoryLabel(id: string) {
-    return this.catalog()?.repositories.find((r) => r.id === id)?.label ?? id;
+    return this.catalogStore.repositoryLabel(id);
   }
 
   repositoryColor(id: string | null | undefined) {
@@ -1092,20 +903,13 @@ export class App implements OnDestroy, AfterViewInit {
     return [...new Set(ids.filter((id) => repositoryColorKey(id) !== null))];
   }
   sourceLabel(id: string) {
-    return (
-      this.catalog()?.sources.find((s) => s.id === id)?.location ??
-      "Unavailable source"
-    );
+    return this.catalogStore.sourceLabel(id);
   }
   sourceShort(id: string) {
-    return this.sourceLabel(id).split(/[\\/]/).at(-1) ?? this.sourceLabel(id);
+    return this.catalogStore.sourceShort(id);
   }
   statusLabel(status: string) {
-    return status === "done"
-      ? "Recorded done"
-      : status === "started"
-        ? "Recorded start"
-        : "In progress";
+    return this.format.statusLabel(status);
   }
   day(value: string) {
     try {
@@ -1115,27 +919,10 @@ export class App implements OnDestroy, AfterViewInit {
     }
   }
   formatDate(value: string) {
-    try {
-      return new Intl.DateTimeFormat("en-GB", {
-        timeZone: this.timezone,
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }).format(new Date(value));
-    } catch {
-      return value;
-    }
+    return this.format.formatDate(value);
   }
   formatTime(value: string) {
-    try {
-      return new Intl.DateTimeFormat("en-GB", {
-        timeZone: this.timezone,
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(value));
-    } catch {
-      return "";
-    }
+    return this.format.formatTime(value);
   }
   /** Loads the open review comments and the read summary: the data behind the overview, the chips and the counts. */
   async refreshOverview() {
@@ -1157,33 +944,6 @@ export class App implements OnDestroy, AfterViewInit {
       return true;
     } catch (error) {
       if (epoch !== this.reviewEpoch) return newest(error);
-      this.report(error);
-      return false;
-    }
-  }
-  /**
-   * Loads the recorded activity of the selected repositories for the Archive view and the quiet indicators of Ongoing work.
-   * Skipped while History is open, and when neither the journal nor the selection moved since the last load.
-   */
-  async loadActivity() {
-    if (this.view() === "history") return true;
-    const repositories = this.selectedRepos() ?? [];
-    const key = this.journalSnapshot + "|" + JSON.stringify(repositories);
-    if (key === this.activityKey) return true;
-    return this.joined("activity", (newest) => this.loadActivityNow(newest, repositories, key));
-  }
-  private async loadActivityNow(newest: (error?: unknown) => Promise<boolean>, repositories: readonly string[], key: string) {
-    const epoch = ++this.activityEpoch;
-    try {
-      const list = await api<ChangeActivity[]>("activity/changes", { repositories });
-      if (epoch !== this.activityEpoch) return newest();
-      this.activity.set(list);
-      this.activityScope.set(JSON.stringify(repositories));
-      this.activityKey = key;
-      this.armClockTimer();
-      return true;
-    } catch (error) {
-      if (epoch !== this.activityEpoch) return newest(error);
       this.report(error);
       return false;
     }
@@ -1286,11 +1046,6 @@ export class App implements OnDestroy, AfterViewInit {
     }
     await this.openChange(change, item.path, "note:" + item.line);
   }
-  /** Whether the recorded activity covers the current repository selection. */
-  private activityReady() {
-    const scope = this.activityScope();
-    return scope !== null && (scope === "[]" || scope === JSON.stringify(this.selectedRepos() ?? []));
-  }
   /** Whether the loaded ticket rows and unlinked entries cover the current repository selection. */
   private ongoingReady() {
     const scope = this.ongoingScope();
@@ -1320,9 +1075,6 @@ export class App implements OnDestroy, AfterViewInit {
   cardUpdated(card: BoardCard) {
     return card.copies.flatMap((copy) => this.updatedDocs(copy));
   }
-  latestActivity(change: Change) {
-    return activityFor(change, this.activity());
-  }
   trackChange(_index: number, c: Change) {
     return changeKey(c.sourceId, c.variant);
   }
@@ -1350,7 +1102,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.searchResults.set(null);
     this.remember();
     void this.loadReviews();
-    void this.loadActivity();
+    void this.activityStore.load();
     await this.refreshData();
     if (this.searchText.trim()) void this.search();
   }
@@ -1396,7 +1148,7 @@ export class App implements OnDestroy, AfterViewInit {
       this.report(error);
       return false;
     } finally {
-      if (epoch === this.dailyEpoch && (scopeIsCurrent() || !this.refreshQueue.dirty("daily-digest")))
+      if (epoch === this.dailyEpoch && (scopeIsCurrent() || !this.liveSync.dirty("daily-digest")))
         this.dailyLoading.set(false);
     }
   }
@@ -1855,9 +1607,9 @@ export class App implements OnDestroy, AfterViewInit {
       const wanted = validDate(day) ? day : null;
       const changed = previous !== "daily" || wanted !== this.dailyDay;
       this.dailyDay = wanted;
-      if (changed && this.dataLoaded && !this.liveConnection) void this.loadDaily();
+      if (changed && this.dataLoaded && !this.liveSync.liveConnection) void this.loadDaily();
     }
-    if (route !== "history") void this.loadActivity();
+    if (route !== "history") void this.activityStore.load();
     const source = url.queryParams["source"] as string | undefined,
       change = url.queryParams["change"] as string | undefined,
       path = url.queryParams["doc"] as string | undefined;
@@ -1884,7 +1636,7 @@ export class App implements OnDestroy, AfterViewInit {
       const sourceRepos =
         this.catalog()?.sources.find((s) => s.id === source)?.repositories ??
         [];
-      if (!this.inScope(sourceRepos)) {
+      if (!this.catalogStore.inScope(sourceRepos)) {
         this.selectedRepos.set([
           ...new Set([...(this.selectedRepos() ?? []), ...sourceRepos]),
         ]);
@@ -2844,14 +2596,14 @@ export class App implements OnDestroy, AfterViewInit {
       return;
     }
     this.timeChanged();
-    this.forceNextSnapshot = true;
-    await this.liveConnection?.resume();
+    this.liveSync.forceNextSnapshot = true;
+    await this.liveSync.liveConnection?.resume();
     await this.activateLiveScope();
   }
   @HostListener("window:focus")
   windowFocused() {
     this.timeChanged();
-    void this.liveConnection?.resume();
+    void this.liveSync.liveConnection?.resume();
   }
   @HostListener("document:keydown", ["$event"])
   keyboard(event: KeyboardEvent) {

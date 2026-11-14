@@ -1,0 +1,48 @@
+<section class="panel archive-panel" aria-labelledby="archive-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="archive-title">Archived changes</h2>
+      <p>Newest archive date first. Documents open read-only.</p>
+    </div>
+    <span class="muted small" data-testid="archive-count">{{archiveList().length}} {{archiveList().length===1?'change':'changes'}}</span>
+  </div>
+  <input
+    class="archive-filter"
+    type="search"
+    aria-label="Filter archived changes"
+    placeholder="Filter by change name..."
+    [ngModel]="archiveFilter()"
+    (ngModelChange)="archiveFilter.set($event)"
+  />
+  @for(entry of archiveList();track entry.change.sourceId+entry.change.variant){
+  @let archived=entry.change;
+  @let comments=commentCount(archived);
+  <article class="archive-entry" data-testid="archive-entry">
+    <div class="archive-heading">
+      <button class="change-title" data-testid="archive-name" (click)="openChange(archived)">{{archived.name}}</button>
+      <span class="badge archived" data-testid="archive-date">{{archived.archivedOn?'Archived '+archived.archivedOn:'Archive date unknown'}}</span>
+      @if(comments){<span class="chip comments-chip" data-testid="archive-comments">{{comments}} {{comments===1?'comment':'comments'}}</span>}
+    </div>
+    <div class="card-repository">
+      {{archived.repositories.map(repositoryLabel.bind(this)).join(' · ')}}
+      <span class="card-source">{{sourceShort(archived.sourceId)}}</span>
+    </div>
+    <div class="card-documents">
+      @for(doc of archived.documents.slice(0,6);track doc.path){<button
+        (click)="openChange(archived,doc.path)"
+      >
+        {{doc.label==='design'?'Design':doc.label==='proposal'?'Proposal':doc.label==='tasks'?'Tasks':'Spec'}}
+        &#8599;</button
+      >}
+    </div>
+    <div class="archive-activity" data-testid="archive-activity">
+      @if(entry.activity;as recorded){<span class="status-dot" [class.done]="recorded.lastStatus==='done'"></span>
+      {{statusLabel(recorded.lastStatus)}} · {{formatDate(recorded.lastAt)}}}@else{No activity recorded}
+    </div>
+  </article>
+  }@empty{
+  <div class="compact-empty">
+    {{archiveFilter().trim()?'No archived change names contain "'+archiveFilter().trim()+'".':'No archived changes were found in the selected repositories.'}}
+  </div>
+  }
+</section>
