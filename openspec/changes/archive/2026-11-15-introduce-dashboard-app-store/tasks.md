@@ -8,8 +8,8 @@ This change can be started from a fresh context. Everything needed is in this fo
   1. [proposal.md](proposal.md)
   2. [design.md](design.md), including its decision record
   3. this file
-  4. the roadmap's [shared decisions](../../../docs/roadmaps/dashboard-modernization.md#shared-decisions); decision 3 there is replaced by this change
-  5. the source findings ANALYSIS-021 to 024 in [step 1's final analysis](../archive/2026-11-14-extract-dashboard-shell-and-archive/reports/analysis-002.md)
+  4. the roadmap's [shared decisions](../../../../docs/roadmaps/dashboard-modernization.md#shared-decisions); decision 3 there is replaced by this change
+  5. the source findings ANALYSIS-021 to 024 in [step 1's final analysis](../2026-11-14-extract-dashboard-shell-and-archive/reports/analysis-002.md)
 - **Baseline:** local `main` at `501cc8f`. It is 5 commits ahead of `origin/main` and not pushed, by the user's choice: that work ships with the next release, together with this program. Do not push. Create a change branch from `main` before the first checkpoint commit.
 - **Line references** in the design and in this file are valid at `501cc8f`. Re-locate them by symbol name if they have moved.
 - **Commands:** see "Validation" in `.agents/roles/project-facts.md`.

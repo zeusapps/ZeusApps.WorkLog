@@ -1,6 +1,6 @@
 # Design
 
-The motivation is in [proposal.md](proposal.md). The shared decisions are in the [roadmap](../../../docs/roadmaps/dashboard-modernization.md#shared-decisions), and all of them except decision 3 still apply: frozen behavior, state before views, child components, aliases, the boundary rule, view state surviving switches, tests moving with behavior, and the SCSS rules. This document covers only step 1b.
+The motivation is in [proposal.md](proposal.md). The shared decisions are in the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md#shared-decisions), and all of them except decision 3 still apply: frozen behavior, state before views, child components, aliases, the boundary rule, view state surviving switches, tests moving with behavior, and the SCSS rules. This document covers only step 1b.
 
 ## Decision record (2026-11-15)
 

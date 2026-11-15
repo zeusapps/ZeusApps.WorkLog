@@ -42,7 +42,7 @@ These apply to every step unless a change records a justified exception.
 
 1. **Behavior stays frozen during the split (steps 1-6).** No change to user-visible behavior, URLs, preferences or APIs. The existing `work-dashboard` requirements are the contract. The Playwright suites (`e2e/dashboard.spec.ts`, `e2e/c06-realtime.spec.ts`) must pass unchanged after every step. Split changes set `skip_specs: true`.
 2. **State before views.** A view moves only after the data it shows has an owner outside `App`. The live revision pipeline refreshes every view, so it moves first (step 1). Each data owner registers its own refreshes with `LiveSyncService`, keeping the same job names, domains, tokens, order and guards.
-3. **One application store, built with `@ngrx/signals`.** *(Replaces the earlier "plain services, no state library"; decided on 2026-11-15, see [`introduce-dashboard-app-store`](../../openspec/changes/introduce-dashboard-app-store/design.md).)*
+3. **One application store, built with `@ngrx/signals`.** *(Replaces the earlier "plain services, no state library"; decided on 2026-11-15, see [`introduce-dashboard-app-store`](../../openspec/changes/archive/2026-11-15-introduce-dashboard-app-store/design.md).)*
    - State lives in one root `AppStore` (`signalStore`), and each feature adds its own slice (`with<Name>`) in `state/with-<name>.ts`. Steps 2-5 add slices to it and do not reshape it.
    - State is protected: only the slice's intent methods write it. Selectors are `computed` signals that project the tree for views. Lookups that take an argument stay as methods.
    - No actions, reducers or effects. A load stays a plain async method, because live sync awaits its result.
@@ -71,7 +71,7 @@ These apply to every step unless a change records a justified exception.
 | # | Change | Moves | Status |
 |---|---|---|---|
 | 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/archive/2026-11-14-extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
-| 1b | [`introduce-dashboard-app-store`](../../openspec/changes/introduce-dashboard-app-store/proposal.md) | `AppStore` with the `withDisplay`, `withCatalog`, `withClock`, `withViewState` and `withActivity` slices; declared refresh jobs; `NewestLoads`; live-sync `refresh`/`activate` intents | done (2026-11-15) |
+| 1b | [`introduce-dashboard-app-store`](../../openspec/changes/archive/2026-11-15-introduce-dashboard-app-store/proposal.md) | `AppStore` with the `withDisplay`, `withCatalog`, `withClock`, `withViewState` and `withActivity` slices; declared refresh jobs; `NewestLoads`; live-sync `refresh`/`activate` intents | done (2026-11-15) |
 | 2 | `extract-dashboard-daily-view` | Daily state and digest refresh, `DailyView` | planned |
 | 3 | `extract-dashboard-history-view` | History range, timezone, timeline, search, `HistoryView` | planned |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |

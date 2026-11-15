@@ -1,6 +1,6 @@
 # Proposal
 
-**Roadmap step 1b** of [dashboard modernization](../../../docs/roadmaps/dashboard-modernization.md). It comes between step 1 (done) and step 2 (Daily). The goal, target state and shared decisions live in the roadmap and are not repeated here, except for decision 3, which this change replaces.
+**Roadmap step 1b** of [dashboard modernization](../../../../docs/roadmaps/dashboard-modernization.md). It comes between step 1 (done) and step 2 (Daily). The goal, target state and shared decisions live in the roadmap and are not repeated here, except for decision 3, which this change replaces.
 
 ## Why
 

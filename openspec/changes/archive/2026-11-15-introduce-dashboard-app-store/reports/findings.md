@@ -4,7 +4,7 @@ Orchestrator-owned ledger. Reviewers write their assigned reports; developers wr
 
 ## Current orchestrator
 
-Advisory marker; resume and hand-off rules are in the [workflow](../../../../.agents/workflows/openspec-delegation.md#mixed-client-operation).
+Advisory marker; resume and hand-off rules are in the [workflow](../../../../../.agents/workflows/openspec-delegation.md#mixed-client-operation).
 
 - Client / version: Claude Code 2.1.325
 - Session identity: Claude Code apply session, 2026-11-15
@@ -22,7 +22,7 @@ Advisory marker; resume and hand-off rules are in the [workflow](../../../../.ag
 - Triage: all six are suggestions under the severity gate. Following the user decision, the text parts of 103, 104 and 105 were folded in and verified ([qa-002](qa-002.md)); 101, 102 and 106 are deferred.
 - Active assignments: none. QA-R2 returned: no findings.
 - Hygiene redaction 2026-11-15: in the saved analysis-001.md, the orchestrator replaced one absolute repository path with a repository-relative one before committing.
-- Next step: none. The change is complete and committed; archiving waits for the user's request.
+- Next step: none. Archived 2026-11-15 at the user's request and merged to local main.
 - Finding ID ranges for this change start at 101, so they stay distinct from step 1's IDs (ANALYSIS-021 to 036, QA-001 to 004) that this change references.
 
 ## Assignments and reservations
