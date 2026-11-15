@@ -90,15 +90,20 @@ describe("ticket and repository links", () => {
   });
 
   it("copies a ticket ID and falls back to a manual copy field when the clipboard is unavailable", async () => {
-    const { app, fixture } = setup();
+    const { app, fixture, element } = setup();
+    app.ongoing.set([row("a", [linked, unlinked])]);
+    fixture.detectChanges();
+    const copy = element.querySelectorAll<HTMLButtonElement>(".board .ticket-copy");
     const write = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));
     Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
-    await app.copyTicket("DEP-12");
+    copy[0].click();
+    await fixture.whenStable();
     expect(write).toHaveBeenCalledWith("DEP-12");
     expect(app.copyToast()).toBe("Ticket ID copied.");
     expect(app.manualCopy()).toBeNull();
-    await app.copyTicket("DEP-13");
-    expect(app.manualCopy()).toEqual({ title: "Copy this ticket ID", text: "DEP-13", multiline: false });
+    copy[1].click();
+    await fixture.whenStable();
+    expect(app.manualCopy()).toEqual({ title: "Copy this ticket ID", text: "UNK-7", multiline: false });
     fixture.destroy();
   });
 });

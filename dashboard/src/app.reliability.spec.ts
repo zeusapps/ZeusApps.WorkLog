@@ -776,7 +776,7 @@ describe("revision-driven updates", () => {
     await Promise.all([snapshot, activation]);
 
     expect(server.count("/api/daily")).toBe(1);
-    expect(app.dailyData()?.digest).toEqual(daily);
+    expect(TestBed.inject(AppStore).dailyData()?.digest).toEqual(daily);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
 
@@ -827,7 +827,7 @@ describe("revision-driven updates", () => {
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("digests");
     expect(app.liveStatus()).toBe("paused");
-    expect(app.dailyData()).toBeNull();
+    expect(TestBed.inject(AppStore).dailyData()).toBeNull();
     fixture.destroy();
   });
 
@@ -835,7 +835,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
     seed({ view: "daily" });
-    app.dailyDay = "2026-01-01";
+    seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
@@ -864,19 +864,19 @@ describe("revision-driven updates", () => {
     const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
 
-    app.dailyDay = "2025-12-31";
+    seed({ dailyDay: "2025-12-31" });
     bumpNavigationEpoch();
     const activation = app["activateLiveScope"]();
     responses[0](Response.json({ day: "2026-01-01", previousDay: null, nextDay: null, items: [], today: [] }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
 
-    expect(app.dailyDay).toBe("2025-12-31");
-    expect(app.dailyData()).toBeNull();
-    expect(app.dailyLoading()).toBe(true);
+    expect(TestBed.inject(AppStore).dailyDay()).toBe("2025-12-31");
+    expect(TestBed.inject(AppStore).dailyData()).toBeNull();
+    expect(TestBed.inject(AppStore).dailyLoading()).toBe(true);
     responses[1](Response.json({ day: "2025-12-31", previousDay: null, nextDay: null, items: [], today: [] }));
     await Promise.all([snapshot, activation]);
 
-    expect(app.dailyData()?.digest.day).toBe("2025-12-31");
+    expect(TestBed.inject(AppStore).dailyData()?.digest.day).toBe("2025-12-31");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     fixture.destroy();
@@ -890,7 +890,7 @@ describe("revision-driven updates", () => {
       app.ready.set(true);
       setNow(() => clock.now);
       seed({ view: "daily" });
-      app.dailyDay = "2026-03-25";
+      seed({ dailyDay: "2026-03-25" });
       app["evaluate"]();
       vi.spyOn(app, "loadHistory").mockResolvedValue(true);
       vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
@@ -938,8 +938,8 @@ describe("revision-driven updates", () => {
       responses[0](Response.json({ day: "2026-03-25", previousDay: null, nextDay: null, items: [], today: [] }));
       await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
 
-      expect(app.dailyData()).toBeNull();
-      expect(app.dailyLoading()).toBe(true);
+      expect(TestBed.inject(AppStore).dailyData()).toBeNull();
+      expect(TestBed.inject(AppStore).dailyLoading()).toBe(true);
       expect(app.liveStatus()).toBe("reconnecting");
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).not.toEqual([]);
       if (scopeChange === "timezone") expect(server.calls.filter((call) => call.path === "/api/daily")[1].body.timezone).toBe("Europe/Warsaw");
@@ -947,8 +947,8 @@ describe("revision-driven updates", () => {
 
       responses[1](Response.json({ day: "2026-03-25", previousDay: null, nextDay: null, items: [], today: [] }));
       await Promise.all([snapshot, contextRefresh]);
-      expect(app.dailyData()?.digest.day).toBe("2026-03-25");
-      expect(app.dailyLoading()).toBe(false);
+      expect(TestBed.inject(AppStore).dailyData()?.digest.day).toBe("2026-03-25");
+      expect(TestBed.inject(AppStore).dailyLoading()).toBe(false);
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
       expect(app.liveStatus()).toBe("live");
       fixture.destroy();
@@ -959,7 +959,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
     seed({ view: "daily" });
-    app.dailyDay = "2026-01-01";
+    seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
@@ -990,14 +990,14 @@ describe("revision-driven updates", () => {
     };
     const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
-    app.dailyDay = "2025-12-31";
+    seed({ dailyDay: "2025-12-31" });
     bumpNavigationEpoch();
     const activation = app["activateLiveScope"]();
     failOld(Response.json({ error: "Old day unavailable." }, { status: 503 }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
     await Promise.all([snapshot, activation]);
 
-    expect(app.dailyData()).toBeNull();
+    expect(TestBed.inject(AppStore).dailyData()).toBeNull();
     expect(app.error()).toContain("Latest authorization expired.");
     expect(app.error()).not.toContain("Old day unavailable.");
     expect(app.unauthorized()).toBe(true);
@@ -1685,7 +1685,7 @@ describe("revision-driven updates", () => {
     setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
     seed({ view: "daily" });
-    app.dailyDay = "2026-03-25";
+    seed({ dailyDay: "2026-03-25" });
     app.ready.set(true);
     app["evaluate"]();
     TestBed.inject(LiveSyncService).liveConnection = {
@@ -1722,9 +1722,9 @@ describe("revision-driven updates", () => {
       items: [],
       today: [dailyLine("today-before", "Before rollover")],
     };
-    expect(await app["refreshDaily"]()).toBe(true);
-    expect(app.dailyData()?.before).toBe("2026-03-28T23:00:00.000Z");
-    expect(app.dailyData()?.digest.today[0]?.primary.summary).toBe("Before rollover");
+    expect(await TestBed.inject(AppStore).refreshDaily()).toBe(true);
+    expect(TestBed.inject(AppStore).dailyData()?.before).toBe("2026-03-28T23:00:00.000Z");
+    expect(TestBed.inject(AppStore).dailyData()?.digest.today[0]?.primary.summary).toBe("Before rollover");
     app["armClockTimer"]();
     server.calls.length = 0;
 
@@ -1734,12 +1734,12 @@ describe("revision-driven updates", () => {
     };
     vi.setSystemTime(new Date("2026-03-29T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
-    await vi.waitFor(() => expect(app.dailyData()?.digest.today[0]?.id).toBe("today-after"));
+    await vi.waitFor(() => expect(TestBed.inject(AppStore).dailyData()?.digest.today[0]?.id).toBe("today-after"));
     expect(server.count("/api/daily")).toBe(1);
-    expect(app.dailyLoading()).toBe(false);
+    expect(TestBed.inject(AppStore).dailyLoading()).toBe(false);
     expect(app.error()).toBe("");
-    expect(app.dailyData()?.before).toBe("2026-03-29T22:00:00.000Z");
-    expect(app.dailyDay).toBe("2026-03-25");
+    expect(TestBed.inject(AppStore).dailyData()?.before).toBe("2026-03-29T22:00:00.000Z");
+    expect(TestBed.inject(AppStore).dailyDay()).toBe("2026-03-25");
     expect(server.calls.find((call) => call.path === "/api/daily")?.body).toEqual({
       before: "2026-03-29T22:00:00.000Z",
       timezone: "Europe/Warsaw",

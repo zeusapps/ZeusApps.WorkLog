@@ -1,0 +1,13 @@
+  WorkLog.LauncherProbe -> D:\Code\ZeusApps.WorkLog\tools\WorkLog.LauncherProbe\bin\Release\net10.0\worklog-probe.dll
+  WorkLog.Launcher -> D:\Code\ZeusApps.WorkLog\src\WorkLog.Launcher\bin\Release\net10.0\worklog-launcher.dll
+  WorkLog -> D:\Code\ZeusApps.WorkLog\src\WorkLog\bin\Release\net10.0\worklog.dll
+  WorkLog.DevInstall -> D:\Code\ZeusApps.WorkLog\tools\WorkLog.DevInstall\bin\Release\net10.0\WorkLog.DevInstall.dll
+  WorkLog.Smoke -> D:\Code\ZeusApps.WorkLog\tools\WorkLog.Smoke\bin\Release\net10.0\WorkLog.Smoke.dll
+  WorkLog.Tests -> D:\Code\ZeusApps.WorkLog\tests\WorkLog.Tests\bin\Release\net10.0\WorkLog.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.63
+build exit 0

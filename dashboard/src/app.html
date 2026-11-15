@@ -197,7 +197,7 @@
       <div class="message" role="status">
         {{notice()}}<button
           aria-label="Dismiss notification"
-          (click)="notice.set('')"
+          (click)="store.clearNotice()"
         >
           &times;
         </button>
@@ -445,7 +445,7 @@
                 @if(card.lastAt===null){<span class="chip quiet-chip">No recorded activity</span>}
                 @if(comments){<span class="chip comments-chip">{{comments}} {{comments===1?'comment':'comments'}}</span>}
                 @if(updated.length){<span class="chip updated-chip" [attr.title]="'Differs from your last read: '+updated.join(', ')">Updated since read</span>}
-                <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:card.tickets}"></ng-container>
+                <ticket-list [tickets]="card.tickets" />
               </div>
               }
               <div class="card-documents">
@@ -468,7 +468,7 @@
               }@else if(card.kind==='ticket'){
               <button class="change-title" (click)="openItem(card.row!,undefined,true)">{{humanize(card.title)}}</button>
               <div class="card-repository">@for(repository of distinctRepositories(card.repositories);track repository){<span class="card-repository-item"><span class="repo-dot" [attr.data-repository-color]="repositoryColor(repository)" aria-hidden="true"></span>{{repositoryLabel(repository)}}</span>}</div>
-              <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:card.tickets}"></ng-container>
+              <ticket-list [tickets]="card.tickets" />
               <div class="card-footer">
                 <span class="status-dot" [class.done]="card.status==='done'"></span
                 ><span>{{statusLabel(card.status!)}}</span>
@@ -484,7 +484,7 @@
                 (click)="toggleCard(card)"
               >{{card.title}}</button>
               <div class="card-repository">@for(repository of distinctRepositories(card.repositories);track repository){<span class="card-repository-item"><span class="repo-dot" [attr.data-repository-color]="repositoryColor(repository)" aria-hidden="true"></span>{{repositoryLabel(repository)}}</span>}</div>
-              <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:card.tickets,extracted:card.extractedTicketId}"></ng-container>
+              <ticket-list [tickets]="card.tickets" [extracted]="card.extractedTicketId" />
               @if(isExpanded(card)){
               <dl class="adhoc-details">
                 <dt>Summary</dt><dd>{{entry.summary||'No summary recorded'}}</dd>
@@ -509,136 +509,7 @@
         }
       </section>
       }@else if(view()==='daily'){
-      <section class="panel daily-panel" aria-labelledby="daily-title">
-        <div class="section-heading daily-heading">
-          <div>
-            <h2 id="daily-title">Daily</h2>
-            <p>Built only from recorded observations and the Ongoing board. Nothing is inferred.</p>
-          </div>
-          <div class="daily-header-tools">
-            @if(dailyData();as nav){
-            <span class="daily-days" role="group" aria-label="Recorded days">
-              <button type="button" class="secondary-button" data-testid="daily-previous" [disabled]="!nav.digest.previousDay" (click)="stepDaily(nav.digest.previousDay)">&#8592; Previous recorded day</button>
-              <button type="button" class="secondary-button" data-testid="daily-next" [disabled]="!nav.digest.nextDay" (click)="stepDaily(nav.digest.nextDay)">Next recorded day &#8594;</button>
-            </span>
-            }
-            <div class="daily-controls">
-              <select class="editor-select" aria-label="Copy format" [ngModel]="dailyFormat()" (ngModelChange)="setDailyFormat($event)">
-                <option value="text">Plain text</option>
-                <option value="markdown">Markdown</option>
-              </select>
-              <label class="daily-links-toggle"><input type="checkbox" [ngModel]="dailyLinks()" (ngModelChange)="setDailyLinks($event)" aria-label="Include ticket links" /> Ticket links</label>
-              <button type="button" class="primary-button" data-testid="copy-daily" [disabled]="!dailyTodayView()" (click)="copyDaily()">Copy for daily</button>
-            </div>
-          </div>
-        </div>
-        @if(dailyData();as data){
-        @if(data.digest.digestIssue;as digestIssue){
-        <p class="message" role="status" data-testid="daily-digest-issue">{{digestIssue.message}}</p>
-        }
-        <div class="daily-columns">
-        <section class="daily-section" aria-labelledby="daily-today-title" data-testid="daily-today">
-          <header class="daily-section-heading">
-            <h3 id="daily-today-title">Today</h3>
-          </header>
-          @if(dailyTodayView();as todayView){
-          <ul class="daily-list">
-            @for(entry of todayView.items;track entry.card.key){
-            <li class="daily-line" data-testid="daily-today-line" [attr.data-card-key]="entry.card.key">
-              <div class="daily-line-head">
-                <strong class="daily-title">{{entry.card.kind==='adhoc'?entry.card.title:humanize(entry.card.title)}}</strong>
-                <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:entry.line?.tickets??entry.card.tickets}"></ng-container>
-                <span class="muted small">{{entry.card.repositories.map(repositoryLabel.bind(this)).join(' · ')}}</span>
-                @if(entry.line;as line){<span class="status-dot" [class.done]="line.status==='done'"></span><span class="daily-status">{{statusLabel(line.status)}}</span>}
-              </div>
-              @if(entry.line;as line){
-              @if(dailyParts(line);as parts){<ng-container *ngTemplateOutlet="dailyBullets;context:{$implicit:parts,testid:'daily-today-summary'}"></ng-container>}
-              @if(line.others.length){
-              <details class="daily-others">
-                <summary>{{line.others.length}} other {{line.others.length===1?'observation':'observations'}} today</summary>
-                <ul>
-                  @for(other of line.others;track other.id){<li>{{formatTime(other.occurredAt)}} &middot; {{statusLabel(other.status)}} &middot; {{other.summary||noSummary}}</li>}
-                </ul>
-              </details>
-              }
-              }
-            </li>
-            }@empty{
-            <li class="compact-empty" data-testid="daily-today-empty">Nothing in progress and nothing recorded today.</li>
-            }
-          </ul>
-          @if(todayView.proposed>0){<p class="muted small" data-testid="daily-proposed">{{todayView.proposed}} proposed {{todayView.proposed===1?'change is':'changes are'}} not listed.</p>}
-          }@else{
-          <div class="compact-empty" role="status">Reading today's work&hellip;</div>
-          }
-        </section>
-        <section class="daily-section" aria-labelledby="daily-yesterday-title" data-testid="daily-yesterday">
-          <header class="daily-section-heading">
-            <h3 id="daily-yesterday-title">Yesterday</h3>
-            @if(data.digest.day;as day){
-            <span class="badge" data-testid="daily-day">{{dayLabel(day)}}</span>
-            <span class="muted small" data-testid="daily-day-kind">{{data.digest.nextDay===null?'Last recorded day':'Recorded day'}}</span>
-            }
-          </header>
-          @if(data.digest.day===null){
-          <div class="compact-empty" data-testid="daily-empty">No earlier recorded work exists in the selected repositories.</div>
-          }@else{
-          <ul class="daily-list">
-            @for(item of data.digest.items;track item.id){
-            <li class="daily-line" data-testid="daily-line" [attr.data-item-id]="item.id">
-              <div class="daily-line-head">
-                <strong class="daily-title">{{dailyTitle(item)}}</strong>
-                <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:item.tickets}"></ng-container>
-                <span class="muted small">{{repositoryLabel(item.repository)}}</span>
-                <span class="status-dot" [class.done]="item.status==='done'"></span><span class="daily-status">{{statusLabel(item.status)}}</span>
-              </div>
-              @if(item.changes.length){<div class="daily-changes muted small">{{item.changes.map(humanize).join(' · ')}}</div>}
-              @if(!item.id.startsWith('adhoc:')){
-              @if(dailyParts(item);as parts){<ng-container *ngTemplateOutlet="dailyBullets;context:{$implicit:parts,testid:'daily-summary'}"></ng-container>}
-              }
-              @if(item.others.length){
-              <details class="daily-others">
-                <summary>{{item.others.length}} other {{item.others.length===1?'observation':'observations'}}</summary>
-                <ul>
-                  @for(other of item.others;track other.id){<li>{{formatTime(other.occurredAt)}} &middot; {{statusLabel(other.status)}} &middot; {{other.summary||noSummary}}</li>}
-                </ul>
-              </details>
-              }
-            </li>
-            }
-          </ul>
-          }
-        </section>
-        </div>
-        <section class="daily-section daily-blockers" aria-labelledby="daily-blockers-title" data-testid="daily-blockers">
-          <header class="daily-section-heading">
-            <h3 id="daily-blockers-title">Blockers</h3>
-          </header>
-          @if(dailyBlockerGroups();as groups){
-          @if(groups.length){
-          <ul class="daily-blocker-list">
-            @for(group of groups;track $index){
-            <li data-testid="daily-blocker">
-              <div class="daily-line-head">
-                @if(group.tickets.length){<ng-container *ngTemplateOutlet="ticketList;context:{$implicit:group.tickets}"></ng-container>}@else{<strong class="daily-title">{{humanize(group.title)}}</strong>}
-              </div>
-              <ul class="daily-bullets">
-                @for(text of group.bullets;track $index){<li>{{text}}</li>}
-              </ul>
-            </li>
-            }
-          </ul>
-          }@else{
-          <p class="muted" data-testid="daily-no-blockers">{{noBlockers}}</p>
-          }
-          }@else{
-          <div class="compact-empty" role="status">Reading today's work&hellip;</div>
-          }
-        </section>
-        }@else{
-        <div class="compact-empty" role="status">Reading recorded work&hellip;</div>
-        }
-      </section>
+      <daily-view [board]="ongoingReady() ? fullBoard() : null" [boardOrder]="boardOrder()" (remember)="rememberDaily()" />
       }@else if(view()==='archive'){
       <archive-view [commentCounts]="changeComments()" (open)="openChange($event.change,$event.path)" />
       }@else{
@@ -787,7 +658,7 @@
                     {{row.activityDates.length}} activity dates</small
                   ></span
                 >
-              </button><ng-container *ngTemplateOutlet="ticketList;context:{$implicit:row.tickets}"></ng-container>
+              </button><ticket-list [tickets]="row.tickets" />
               </div>
               <div class="timeline-track">
                 <div
@@ -872,7 +743,7 @@
             ><span class="duration-pill"
               >{{elapsed(row.elapsedSeconds)}}</span
             ></button
-          ><ng-container *ngTemplateOutlet="ticketList;context:{$implicit:row.tickets}"></ng-container></div>}@empty{
+          ><ticket-list [tickets]="row.tickets" /></div>}@empty{
           <p class="muted">Nothing recorded in this period.</p>
           }
         </section>
@@ -887,7 +758,7 @@
               ><strong>{{humanize(item.title)}}</strong
               ><small>{{formatDate(item.at)}}</small></span
             ><span class="check-mark">&#10003;</span></button
-          ><ng-container *ngTemplateOutlet="ticketList;context:{$implicit:item.tickets}"></ng-container></div>}@empty{
+          ><ticket-list [tickets]="item.tickets" /></div>}@empty{
           <p class="muted">No completions recorded in this period.</p>
           }
         </section>
@@ -904,7 +775,7 @@
                 >Work recorded after completion · {{formatDate(item.at)}}</small
               ></span
             ><span>&#8599;</span></button
-          ><ng-container *ngTemplateOutlet="ticketList;context:{$implicit:item.tickets}"></ng-container></div>}@empty{
+          ><ticket-list [tickets]="item.tickets" /></div>}@empty{
           <p class="muted">No subsequent work recorded after completion.</p>
           }
         </section>
@@ -1270,7 +1141,7 @@
       <p>
         @if(repositoryUrl(row.repository);as repoUrl){<a class="repository-web-link" [href]="repoUrl" target="_blank" rel="noopener noreferrer" (click)="openExternal($event,repoUrl)">{{repositoryLabel(row.repository)}}</a>}@else{<span>{{repositoryLabel(row.repository)}}</span>}
       </p>
-      <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:row.tickets}"></ng-container>
+      <ticket-list [tickets]="row.tickets" />
       <button class="text-button copy-markdown" [disabled]="detailLoading()||markdownBusy()" (click)="copyMarkdown()">
         {{markdownBusy()?'Preparing Markdown...':'Copy as Markdown'}}
       </button>
@@ -1338,7 +1209,7 @@
       @if(entry.branch){<small class="branch-line">Branch
         @if(branchUrl(entry.repository,entry.branch);as url){<a class="branch-link" [href]="url" target="_blank" rel="noopener noreferrer" (click)="openExternal($event,url)">{{entry.branch}}</a>}@else{<code>{{entry.branch}}</code>}
       </small>}
-      <ng-container *ngTemplateOutlet="ticketList;context:{$implicit:entry.tickets,extracted:entry.extractedTicketId}"></ng-container>
+      <ticket-list [tickets]="entry.tickets" [extracted]="entry.extractedTicketId" />
     </article>
     }@if(detailLoading()){
     <p class="muted" role="status">Loading observations...</p>
@@ -1381,7 +1252,7 @@
     [value]="manual.text"
     readonly
     (focus)="$any($event.target).select()"
-  />}<button class="text-button" (click)="manualCopy.set(null)">Close</button>
+  />}<button class="text-button" (click)="store.dismissCopy()">Close</button>
 </div>
 } @if(copyToast()){
 <div class="reader-toast copy-toast" role="status">{{copyToast()}}</div>
@@ -1390,49 +1261,9 @@
   {{notice()}}<button
     class="icon-button"
     aria-label="Dismiss reader notification"
-    (click)="notice.set('')"
+    (click)="store.clearNotice()"
   >
     &times;
   </button>
 </div>
 }
-<ng-template #dailyBullets let-parts let-testid="testid">
-  <div class="daily-summary" [attr.data-testid]="testid">
-    @if(parts.done.length){
-    <div class="daily-part" data-testid="daily-part-done">
-      <strong class="daily-part-label">Done</strong>
-      <ul class="daily-bullets">@for(text of parts.done;track $index){<li>{{text}}</li>}</ul>
-    </div>
-    }
-    @if(parts.next.length){
-    <div class="daily-part" data-testid="daily-part-next">
-      <strong class="daily-part-label">Next</strong>
-      <ul class="daily-bullets">@for(text of parts.next;track $index){<li>{{text}}</li>}</ul>
-    </div>
-    }
-    @if(parts.blockers.length){
-    <div class="daily-part" data-testid="daily-part-blockers">
-      <strong class="daily-part-label">Blockers</strong>
-      <ul class="daily-bullets">@for(text of parts.blockers;track $index){<li>{{text}}</li>}</ul>
-    </div>
-    }
-    @if(parts.agent){<span class="daily-digest-mark" data-testid="daily-digest-mark">agent digest</span>}
-  </div>
-</ng-template>
-
-<ng-template #ticketList let-tickets let-extracted="extracted">
-  @if(tickets?.length||extracted){
-  <span class="ticket-links">
-    @for(t of tickets;track t.provider+'|'+t.scope+'|'+t.id){
-    <span class="ticket-ref">
-      @if(ticketUrl(t);as url){<a class="ticket-link" [href]="url" target="_blank" rel="noopener noreferrer" [attr.title]="ticketTitle(t)" (click)="openExternal($event,url)">{{t.id}}</a>}@else{<span class="ticket-id" [attr.title]="ticketTitle(t)">{{t.id}}</span>}<button type="button" class="ticket-copy" [attr.aria-label]="'Copy ticket ID '+t.id" (click)="copyTicket(t.id)">Copy ID</button>
-    </span>
-    }
-    @if(extracted){
-    <span class="ticket-ref">
-      <span class="ticket-id" title="Taken from the branch name; provider and site unknown">{{extracted}}</span><button type="button" class="ticket-copy" [attr.aria-label]="'Copy ticket ID '+extracted" (click)="copyTicket(extracted)">Copy ID</button>
-    </span>
-    }
-  </span>
-  }
-</ng-template>

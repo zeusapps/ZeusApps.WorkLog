@@ -1,0 +1,17 @@
+
+> worklog-dashboard@0.4.1 build
+> ng build && node scripts/stamp.mjs
+
+[33m❯[39m Building...
+[32m✔[39m Building...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m        [2m | [22m [1mRaw size[22m[2m | [22m[1mEstimated transfer size[22m
+[32mmain-A77YPMET.js[39m   [2m | [22m[2mmain[22m         [2m | [22m[36m631.49 kB[39m[2m | [22m              [36m170.69 kB[39m
+[32mstyles-UJLIEBU7.css[39m[2m | [22m[2mstyles[22m       [2m | [22m [36m50.96 kB[39m[2m | [22m                [36m9.16 kB[39m
+
+[1m [22m                  [2m | [22m[1mInitial total[22m[2m | [22m[1m682.46 kB[22m[2m | [22m              [1m179.86 kB[22m
+
+Application bundle generation complete. [4.221 seconds] - 2026-11-15T15:45:24.542Z
+
+Output location: <repo>\dashboard\dist\dashboard
+
+exit 0

@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LiveConnectionController } from "../live-connection";
 import { RefreshQueue, revisionToken } from "../live-updates";
 import type { RevisionSnapshot } from "../live-updates";
 import { AppStore } from "./app-store";
@@ -254,6 +255,20 @@ describe("LiveSyncService refresh and activate", () => {
     sync.destroy();
     await sync.activate([job], { dataLoaded: true });
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("LiveSyncService host", () => {
+  it("accepts one host and refuses a second one", () => {
+    const { sync } = setup();
+    expect(() => sync.attach({ report: vi.fn(), authorizationLost: vi.fn(), authorizationRestored: vi.fn() })).toThrow("LiveSyncService already has a host.");
+  });
+
+  it("reports whether the live connection exists", () => {
+    const { sync } = setup();
+    expect(sync.connected).toBe(false);
+    sync.liveConnection = {} as LiveConnectionController;
+    expect(sync.connected).toBe(true);
   });
 });
 

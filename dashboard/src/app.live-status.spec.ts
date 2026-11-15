@@ -86,7 +86,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
       const markReconciled = vi.fn();
       TestBed.inject(LiveSyncService).liveConnection = { stop: async () => {}, markReconciled, markPaused: vi.fn() } as never;
       const spies = (["loadOngoing", "loadActivity", "loadHistory", "loadDaily"] as const).map(
-        (name) => [name, (name === "loadActivity" ? vi.spyOn(TestBed.inject(AppStore), "loadActivity") : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
+        (name) => [name, (name === "loadActivity" || name === "loadDaily" ? vi.spyOn(TestBed.inject(AppStore), name) : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
       );
       expect(TestBed.inject(LiveSyncService).revisionTracker.desired()).toBeNull();
 

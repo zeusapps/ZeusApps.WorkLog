@@ -88,4 +88,13 @@ describe("withClock", () => {
     store.arm();
     expect(timer).toHaveBeenCalledTimes(1);
   });
+
+  it("refuses a second timer function: the shell installs it once", () => {
+    const store = TestBed.inject(AppStore);
+    const timer = vi.fn();
+    store.installArm(timer);
+    expect(() => store.installArm(vi.fn())).toThrow("The clock arm is already installed.");
+    store.arm();
+    expect(timer).toHaveBeenCalledTimes(1);
+  });
 });

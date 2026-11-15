@@ -62,4 +62,20 @@ describe("NewestLoads", () => {
     gate.resolve(true);
     expect(await first).toBe(true);
   });
+
+  it("fails loudly when it is configured twice, and when an error is reported before it is configured", () => {
+    const loads = TestBed.inject(NewestLoads);
+    expect(() => loads.report(new Error("lost"))).toThrow("NewestLoads is not configured.");
+    const report = vi.fn();
+    loads.configure({ report, isDisposed: () => false });
+    expect(() => loads.configure({ report: vi.fn(), isDisposed: () => false })).toThrow("NewestLoads is already configured.");
+    const error = new Error("kept");
+    loads.report(error);
+    expect(report).toHaveBeenCalledWith(error);
+  });
+
+  it("fails a 401 joined through newest() before configuration instead of dropping it", async () => {
+    const loads = TestBed.inject(NewestLoads);
+    await expect(loads.run("a", async (newest) => newest(new ApiError("no", 401)))).rejects.toThrow("NewestLoads is not configured.");
+  });
 });

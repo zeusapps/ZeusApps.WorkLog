@@ -1,0 +1,12 @@
+  WorkLog.LauncherProbe -> <repo>\tools\WorkLog.LauncherProbe\bin\Release\net10.0\worklog-probe.dll
+  WorkLog.Launcher -> <repo>\src\WorkLog.Launcher\bin\Release\net10.0\worklog-launcher.dll
+  WorkLog -> <repo>\src\WorkLog\bin\Release\net10.0\worklog.dll
+  WorkLog.DevInstall -> <repo>\tools\WorkLog.DevInstall\bin\Release\net10.0\WorkLog.DevInstall.dll
+  WorkLog.Smoke -> <repo>\tools\WorkLog.Smoke\bin\Release\net10.0\WorkLog.Smoke.dll
+  WorkLog.Tests -> <repo>\tests\WorkLog.Tests\bin\Release\net10.0\WorkLog.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.93

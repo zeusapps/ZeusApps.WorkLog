@@ -30,7 +30,7 @@ import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
 import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
-import { branchUrl, repositoryUrl, ticketTitle, ticketUrl } from "./links";
+import { branchUrl, repositoryUrl } from "./links";
 import { quietDays } from "./quiet";
 import {
   Board,
@@ -49,11 +49,13 @@ import {
   rankColumn,
   stages,
 } from "./board";
-import { DailyFormat, dailyBlockers, dailyText, dailyToday, dayLabel, digestFor, digestIndex, LinePresentation, linePresentation, noBlockers, noSummary } from "./daily";
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
 import { repositoryColorKey } from "./repository-colors";
+import { openExternal } from "./external-link";
+import { TicketList } from "./components/ticket-list";
 import { ArchiveView } from "./views/archive-view";
+import { DailyView } from "./views/daily-view";
 import { groupDocuments } from "./document-navigation";
 import {
   baselineKey,
@@ -81,8 +83,6 @@ import {
 import {
   Catalog,
   Change,
-  DailyDigest,
-  DailyItem,
   EditorPreset,
   DocumentContent,
   DocumentRequest,
@@ -139,13 +139,13 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 @Component({
   selector: "worklog-app",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView],
+  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, TicketList],
   templateUrl: "./app.html",
 })
 export class App implements OnDestroy, AfterViewInit {
   readonly router = inject(Router);
   private sanitizer = inject(DomSanitizer);
-  private readonly store = inject(AppStore);
+  protected readonly store = inject(AppStore);
   private readonly clock = inject(DASHBOARD_CLOCK);
   private readonly newestLoads = inject(NewestLoads);
   private readonly liveSync = inject(LiveSyncService);
@@ -164,7 +164,7 @@ export class App implements OnDestroy, AfterViewInit {
   unauthorized = this.liveSync.unauthorized;
   startupRetrying = signal(false);
   error = signal("");
-  notice = signal("");
+  notice = this.store.notice;
   loading = signal(false);
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
@@ -174,17 +174,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** Observations of the last 7 days with neither a ticket nor a change, and whether more exist than were returned. */
   unlinked = signal<Entry[]>([]);
   unlinkedTruncated = signal(false);
-  /** The Daily view: the digest as last loaded and the start of today it was requested for. */
-  dailyData = signal<{ digest: DailyDigest; before: string } | null>(null);
-  dailyLoading = signal(false);
-  /** The Daily view's copy format and link choice, as remembered. */
-  dailyFormat = signal<DailyFormat>("text");
-  dailyLinks = signal(false);
-  /** The selected day of the Daily view, from the URL; never remembered. */
-  dailyDay: string | null = null;
-  private dailyEpoch = 0;
   private dataLoaded = false;
-  readonly dayLabel = dayLabel;
   /** The board filter as typed. It is never remembered. */
   boardFilter = signal("");
   /** The saved priority order of board cards, by card key. */
@@ -280,17 +270,14 @@ export class App implements OnDestroy, AfterViewInit {
   /** The History ticket filter as typed, and the trimmed filter the timeline is queried with ("" when off). */
   ticketInput = "";
   ticket = "";
-  readonly ticketUrl = ticketUrl;
-  readonly ticketTitle = ticketTitle;
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
   readonly quietDays = quietDays;
   readonly authorizationLostMessage = "Authorization was lost; run `worklog dashboard` again to authorize this browser.";
   /** A short confirmation after a copy action, and the text to copy by hand when the clipboard is unavailable. */
-  copyToast = signal("");
-  manualCopy = signal<{ title: string; text: string; multiline: boolean } | null>(null);
+  copyToast = this.store.copyToast;
+  manualCopy = this.store.manualCopy;
   markdownBusy = signal(false);
-  private toastTimer?: ReturnType<typeof setTimeout>;
   repoMenu = signal(false);
   detail = signal<
     (Partial<Row> & { id: string; title: string; repository: string }) | null
@@ -356,27 +343,6 @@ export class App implements OnDestroy, AfterViewInit {
       this.now(),
     )),
   );
-  /** What the Daily view lists under Today: the unfiltered board, the current day's lines, and the saved priority order. */
-  readonly dailyTodayView = computed(() => {
-    const data = this.dailyData();
-    return data && this.store.activityReady() && this.ongoingReady()
-      ? dailyToday(this.fullBoard(), data.before, data.digest.today, { zone: this.timezone, order: this.boardOrder() })
-      : null;
-  });
-  /** The agent digests of the loaded Daily view, indexed by the observations they cover. */
-  readonly dailyDigests = computed(() => digestIndex(this.dailyData()?.digest.digests));
-  /** The bullets each Daily line shows, by line object: its matched digest's lists, or its latest summary as one Done bullet. */
-  readonly dailyPresentations = computed(() => {
-    const index = this.dailyDigests();
-    const data = this.dailyData();
-    const lines = [...(data?.digest.items ?? []), ...(this.dailyTodayView()?.items.flatMap((entry) => (entry.line ? [entry.line] : [])) ?? [])];
-    return new Map<DailyItem, LinePresentation>(lines.map((line) => [line, linePresentation(digestFor(index, line), line.primary.summary)]));
-  });
-  /** The blockers recorded in the digests shown on Today lines, in Today's order. */
-  readonly dailyBlockerGroups = computed(() => {
-    const today = this.dailyTodayView();
-    return today ? dailyBlockers(today.items, this.dailyDigests()) : null;
-  });
   readonly board = computed<Board>(() => filterBoard(this.fullBoard(), this.boardFilter()));
   readonly boardTotal = computed(() => stages.reduce((total, stage) => total + this.fullBoard()[stage].length, 0));
   readonly boardShown = computed(() => stages.reduce((total, stage) => total + this.board()[stage].length, 0));
@@ -435,11 +401,11 @@ export class App implements OnDestroy, AfterViewInit {
       report: (error) => this.report(error),
       authorizationLost: () => {
         this.invalidateAuthorizationWork();
-        this.notice.set(this.authorizationLostMessage);
+        this.store.notify(this.authorizationLostMessage);
       },
       authorizationRestored: () => {
         this.error.set("");
-        this.notice.set("");
+        this.store.clearNotice();
       },
     });
     this.newestLoads.configure({ report: (error) => this.report(error), isDisposed: () => this.destroyed });
@@ -489,12 +455,6 @@ export class App implements OnDestroy, AfterViewInit {
       run: () => this.view() === "history" ? this.loadHistory() : this.view() === "archive" ? Promise.resolve(true) : this.loadOngoing(),
     });
     sync.register({ name: "journal-view", part: "detail", run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
-    sync.register({
-      name: "daily-digest",
-      part: "shell",
-      scope: () => (this.view() === "daily" ? this.dailyScope() : null),
-      run: () => this.loadDaily(),
-    });
   }
   ngAfterViewInit() {
     this.autoStartLive = true;
@@ -515,7 +475,6 @@ export class App implements OnDestroy, AfterViewInit {
     clearTimeout(this.clockTimer);
     clearTimeout(this.saveTimer);
     clearTimeout(this.searchTimer);
-    clearTimeout(this.toastTimer);
     this.liveSync.destroy();
   }
   private async start() {
@@ -574,8 +533,7 @@ export class App implements OnDestroy, AfterViewInit {
         Array.isArray(state.board?.order) ? state.board.order.filter((key) => typeof key === "string") : [],
       );
       this.editor.set(validEditor(state.editor));
-      this.dailyFormat.set(state.daily?.format === "markdown" ? "markdown" : "text");
-      this.dailyLinks.set(state.daily?.links === true);
+      this.store.restoreDaily(state.daily);
       this.applyTheme(state.theme === "light" ? "light" : "dark");
       const known = new Set(catalog.repositories.map((r) => r.id));
       const saved = state.repositories?.filter((r) => known.has(r));
@@ -686,19 +644,10 @@ export class App implements OnDestroy, AfterViewInit {
   private journalScope() {
     return this.view() + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.rangeKey();
   }
-  private dailyScope() {
-    return (this.dailyDay ?? "latest") + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.timezone + ":" + localDate(this.now(), this.timezone) + ":" + this.selectionEpoch;
-  }
-  private refreshDaily(retryFailed = false): Promise<boolean> {
-    if (this.view() !== "daily") return Promise.resolve(true);
-    return this.liveSync.refresh("daily-digest", { retryFailed, run: this.guardedDaily });
-  }
-  /** The Daily load that applies only while Daily is the view. */
-  private guardedDaily = () => this.view() === "daily" ? this.loadDaily() : Promise.resolve(true);
   private async activateLiveScope() {
     await this.liveSync.activate(
       this.view() === "daily"
-        ? [{ name: "journal-view" }, { name: "daily-digest", run: this.guardedDaily }]
+        ? [{ name: "journal-view" }, { name: "daily-digest", run: this.store.guardedDaily }]
         : [{ name: "journal-view" }],
       { dataLoaded: this.dataLoaded },
     );
@@ -989,7 +938,7 @@ export class App implements OnDestroy, AfterViewInit {
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) this.report(error);
-      else this.notice.set(error instanceof Error ? error.message : String(error));
+      else this.store.notify(error instanceof Error ? error.message : String(error));
     }
   }
   /** Opens the reader's document at the reader's current position, or at an explicit line (a heading). */
@@ -1002,13 +951,13 @@ export class App implements OnDestroy, AfterViewInit {
       (c) => c.sourceId === item.sourceId && c.variant === item.variant,
     );
     if (!change) {
-      this.notice.set("That change is no longer available. The overview refreshes with the next catalog update.");
+      this.store.notify("That change is no longer available. The overview refreshes with the next catalog update.");
       return;
     }
     await this.openChange(change, item.path, "note:" + item.line);
   }
   /** Whether the loaded ticket rows and unlinked entries cover the current repository selection. */
-  private ongoingReady() {
+  protected ongoingReady() {
     const scope = this.ongoingScope();
     return scope !== null && scope === JSON.stringify(this.selectedRepos() ?? []);
   }
@@ -1071,89 +1020,12 @@ export class App implements OnDestroy, AfterViewInit {
     await this.router.navigate(["/" + view]);
   }
   async refreshData() {
-    await Promise.all([this.loadHistory(), this.loadOngoing(), this.refreshDaily(true)]);
+    await Promise.all([this.loadHistory(), this.loadOngoing(), this.store.refreshDaily(true)]);
   }
-  /** Loads the last recorded day (or the selected one) and today's lines in one request. */
-  async loadDaily(): Promise<boolean> {
-    const epoch = ++this.dailyEpoch;
-    const selectedAtStart = this.selectionEpoch;
-    const scopeAtStart = this.dailyScope();
-    const scopeIsCurrent = () => selectedAtStart === this.selectionEpoch && scopeAtStart === this.dailyScope();
-    this.dailyLoading.set(true);
-    try {
-      const before = boundary(localDate(this.now(), this.timezone), this.timezone);
-      const digest = await api<DailyDigest>("daily", {
-        before,
-        timezone: this.timezone,
-        repositories: this.selectedRepos() ?? [],
-        ...(this.dailyDay ? { day: this.dailyDay } : {}),
-      });
-      if (epoch !== this.dailyEpoch) return false;
-      if (!scopeIsCurrent()) return true;
-      this.dailyData.set({ digest, before });
-      return true;
-    } catch (error) {
-      if (epoch !== this.dailyEpoch) return false;
-      if (error instanceof ApiError && error.status === 401) {
-        this.report(error);
-        return false;
-      }
-      if (!scopeIsCurrent()) return true;
-      if (error instanceof ApiError && error.status === 400 && this.dailyDay) {
-        // A day the server no longer accepts (for example after the date moved on): fall back to the last recorded day.
-        this.dailyDay = null;
-        this.notice.set("That day is not available. Showing the last recorded day.");
-        await this.router.navigate(["/daily"], { replaceUrl: true });
-        return this.loadDaily();
-      }
-      this.report(error);
-      return false;
-    } finally {
-      if (epoch === this.dailyEpoch && (scopeIsCurrent() || !this.liveSync.dirty("daily-digest")))
-        this.dailyLoading.set(false);
-    }
-  }
-  /** Moves the Daily view to another recorded day through the URL, so back and forward work. */
-  async stepDaily(day: string | null) {
-    if (day) await this.router.navigate(["/daily"], { queryParams: { day } });
-  }
-  setDailyFormat(value: unknown) {
-    this.dailyFormat.set(value === "markdown" ? "markdown" : "text");
-    this.rememberDaily();
-  }
-  setDailyLinks(value: boolean) {
-    this.dailyLinks.set(value === true);
-    this.rememberDaily();
-  }
-  private rememberDaily() {
-    this.preferences = { ...this.preferences, daily: { format: this.dailyFormat(), links: this.dailyLinks() } };
+  /** Saves the Daily view's remembered copy format and link choice. */
+  protected rememberDaily() {
+    this.preferences = { ...this.preferences, daily: { format: this.store.dailyFormat(), links: this.store.dailyLinks() } };
     this.remember();
-  }
-  /** Copies the Yesterday, Today, and Blockers sections in the chosen format. */
-  async copyDaily() {
-    const data = this.dailyData();
-    const today = this.dailyTodayView();
-    if (!data || !today) return;
-    const text = dailyText({
-      day: data.digest.day,
-      yesterday: data.digest.items,
-      today: today.items,
-      format: this.dailyFormat(),
-      links: this.dailyLinks(),
-      digests: data.digest.digests,
-    });
-    await this.copyText(text, "Copy this daily", "Daily copied.", true);
-  }
-  /** The heading of a digest line: a work item's title (a change name made readable), or an unlinked entry's own summary. */
-  dailyTitle(item: DailyItem) {
-    if (item.id.startsWith("adhoc:")) return item.title.trim() || noSummary;
-    return item.tickets.length ? item.title : humanize(item.title);
-  }
-  readonly noSummary = noSummary;
-  readonly noBlockers = noBlockers;
-  /** The bullets shown for a Daily line (its digest's lists, or its latest summary as one Done bullet). */
-  dailyParts(line: DailyItem | null) {
-    return line ? (this.dailyPresentations().get(line) ?? null) : null;
   }
   private query(): TimelineQuery {
     return {
@@ -1497,7 +1369,7 @@ export class App implements OnDestroy, AfterViewInit {
         ? remembered
         : change.documents[0]?.path);
     if (!file) {
-      this.notice.set("This change has no readable Markdown documents.");
+      this.store.notify("This change has no readable Markdown documents.");
       return;
     }
     await this.router.navigate(["/" + this.view()], {
@@ -1565,9 +1437,8 @@ export class App implements OnDestroy, AfterViewInit {
     if (route === "daily") {
       const day = url.queryParams["day"];
       const wanted = validDate(day) ? day : null;
-      const changed = previous !== "daily" || wanted !== this.dailyDay;
-      this.dailyDay = wanted;
-      if (changed && this.dataLoaded && !this.liveSync.liveConnection) void this.loadDaily();
+      const changed = this.store.dailyRouted(wanted, previous);
+      if (changed && this.dataLoaded && !this.liveSync.connected) void this.store.loadDaily();
     }
     if (route !== "history") void this.store.loadActivity();
     const source = url.queryParams["source"] as string | undefined,
@@ -1600,7 +1471,7 @@ export class App implements OnDestroy, AfterViewInit {
         this.store.selectRepositories([
           ...new Set([...(this.selectedRepos() ?? []), ...sourceRepos]),
         ]);
-        this.notice.set(
+        this.store.notify(
           "Repository filter updated to reveal the linked document.",
         );
         void this.refreshData();
@@ -1864,10 +1735,10 @@ export class App implements OnDestroy, AfterViewInit {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         this.report(error);
-        this.notice.set(this.authorizationLostMessage);
+        this.store.notify(this.authorizationLostMessage);
         return;
       }
-      this.notice.set(
+      this.store.notify(
         error instanceof ApiError && error.status === 409
           ? "The document changed while you were reading. It has been reloaded; review the changes, then mark it read."
           : "Could not mark the document as read. " + (error instanceof Error ? error.message : String(error)),
@@ -1917,7 +1788,7 @@ export class App implements OnDestroy, AfterViewInit {
       failed ? `${failed} ${failed === 1 ? "document could" : "documents could"} not be marked; refresh the change, confirm its documents and read state are available, then retry` : "",
       authorizationLost ? this.authorizationLostMessage : "",
     ].filter(Boolean);
-    this.notice.set(outcomes.join(". ") + (outcomes.length ? "." : ""));
+    this.store.notify(outcomes.join(". ") + (outcomes.length ? "." : ""));
   }
   /** After the user's own comment write, the new revision becomes the baseline if the user had read everything before it. */
   private async advanceBaseline(d: DocumentRequest, written: DocumentContent, epoch: number) {
@@ -2038,7 +1909,7 @@ export class App implements OnDestroy, AfterViewInit {
       target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
     } else if (report)
-      this.notice.set(
+      this.store.notify(
         "That section or task is unavailable or ambiguous. The current document is open.",
       );
   }
@@ -2087,18 +1958,15 @@ export class App implements OnDestroy, AfterViewInit {
     }
     this.selectBlock(event);
   }
-  /** The one explicit external navigation: opens an http(s) address in a new tab without handing over the opener. */
-  openExternal(event: Event, url: string) {
-    event.preventDefault();
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
+  /** The links of the detail drawer open through the shared external navigation (`external-link.ts`). */
+  readonly openExternal = openExternal;
   private async followLink(target: string) {
     if (/^https?:\/\//i.test(target)) {
       window.open(target, "_blank", "noopener,noreferrer");
       return;
     }
     if (/^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith("//")) {
-      this.notice.set("This link type is unavailable.");
+      this.store.notify("This link type is unavailable.");
       return;
     }
     const d = this.document();
@@ -2234,7 +2102,7 @@ export class App implements OnDestroy, AfterViewInit {
     if (anchor) url.searchParams.set("anchor", anchor);
     try {
       await navigator.clipboard.writeText(url.toString());
-      this.notice.set("Link copied.");
+      this.store.notify("Link copied.");
     } catch {
       this.copyFallback.set(url.toString());
     }
@@ -2364,23 +2232,6 @@ export class App implements OnDestroy, AfterViewInit {
       tickets: d.tickets,
     });
   }
-  private showToast(text: string) {
-    this.copyToast.set(text);
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.copyToast.set(""), 3000);
-  }
-  private async copyText(text: string, title: string, done: string, multiline = false) {
-    try {
-      await navigator.clipboard.writeText(text);
-      this.manualCopy.set(null);
-      this.showToast(done);
-    } catch {
-      this.manualCopy.set({ title, text, multiline });
-    }
-  }
-  copyTicket(id: string) {
-    return this.copyText(id, "Copy this ticket ID", "Ticket ID copied.");
-  }
   /** Copies the open work item as Markdown, loading further observation pages up to the bounded maximum first. */
   async copyMarkdown() {
     const d = this.detail();
@@ -2418,7 +2269,7 @@ export class App implements OnDestroy, AfterViewInit {
         formatDateTime: (v) => this.formatDate(v) + " " + this.formatTime(v),
         statusLabel: (v) => this.statusLabel(v),
       });
-      await this.copyText(text, "Copy this Markdown", "Markdown copied.", true);
+      await this.store.copy(text, "Copy this Markdown", "Markdown copied.", true);
     } catch (error) {
       if (epoch === this.detailEpoch) this.report(error);
     } finally {
@@ -2544,7 +2395,7 @@ export class App implements OnDestroy, AfterViewInit {
     if (today !== this.evaluatedDate) {
       this.evaluate();
       if (this.view() === "history" && this.range.kind === "relative" && !this.focusedDay()) void this.loadHistory();
-      if (this.view() === "daily") void this.refreshDaily();
+      if (this.view() === "daily") void this.store.refreshDaily();
     }
     this.store.ticked();
     this.armClockTimer();

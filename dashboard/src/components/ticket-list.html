@@ -1,0 +1,14 @@
+@if(tickets()?.length||extracted()){
+<span class="ticket-links">
+  @for(t of tickets();track t.provider+'|'+t.scope+'|'+t.id){
+  <span class="ticket-ref">
+    @if(ticketUrl(t);as url){<a class="ticket-link" [href]="url" target="_blank" rel="noopener noreferrer" [attr.title]="ticketTitle(t)" (click)="openExternal($event,url)">{{t.id}}</a>}@else{<span class="ticket-id" [attr.title]="ticketTitle(t)">{{t.id}}</span>}<button type="button" class="ticket-copy" [attr.aria-label]="'Copy ticket ID '+t.id" (click)="copyTicket(t.id)">Copy ID</button>
+  </span>
+  }
+  @if(extracted();as id){
+  <span class="ticket-ref">
+    <span class="ticket-id" title="Taken from the branch name; provider and site unknown">{{id}}</span><button type="button" class="ticket-copy" [attr.aria-label]="'Copy ticket ID '+id" (click)="copyTicket(id)">Copy ID</button>
+  </span>
+  }
+</span>
+}

@@ -1,0 +1,16 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 e2e\c06-realtime.spec.ts:28:7 › C06 live transport acceptance › establishes authenticated WebSockets and does not poll catalog or documents at idle checkpoints (10.5s)
+  ✓   2 e2e\c06-realtime.spec.ts:50:7 › C06 live transport acceptance › uses negotiated Server-Sent Events when WebSockets are unavailable (859ms)
+  ✓   3 e2e\c06-realtime.spec.ts:73:7 › C06 live transport acceptance › first launch fills the Ongoing board before the first live revision arrives (ORCH-023) (7.2s)
+  ✓   4 e2e\c06-realtime.spec.ts:93:7 › C06 live transport acceptance › a launch in a hidden tab shows no Updates paused bar and reconciles to Live once visible (DEV-044) (8.7s)
+  ✓   5 e2e\c06-realtime.spec.ts:112:9 › C06 live transport acceptance › shows Live on the header indicator alone at phone width in both themes (784ms)
+  ✓   6 e2e\c06-realtime.spec.ts:112:9 › C06 live transport acceptance › shows Live on the header indicator alone at tablet width in both themes (829ms)
+  ✓   7 e2e\c06-realtime.spec.ts:112:9 › C06 live transport acceptance › shows Live on the header indicator alone at desktop width in both themes (814ms)
+  ✓   8 e2e\c06-realtime.spec.ts:138:7 › C06 live transport acceptance › raises the Reconnecting and Updates paused bars only when updates really are unavailable, and Retry recovers (9.2s)
+  ✓   9 e2e\c06-realtime.spec.ts:157:7 › C06 live transport acceptance › keeps keyboard focus inside the reader after Enter on Retry while updates are paused (ANALYSIS-705) (9.2s)
+  ✓  10 e2e\c06-realtime.spec.ts:187:7 › C06 live transport acceptance › protects negotiate and rejects a foreign Origin (829ms)
+
+  10 passed (54.2s)
+exit 0

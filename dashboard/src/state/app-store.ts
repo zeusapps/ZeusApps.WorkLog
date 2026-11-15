@@ -1,9 +1,11 @@
-import { inject, InjectionToken } from "@angular/core";
+import { inject, InjectionToken, Injector } from "@angular/core";
 import { signalStore } from "@ngrx/signals";
 import { withActivity } from "./with-activity";
 import { withCatalog } from "./with-catalog";
 import { withClock } from "./with-clock";
+import { withDaily } from "./with-daily";
 import { withDisplay } from "./with-display";
+import { withFeedback } from "./with-feedback";
 import { withViewState } from "./with-view-state";
 
 /**
@@ -17,12 +19,24 @@ export const AppStore = signalStore(
   withCatalog(),
   withClock(),
   withViewState(),
+  withFeedback(),
   withActivity(),
+  withDaily(),
 );
 export type AppStore = InstanceType<typeof AppStore>;
 
 /** The injected store instance, for the features whose closures must see it rather than the store under construction. */
-export const APP_STORE_SELF: InjectionToken<object> = new InjectionToken<object>("APP_STORE_SELF", {
+const APP_STORE_SELF: InjectionToken<object> = new InjectionToken<object>("APP_STORE_SELF", {
   providedIn: "root",
   factory: () => inject(AppStore),
 });
+
+/**
+ * The one way to reach the injected store instance from inside a slice. Call it in an injection context (a `withMethods` or
+ * `withHooks` factory); the returned function resolves the instance on each call, when the store is complete, so a method replaced
+ * on it (a spec's spy) is the one that runs. Nothing else resolves `APP_STORE_SELF`.
+ */
+export function injectStoreSelf<T>(): () => T {
+  const injector = inject(Injector);
+  return () => injector.get(APP_STORE_SELF) as T;
+}

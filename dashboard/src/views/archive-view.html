@@ -24,8 +24,8 @@
       @if(comments){<span class="chip comments-chip" data-testid="archive-comments">{{comments}} {{comments===1?'comment':'comments'}}</span>}
     </div>
     <div class="card-repository">
-      {{archived.repositories.map(repositoryLabel.bind(this)).join(' · ')}}
-      <span class="card-source">{{sourceShort(archived.sourceId)}}</span>
+      {{archived.repositories.map(store.repositoryLabel.bind(store)).join(' · ')}}
+      <span class="card-source">{{store.sourceShort(archived.sourceId)}}</span>
     </div>
     <div class="card-documents">
       @for(doc of archived.documents.slice(0,6);track doc.path){<button
@@ -37,7 +37,7 @@
     </div>
     <div class="archive-activity" data-testid="archive-activity">
       @if(entry.activity;as recorded){<span class="status-dot" [class.done]="recorded.lastStatus==='done'"></span>
-      {{statusLabel(recorded.lastStatus)}} · {{formatDate(recorded.lastAt)}}}@else{No activity recorded}
+      {{store.statusLabel(recorded.lastStatus)}} · {{store.formatDate(recorded.lastAt)}}}@else{No activity recorded}
     </div>
   </article>
   }@empty{

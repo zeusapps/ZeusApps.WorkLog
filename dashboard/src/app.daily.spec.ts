@@ -1,9 +1,12 @@
-import { TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { By } from "@angular/platform-browser";
 import { seed, setNow } from "./state/app-store.testing";
+import { AppStore } from "./state/app-store";
+import { DailyView } from "./views/daily-view";
 import { LiveSyncService } from "./state/live-sync";
 import type { Catalog, Change, ChangeActivity, DailyDigest, DailyItem, Entry, Row, Ticket } from "./models";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
@@ -108,13 +111,15 @@ afterEach(() => {
 const saves = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.path === "/api/state");
 const lines = (element: HTMLElement, section: string) =>
   Array.from(element.querySelectorAll(`[data-testid="${section}"] .daily-line`)).map((l) => l.querySelector(".daily-title")!.textContent!.trim());
+/** The Daily view of a rendered shell; its derived lines and copy actions live here. */
+const dailyView = (fixture: ComponentFixture<App>) => fixture.debugElement.query(By.directive(DailyView)).componentInstance as DailyView;
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("Daily view rendering and loading", () => {
   it("requests the digest with the start of today, the zone, the selection, and no day by default", async () => {
     const { app, calls, fixture } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     expect(calls.find((c) => c.path === "/api/daily")!.body).toEqual({ before: todayStart, timezone: "UTC", repositories: [] });
     fixture.destroy();
   });
@@ -123,9 +128,9 @@ describe("Daily view rendering and loading", () => {
     const { app, fixture, element } = setup();
     app["ongoingScope"].set(null);
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
-    expect(app.dailyTodayView()).toBeNull();
+    expect(dailyView(fixture).todayView()).toBeNull();
     expect(element.querySelector('[data-testid="daily-today"]')!.textContent).toContain("Reading today's work");
     const blockers = element.querySelector('[data-testid="daily-blockers"]')!;
     expect(blockers.textContent).toContain("Reading today's work");
@@ -133,20 +138,21 @@ describe("Daily view rendering and loading", () => {
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(true);
     await app.loadOngoing();
     fixture.detectChanges();
-    expect(app.dailyTodayView()).not.toBeNull();
+    expect(dailyView(fixture).todayView()).not.toBeNull();
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(false);
     // A different selection is not covered by what has loaded.
     seed({ selectedRepos: [repo] });
-    expect(app.dailyTodayView()).toBeNull();
+    fixture.detectChanges();
+    expect(dailyView(fixture).todayView()).toBeNull();
     fixture.destroy();
   });
 
   it("sends the selected day and the repository selection", async () => {
     const { app, calls, fixture } = setup();
     seed({ view: "daily" });
-    app.dailyDay = "2026-10-20";
+    seed({ dailyDay: "2026-10-20" });
     seed({ selectedRepos: [repo] });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     expect(calls.find((c) => c.path === "/api/daily")!.body).toEqual({ before: todayStart, timezone: "UTC", repositories: [repo], day: "2026-10-20" });
     fixture.destroy();
   });
@@ -154,7 +160,7 @@ describe("Daily view rendering and loading", () => {
   it("renders Today from the board first, then Yesterday in the server order, then Blockers", async () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(lines(element, "daily-yesterday")).toEqual(["DEP-1232", "Add work dashboard", "Tried a spike"]);
     // The In-progress change with ticked tasks and the ticket card both belong to Today; the quiet change and the proposal do not.
@@ -171,7 +177,7 @@ describe("Daily view rendering and loading", () => {
   it("shows today's status and summary on a Today line, the others collapsed, and only the title for a card with nothing today", async () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     const today = Array.from(element.querySelectorAll('[data-testid="daily-today-line"]'));
     const exportLine = today.find((l) => l.getAttribute("data-card-key")!.startsWith("ticket:"))!;
@@ -187,7 +193,7 @@ describe("Daily view rendering and loading", () => {
   it("collapses other observations of a Yesterday line and shows an unlinked line by its summary only", async () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     const first = element.querySelector('[data-testid="daily-yesterday"] .daily-line')!;
     expect(first.querySelector('[data-testid="daily-summary"]')!.textContent).toContain("Retry policy");
@@ -202,7 +208,7 @@ describe("Daily view rendering and loading", () => {
   it("states that no earlier work exists and still shows Today", async () => {
     const { app, fixture, element } = setup({ daily: digest({ day: null, previousDay: null, nextDay: null, items: [] }) });
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="daily-empty"]')!.textContent).toContain("No earlier recorded work exists");
     expect(lines(element, "daily-today")).not.toEqual([]);
@@ -213,7 +219,7 @@ describe("Daily view rendering and loading", () => {
   it("lists Today in the saved priority order", async () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     app.boardOrder.set(["change:" + repo + "/add-work-dashboard", "ticket:exp-identity"]);
     fixture.detectChanges();
     expect(lines(element, "daily-today")).toEqual(["Add work dashboard", "DEP-1240"]);
@@ -226,7 +232,7 @@ describe("Daily view rendering and loading", () => {
   it("identifies the repository of each line", async () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="daily-yesterday"] .daily-line')!.textContent).toContain("api");
     fixture.destroy();
@@ -237,7 +243,7 @@ describe("Daily view navigation", () => {
   it("steps to the previous and next recorded days through the URL", async () => {
     const { app, fixture, element, router } = setup({ daily: digest({ nextDay: "2026-10-23" }) });
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelector('[data-testid="daily-day-kind"]')!.textContent).toContain("Recorded day");
     (element.querySelector('[data-testid="daily-previous"]') as HTMLButtonElement).click();
@@ -250,7 +256,7 @@ describe("Daily view navigation", () => {
   it("disables stepping where no neighbouring recorded day exists", async () => {
     const { app, fixture, element } = setup({ daily: digest({ previousDay: null }) });
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect((element.querySelector('[data-testid="daily-previous"]') as HTMLButtonElement).disabled).toBe(true);
     expect((element.querySelector('[data-testid="daily-next"]') as HTMLButtonElement).disabled).toBe(true);
@@ -262,7 +268,7 @@ describe("Daily view navigation", () => {
     await app["routeChanged"]();
     await flush();
     expect(app.view()).toBe("daily");
-    expect(app.dailyDay).toBe("2026-10-20");
+    expect(TestBed.inject(AppStore).dailyDay()).toBe("2026-10-20");
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
     expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBe("2026-10-20");
     await app["routeChanged"]();
@@ -275,7 +281,7 @@ describe("Daily view navigation", () => {
     const { app, calls, fixture } = setup({ query: { day: "yesterday" } });
     await app["routeChanged"]();
     await flush();
-    expect(app.dailyDay).toBeNull();
+    expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
     expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBeUndefined();
     fixture.destroy();
   });
@@ -283,10 +289,10 @@ describe("Daily view navigation", () => {
   it("falls back to the last recorded day when the server rejects the selected day", async () => {
     const { app, router, fixture } = setup({ fail: 400 });
     seed({ view: "daily" });
-    app.dailyDay = "2026-10-28";
-    const load = app.loadDaily();
+    seed({ dailyDay: "2026-10-28" });
+    const load = TestBed.inject(AppStore).loadDaily();
     await load;
-    expect(app.dailyDay).toBeNull();
+    expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(["/daily"], { replaceUrl: true });
     expect(app.notice()).toContain("Showing the last recorded day");
     fixture.destroy();
@@ -325,9 +331,9 @@ describe("Daily view navigation", () => {
   it("asks for the new day's digest after the date rolls over", async () => {
     const { app, calls, fixture } = setup();
     seed({ view: "daily" });
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     setNow(() => new Date("2026-10-29T08:00:00Z"));
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     const bodies = calls.filter((c) => c.path === "/api/daily").map((c) => c.body.before);
     expect(bodies).toEqual([todayStart, "2026-10-29T00:00:00.000Z"]);
     fixture.destroy();
@@ -340,10 +346,10 @@ describe("Daily view preferences", () => {
     const { app, calls, fixture } = setup();
     seed({ view: "daily" });
     fixture.detectChanges();
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     await app.refreshData();
-    await app.stepDaily("2026-10-21");
+    await dailyView(fixture).stepDaily("2026-10-21");
     await vi.advanceTimersByTimeAsync(5000);
     expect(saves(calls)).toEqual([]);
     expect(app.preferences.board).toBeUndefined();
@@ -355,8 +361,10 @@ describe("Daily view preferences", () => {
     vi.useFakeTimers();
     const { app, calls, fixture, router } = setup();
     router.url = "/daily?day=2026-10-21";
-    app.setDailyFormat("markdown");
-    app.setDailyLinks(true);
+    seed({ view: "daily" });
+    fixture.detectChanges();
+    dailyView(fixture).setFormat("markdown");
+    dailyView(fixture).setLinks(true);
     await vi.advanceTimersByTimeAsync(1000);
     const body = saves(calls).at(-1)!.body;
     expect(body.daily).toEqual({ format: "markdown", links: true });
@@ -366,11 +374,12 @@ describe("Daily view preferences", () => {
   });
 
   it("ignores an unknown format and defaults to text without links", () => {
-    const { app, fixture } = setup();
-    expect(app.dailyFormat()).toBe("text");
-    expect(app.dailyLinks()).toBe(false);
-    app.setDailyFormat("html");
-    expect(app.dailyFormat()).toBe("text");
+    const { fixture } = setup();
+    const store = TestBed.inject(AppStore);
+    expect(store.dailyFormat()).toBe("text");
+    expect(store.dailyLinks()).toBe(false);
+    store.setDailyFormat("html");
+    expect(store.dailyFormat()).toBe("text");
     fixture.destroy();
   });
 });
@@ -388,16 +397,17 @@ describe("Copy for daily", () => {
     "- No blockers recorded",
   ].join("\n");
 
-  async function copied(configure: (app: App) => void = () => {}) {
+  async function copied(configure: (store: AppStore) => void = () => {}) {
     const harness = setup();
     seed({ view: "daily" });
-    await harness.app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     // Both Today cards carry the same priority here, so pin the order the fixture is written in.
     harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
-    configure(harness.app);
+    configure(TestBed.inject(AppStore));
+    harness.fixture.detectChanges();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    await harness.app.copyDaily();
+    await dailyView(harness.fixture).copyDaily();
     return { ...harness, writeText };
   }
 
@@ -409,9 +419,9 @@ describe("Copy for daily", () => {
   });
 
   it("copies Markdown with ticket links when chosen", async () => {
-    const { writeText, fixture } = await copied((app) => {
-      app.dailyFormat.set("markdown");
-      app.dailyLinks.set(true);
+    const { writeText, fixture } = await copied((store) => {
+      store.setDailyFormat("markdown");
+      store.setDailyLinks(true);
     });
     expect(writeText).toHaveBeenCalledWith(
       [
@@ -435,7 +445,7 @@ describe("Copy for daily", () => {
   });
 
   it("copies Markdown without links as plain IDs", async () => {
-    const { writeText, fixture } = await copied((app) => app.dailyFormat.set("markdown"));
+    const { writeText, fixture } = await copied((store) => store.setDailyFormat("markdown"));
     const text = writeText.mock.calls[0][0] as string;
     expect(text).toContain("- DEP-1232 — done");
     expect(text).not.toContain("](");
@@ -445,19 +455,22 @@ describe("Copy for daily", () => {
   it("offers the text for manual copying when the clipboard is unavailable", async () => {
     const harness = setup();
     seed({ view: "daily" });
-    await harness.app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
-    await harness.app.copyDaily();
+    harness.fixture.detectChanges();
+    await dailyView(harness.fixture).copyDaily();
     expect(harness.app.manualCopy()).toEqual({ title: "Copy this daily", text: plain, multiline: true });
     harness.fixture.destroy();
   });
 
   it("copies nothing before the digest and the board are loaded", async () => {
     const harness = setup();
+    seed({ view: "daily" });
+    harness.fixture.detectChanges();
     const writeText = vi.fn();
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    await harness.app.copyDaily();
+    await dailyView(harness.fixture).copyDaily();
     expect(writeText).not.toHaveBeenCalled();
     harness.fixture.destroy();
   });
@@ -469,7 +482,7 @@ describe("Daily agent digests", () => {
   const shown = async (daily: DailyDigest) => {
     const harness = setup({ daily });
     seed({ view: "daily" });
-    await harness.app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
     harness.fixture.detectChanges();
     return harness;
@@ -533,20 +546,20 @@ describe("Daily agent digests", () => {
     expect(element.querySelector("[data-testid='daily-digest-issue']")!.textContent).toContain("temporarily unavailable");
     expect(element.querySelector("[data-testid='daily-summary']")!.textContent).toContain("Retry policy for export jobs merged");
     expect(element.querySelector("[data-testid='daily-today-summary']")!.textContent).toContain("Export retries wired to the job scheduler");
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelectorAll("[data-testid='daily-digest-issue']")).toHaveLength(1);
     expect(element.querySelector("[data-testid='daily-summary']")!.textContent).toContain("Retry policy for export jobs merged");
 
     payload = { ...digest(), digestIssue: null };
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelector("[data-testid='daily-digest-issue']")).toBeNull();
     expect(element.querySelector("[data-testid='daily-summary']")!.textContent).toContain("Retry policy for export jobs merged");
     expect(element.querySelector("[data-testid='daily-today-summary']")!.textContent).toContain("Export retries wired to the job scheduler");
 
     payload = digest();
-    await app.loadDaily();
+    await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect(element.querySelector("[data-testid='daily-digest-issue']")).toBeNull();
     expect(element.querySelector("[data-testid='daily-summary']")!.textContent).toContain("Retry policy for export jobs merged");
@@ -631,7 +644,7 @@ describe("Daily agent digests", () => {
     const copyAll = async (harness: Awaited<ReturnType<typeof shown>>) => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-      await harness.app.copyDaily();
+      await dailyView(harness.fixture).copyDaily();
       return writeText;
     };
     const stored = [
@@ -666,8 +679,9 @@ describe("Daily agent digests", () => {
 
     it("copies Markdown with links as - lists", async () => {
       const harness = await shown(withDigests(stored));
-      harness.app.dailyFormat.set("markdown");
-      harness.app.dailyLinks.set(true);
+      TestBed.inject(AppStore).setDailyFormat("markdown");
+      TestBed.inject(AppStore).setDailyLinks(true);
+      harness.fixture.detectChanges();
       const writeText = await copyAll(harness);
       const markdown = writeText.mock.lastCall![0] as string;
       expect(markdown).toContain("- [DEP-1232](https://acme.atlassian.net/browse/DEP-1232) — done\n  - Done:\n    - Merged the retry policy\n  - Next:\n    - Roll out to staging");

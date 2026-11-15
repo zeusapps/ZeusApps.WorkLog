@@ -48,6 +48,8 @@ These apply to every step unless a change records a justified exception.
    - No actions, reducers or effects. A load stays a plain async method, because live sync awaits its result.
    - `LiveSyncService` and `NewestLoads` stay services. A slice attaches its refresh through `withLiveRefresh`, to a job declared in `state/refresh-jobs.ts`.
    - Specs seed state and replace the clock only through `state/app-store.testing.ts`.
+   - `withLiveRefresh` is valid only in slices composed into `AppStore`. Its parts and scopes run against the injected instance, so that spies reach them. A slice method that needs that instance gets it from `injectStoreSelf()` (in `state/app-store.ts`); nothing else resolves the store-self token. Modules in the `app-store` import cycle keep cross-references inside function bodies and keep feature factories as function declarations.
+   - A refresh scope that reads `now()` or another value no signal announces stays a plain method, evaluated when the refresh compares it, not a `computed` (step 2, `dailyScope`).
 4. **Views are child components inside the existing `view()` switch.** The router mapping already works, and the unit specs stub the `Router`. Converting to routed components and lazy loading is an optional step at the end (step 6).
 5. **Transition aliases.** While a signal's consumers are still in `App`, `App` exposes the moved signal as the same instance, for example `catalog = inject(AppStore).catalog`. Methods are not aliased, with one exception: while `App`'s own template still calls a moved method, `App` keeps a one-line delegate until the last template that uses it moves. Each step removes the aliases it makes unnecessary, and step 5 removes the remaining ones.
 6. **Boundary rule.** A view injects what has already moved. Anything still in `App` reaches the view through inputs and outputs, which later steps replace with injection.
@@ -63,6 +65,7 @@ These apply to every step unless a change records a justified exception.
      - Components may `@use` only `_mixins.scss`, which emits no CSS.
      - `_tokens.scss` and `_base.scss` emit CSS and are for the global stylesheet only. A component that used them would duplicate their rules and encapsulate them away.
    - **Repository colors stay global.** The `.repo-dot` and `:root … .board-card[data-repository-color]` rules are theme-level. Under emulated encapsulation, selectors starting with `:root` stop matching, and the sidebar and board share the dot rules. So these rules never move into a component stylesheet.
+   - **Rules for a shared component's internal markup** (such as the `.ticket-*` rules, including the three `> ticket-list > .ticket-links` rules) stay global, or move into the component itself. They never go into a view stylesheet: under emulated encapsulation they would stop matching.
    - **Moving a shared primitive** (`.panel`, `.badge`, `.chip` and similar) into `_base.scss` is allowed once no global rule left above it styles the same elements at equal or lower specificity with conflicting properties. Verify each move with the compiled-CSS comparison.
    - **Cascade check per view.** Rules moved into a component gain specificity and load after the global sheet. Before moving a view's section, check that no later global rule, including inside media blocks, targets the moved markup.
 
@@ -72,7 +75,7 @@ These apply to every step unless a change records a justified exception.
 |---|---|---|---|
 | 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/archive/2026-11-14-extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
 | 1b | [`introduce-dashboard-app-store`](../../openspec/changes/archive/2026-11-15-introduce-dashboard-app-store/proposal.md) | `AppStore` with the `withDisplay`, `withCatalog`, `withClock`, `withViewState` and `withActivity` slices; declared refresh jobs; `NewestLoads`; live-sync `refresh`/`activate` intents | done (2026-11-15) |
-| 2 | `extract-dashboard-daily-view` | Daily state and digest refresh, `DailyView` | planned |
+| 2 | [`extract-dashboard-daily-view`](../../openspec/changes/extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
 | 3 | `extract-dashboard-history-view` | History range, timezone, timeline, search, `HistoryView` | planned |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |
 | 5 | `extract-dashboard-reader` | Reader, read marks, reviews, comments, detail drawer, `ReaderOverlay`, `DetailDrawer`; removes the remaining aliases | planned |
@@ -83,17 +86,19 @@ Step 2 takes the board as an input of `DailyView`: the board's inputs are tied t
 
 Steps 2-5 go in this order: from least to most coupled to live sync, with the reader last because it carries the most recently stabilized behavior (History paging and reader position across live refreshes). Step 7 doesn't depend on the split and can be moved earlier if needed.
 
-## Carried into step 2
+## Carried into step 3
 
-Step 1b (`introduce-dashboard-app-store`) resolved the step 1 review items ANALYSIS-021 (declared refresh jobs), ANALYSIS-023 (`NewestLoads`), ANALYSIS-024 (the view-state slice) and the part of ANALYSIS-022 that Daily needs (`refresh(name)` and `activate(names)`), and it pinned the registered jobs (QA-020). What is left:
+Step 2 (`extract-dashboard-daily-view`) resolved ANALYSIS-025, 101, 102, 103 and 106: a second host, a second `NewestLoads.configure` or `installArm`, and a report before configuration now throw; the `withLiveRefresh` contract is written down; `registerShellParts()` registers the shell's slots in slice specs; `LiveSyncService.connected` replaces the direct connection read. What is left:
 
-- **Remaining ANALYSIS-022 items**, by step 5: `retry`/`resume`, `seed`, the authorization intents, and making every live-sync field private. The `report`, `authorizationLost` and `authorizationRestored` hooks of `LiveSyncHost` stay on `App` until then.
+- **Remaining ANALYSIS-022 items**, by step 5: `retry`/`resume`, `seed`, the authorization intents, and making every live-sync field private. The `report`, `authorizationLost` and `authorizationRestored` hooks of `LiveSyncHost` stay on `App` until then, with the reporting policy (`App.report`, the authorization messages).
 - **The clock timer** stays in `App` (`armClockTimer`, `timeChanged`): its boundaries depend on board, Ongoing and History data. `withClock` keeps `tick`, `ticked()` and `now()`; `arm()` delegates to a function `App` installs. In step 4 the timer moves into a late feature composed after the data slices (for example `withClockTimer`), because a timer inside `withClock` could not declare those slices as inputs. It reacts to the data it depends on instead of being called by producers, and `arm()`, `installArm` and `withActivity`'s `arm` input go away then.
-- **A connection read for Daily** (ANALYSIS-103). `routeChanged` (`app.ts`, around line 1570) still reads `liveSync.liveConnection` for the Daily day-change load. Step 2 needs a read-only connection read for it, and must not fold this into `refresh`: a connected day change must not enqueue earlier than at baseline.
-- **Two runs of `daily-digest`.** The Daily slice carries both: the unguarded registered part, and the `guardedDaily` override that `refresh` and `activate` use.
-- **Fail-fast host attach** (ANALYSIS-025). Registering a part twice now throws; attaching a second host does not yet.
+- **Daily's derived values** (Today's lines, line presentations, blockers) live in `DailyView` and take the board as an input (`null` until the Ongoing rows for the selection have loaded). In step 4, when the board moves into the store, lift them into selectors and drop the inputs. `registerShellParts()` loses the slots that step gives up.
+- **Two runs of `daily-digest`.** The Daily slice still carries both: the registered part (`loadDaily`), and the guarded run (`guardedDaily`) that `refresh` and `activate` use.
+- **The preference save pipeline** stays in `App` (`rememberDaily`, `remember`); `DailyView` emits `remember`. It moves with `withPreferences` in step 5.
+- **Shared components.** `TicketList` is used by every view; its `copy` calls go through `withFeedback`, so a view needs no copy output. Views call `notify` and `copy` on the store.
+- **A second copy pipeline** (step 5). The reader's copy-link fallback (`copyFallback`, with its own box) is parallel to `withFeedback.copy`. Step 5 either moves it there or records why its UI differs.
 - **Timezone formatting** (ANALYSIS-028). `day()` and the last-refresh label move into `withDisplay` with their first consumer.
-- **The aliases on `App`** (`catalog`, `selectedRepos`, `view`, `activity`, `timezone`, `selectionEpoch`) go with the views that read them, and step 5 removes the rest.
+- **The aliases on `App`** (`catalog`, `selectedRepos`, `view`, `activity`, `timezone`, `selectionEpoch`, and the feedback reads `notice`, `copyToast`, `manualCopy`) go with the views that read them, and step 5 removes the rest.
 
 Later: in step 4, the board selector and the repository palette in one map (ANALYSIS-001, ANALYSIS-029).
 

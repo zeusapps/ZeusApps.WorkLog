@@ -1,4 +1,4 @@
-import { inject, Injector } from "@angular/core";
+import { inject } from "@angular/core";
 import {
   EmptyFeatureResult,
   Prettify,
@@ -9,7 +9,7 @@ import {
   type,
   withHooks,
 } from "@ngrx/signals";
-import { APP_STORE_SELF } from "./app-store";
+import { injectStoreSelf } from "./app-store";
 import { LiveSyncService, RefreshContext } from "./live-sync";
 import { RefreshJobName } from "./refresh-jobs";
 
@@ -22,6 +22,16 @@ type RefreshStore<Input extends SignalStoreFeatureResult> = Prettify<
  * Attaches one part of a declared refresh job (`refreshJobs`) to live sync when the store is created.
  * The closures see the store instance that was injected, resolved at call time, so a method replaced on it (a spec's spy) is
  * the one the part runs.
+ *
+ * Contract:
+ * - It is valid only in a slice that is composed into `AppStore`: the instance it resolves is the root `AppStore`.
+ * - A part's scope and run execute against the injected instance (`injectStoreSelf`), never against the store under construction,
+ *   so a spy installed on the instance reaches them. Each declared slot is filled once; a second part for it throws.
+ * - A slice method that needs the spy-able instance (a recursive or re-entrant call that a spec may spy on) obtains it with
+ *   `injectStoreSelf` too. Nothing else resolves the store-self token, so there is one lookup and one cast per use.
+ * - The modules that take part in the `app-store` import cycle (`app-store`, the slices, `live-sync`, this file) keep every
+ *   cross-reference inside a function body and keep feature factories as function declarations: a module-level use of an import
+ *   from the cycle reads an uninitialized binding.
  */
 export function withLiveRefresh<Input extends SignalStoreFeatureResult>(config: {
   readonly name: RefreshJobName;
@@ -32,10 +42,9 @@ export function withLiveRefresh<Input extends SignalStoreFeatureResult>(config: 
 }): SignalStoreFeature<Input, EmptyFeatureResult> {
   return signalStoreFeature(
     type<Input>(),
-    withHooks((_store, liveSync = inject(LiveSyncService), injector = inject(Injector)) => ({
+    withHooks((_store, liveSync = inject(LiveSyncService), view = injectStoreSelf<RefreshStore<Input>>()) => ({
       onInit() {
         // The instance is not complete while it is being created, so it is looked up when a part runs.
-        const view = () => injector.get(APP_STORE_SELF) as RefreshStore<Input>;
         const { scope } = config;
         liveSync.register({
           name: config.name,

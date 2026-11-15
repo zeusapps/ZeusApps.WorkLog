@@ -9,16 +9,19 @@ import { ApiError } from "../api";
 @Injectable({ providedIn: "root" })
 export class NewestLoads {
   private readonly latest = new Map<string, Promise<boolean>>();
-  private reporter: (error: unknown) => void = () => undefined;
+  private reporter: ((error: unknown) => void) | undefined;
   private disposed: () => boolean = () => false;
 
-  /** The shell sets how errors are reported and when everything is torn down. */
+  /** The shell sets once how errors are reported and when everything is torn down. */
   configure(options: { report: (error: unknown) => void; isDisposed: () => boolean }) {
+    if (this.reporter) throw new Error("NewestLoads is already configured.");
     this.reporter = options.report;
     this.disposed = options.isDisposed;
   }
 
+  /** Reports a load failure to the shell; an error that nobody would hear must not vanish, so it throws before `configure`. */
   report(error: unknown) {
+    if (!this.reporter) throw new Error("NewestLoads is not configured.");
     this.reporter(error);
   }
 

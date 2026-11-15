@@ -99,6 +99,10 @@ export class LiveSyncService {
   /** The next snapshot applies forced, whether or not it moved any domain. */
   forceNextSnapshot = false;
   liveConnection?: LiveConnectionController;
+  /** Whether the live connection exists (it is opened once and not replaced). Read-only for the views that load directly when it does not. */
+  get connected(): boolean {
+    return this.liveConnection !== undefined;
+  }
   readonly revisionTracker = new RevisionTracker();
   private readonly refreshQueue = new RefreshQueue();
   private readonly jobs = new Map<string, Job>();
@@ -137,7 +141,9 @@ export class LiveSyncService {
     });
   }
 
+  /** The shell attaches itself once; a second host would silently take over the notices of the first. */
   attach(host: LiveSyncHost) {
+    if (this.host) throw new Error("LiveSyncService already has a host.");
     this.host = host;
   }
 

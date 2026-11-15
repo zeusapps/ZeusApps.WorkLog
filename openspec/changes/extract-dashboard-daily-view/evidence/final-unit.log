@@ -1,0 +1,77 @@
+
+> worklog-dashboard@0.4.1 test
+> ng test --watch=false
+
+[33m❯[39m Building...
+[32m✔[39m Building...
+[1mInitial chunk files[22m        [2m | [22m[1mNames[22m                   [2m | [22m [1mRaw size[22m
+[32mchunk-EU6CI453.js[39m          [2m | [22m[2m-[22m                       [2m | [22m[36m427.58 kB[39m[2m | [22m
+[32mspec-app.reliability.js[39m    [2m | [22m[2mspec-app.reliability[22m    [2m | [22m [36m83.71 kB[39m[2m | [22m
+[32mstyles.css[39m                 [2m | [22m[2mstyles[22m                  [2m | [22m [36m60.56 kB[39m[2m | [22m
+[32mspec-app.reviews.js[39m        [2m | [22m[2mspec-app.reviews[22m        [2m | [22m [36m39.92 kB[39m[2m | [22m
+[32mspec-app.daily.js[39m          [2m | [22m[2mspec-app.daily[22m          [2m | [22m [36m35.88 kB[39m[2m | [22m
+[32mchunk-2Q5SY3F4.js[39m          [2m | [22m[2m-[22m                       [2m | [22m [36m31.86 kB[39m[2m | [22m
+[32mspec-app.board.js[39m          [2m | [22m[2mspec-app.board[22m          [2m | [22m [36m28.05 kB[39m[2m | [22m
+[32mspec-daily.js[39m              [2m | [22m[2mspec-daily[22m              [2m | [22m [36m26.89 kB[39m[2m | [22m
+[32mspec-board.js[39m              [2m | [22m[2mspec-board[22m              [2m | [22m [36m22.86 kB[39m[2m | [22m
+[32mspec-app.live-status.js[39m    [2m | [22m[2mspec-app.live-status[22m    [2m | [22m [36m21.30 kB[39m[2m | [22m
+[32mspec-state-live-sync.js[39m    [2m | [22m[2mspec-state-live-sync[22m    [2m | [22m [36m17.46 kB[39m[2m | [22m
+[32mchunk-V4BFSAIX.js[39m          [2m | [22m[2m-[22m                       [2m | [22m [36m15.55 kB[39m[2m | [22m
+[32mspec-live-connection.js[39m    [2m | [22m[2mspec-live-connection[22m    [2m | [22m [36m11.27 kB[39m[2m | [22m
+[32mspec-app.links.js[39m          [2m | [22m[2mspec-app.links[22m          [2m | [22m [36m10.90 kB[39m[2m | [22m
+[32mchunk-ANB4NCHH.js[39m          [2m | [22m[2m-[22m                       [2m | [22m [36m10.50 kB[39m[2m | [22m
+[32mchunk-UKWRQVHS.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m9.78 kB[39m[2m | [22m
+[32mspec-app.js[39m                [2m | [22m[2mspec-app[22m                [2m | [22m  [36m9.27 kB[39m[2m | [22m
+[32mspec-app.archive.js[39m        [2m | [22m[2mspec-app.archive[22m        [2m | [22m  [36m9.18 kB[39m[2m | [22m
+[32mspec-diff.js[39m               [2m | [22m[2mspec-diff[22m               [2m | [22m  [36m9.13 kB[39m[2m | [22m
+[32mspec-state-with-daily.js[39m   [2m | [22m[2mspec-state-with-daily[22m   [2m | [22m  [36m7.57 kB[39m[2m | [22m
+[32mspec-app.history.js[39m        [2m | [22m[2mspec-app.history[22m        [2m | [22m  [36m7.06 kB[39m[2m | [22m
+[32mspec-reviews.js[39m            [2m | [22m[2mspec-reviews[22m            [2m | [22m  [36m6.33 kB[39m[2m | [22m
+[32mchunk-IU26MX7X.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m5.80 kB[39m[2m | [22m
+[32mspec-app.reader-position.js[39m[2m | [22m[2mspec-app.reader-position[22m[2m | [22m  [36m5.63 kB[39m[2m | [22m
+[32mspec-links.js[39m              [2m | [22m[2mspec-links[22m              [2m | [22m  [36m5.59 kB[39m[2m | [22m
+[32mspec-live-updates.js[39m       [2m | [22m[2mspec-live-updates[22m       [2m | [22m  [36m5.34 kB[39m[2m | [22m
+[32mspec-state-with-activity.js[39m[2m | [22m[2mspec-state-with-activity[22m[2m | [22m  [36m5.25 kB[39m[2m | [22m
+[32mchunk-RSTWSNOR.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m4.75 kB[39m[2m | [22m
+[32mspec-range.js[39m              [2m | [22m[2mspec-range[22m              [2m | [22m  [36m4.41 kB[39m[2m | [22m
+[32mspec-archive.js[39m            [2m | [22m[2mspec-archive[22m            [2m | [22m  [36m4.33 kB[39m[2m | [22m
+[32mspec-markdown.js[39m           [2m | [22m[2mspec-markdown[22m           [2m | [22m  [36m4.27 kB[39m[2m | [22m
+[32mspec-workitem-markdown.js[39m  [2m | [22m[2mspec-workitem-markdown[22m  [2m | [22m  [36m4.06 kB[39m[2m | [22m
+[32mspec-state-app-store.js[39m    [2m | [22m[2mspec-state-app-store[22m    [2m | [22m  [36m3.75 kB[39m[2m | [22m
+[32mspec-state-newest-loads.js[39m [2m | [22m[2mspec-state-newest-loads[22m [2m | [22m  [36m3.67 kB[39m[2m | [22m
+[32mchunk-7PXNVEQG.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m3.41 kB[39m[2m | [22m
+[32mspec-state-with-feedback.js[39m[2m | [22m[2mspec-state-with-feedback[22m[2m | [22m  [36m3.19 kB[39m[2m | [22m
+[32mchunk-ELAIWU3D.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m2.97 kB[39m[2m | [22m
+[32mspec-state-with-catalog.js[39m [2m | [22m[2mspec-state-with-catalog[22m [2m | [22m  [36m2.70 kB[39m[2m | [22m
+[32mchunk-NW3NW5OD.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m2.52 kB[39m[2m | [22m
+[32mchunk-QE37RSET.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m2.44 kB[39m[2m | [22m
+[32mchunk-633E7A4F.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m2.01 kB[39m[2m | [22m
+[32mchunk-LONWIFQP.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m1.84 kB[39m[2m | [22m
+[32mchunk-FHMPH6GJ.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m1.83 kB[39m[2m | [22m
+[32mspec-state-with-display.js[39m [2m | [22m[2mspec-state-with-display[22m [2m | [22m  [36m1.80 kB[39m[2m | [22m
+[32mspec-document-navigation.js[39m[2m | [22m[2mspec-document-navigation[22m[2m | [22m  [36m1.57 kB[39m[2m | [22m
+[32mchunk-7B27YQD5.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m1.50 kB[39m[2m | [22m
+[32mchunk-7YTZEBNB.js[39m          [2m | [22m[2m-[22m                       [2m | [22m  [36m1.38 kB[39m[2m | [22m
+[32mspec-repository-colors.js[39m  [2m | [22m[2mspec-repository-colors[22m  [2m | [22m  [36m1.31 kB[39m[2m | [22m
+[32mspec-quiet.js[39m              [2m | [22m[2mspec-quiet[22m              [2m | [22m  [36m1.22 kB[39m[2m | [22m
+[32minit-testbed.js[39m            [2m | [22m[2minit-testbed[22m            [2m | [22m  [36m1.21 kB[39m[2m | [22m
+[32mspec-diff.timeout.js[39m       [2m | [22m[2mspec-diff.timeout[22m       [2m | [22m  [36m1.16 kB[39m[2m | [22m
+[32mvitest-mock-patch.js[39m       [2m | [22m[2mvitest-mock-patch[22m       [2m | [22m[36m974 bytes[39m[2m | [22m
+[32mchunk-T47X3TIK.js[39m          [2m | [22m[2m-[22m                       [2m | [22m[36m948 bytes[39m[2m | [22m
+[32mchunk-3U3L3JAG.js[39m          [2m | [22m[2m-[22m                       [2m | [22m[36m603 bytes[39m[2m | [22m
+[32mchunk-PCQWKWVJ.js[39m          [2m | [22m[2m-[22m                       [2m | [22m[36m542 bytes[39m[2m | [22m
+
+[1m [22m                          [2m | [22m[1mInitial total[22m           [2m | [22m[1m996.60 kB[22m
+
+Application bundle generation complete. [3.183 seconds] - 2026-11-15T16:01:08.892Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m<repo>/dashboard[39m
+
+
+[2m Test Files [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m      Tests [22m [1m[32m454 passed[39m[22m[90m (454)[39m
+[2m   Start at [22m 17:01:09
+[2m   Duration [22m 6.96s[2m (transform 5.04s, setup 17.01s, import 15.87s, tests 8.47s, environment 94.06s)[22m
+
+exit 0

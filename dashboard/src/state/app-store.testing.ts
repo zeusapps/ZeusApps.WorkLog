@@ -3,6 +3,7 @@ import { patchState } from "@ngrx/signals";
 import { unprotected } from "@ngrx/signals/testing";
 import { ChangeActivity, Catalog } from "../models";
 import { AppStore } from "./app-store";
+import { LiveSyncService } from "./live-sync";
 import { DASHBOARD_CLOCK } from "./with-clock";
 import { ViewName } from "./with-view-state";
 
@@ -19,6 +20,7 @@ export function seed(patch: {
   activityScope?: string | null;
   activityKey?: string;
   timezone?: string;
+  dailyDay?: string | null;
 }) {
   patchState(unprotected(TestBed.inject(AppStore)), patch);
 }
@@ -37,6 +39,24 @@ export function bumpNavigationEpoch() {
 /** Replaces the time source for the rest of the test: the same instant reaches every reader. */
 export function setNow(now: () => Date) {
   TestBed.inject(DASHBOARD_CLOCK).now = now;
+}
+
+/**
+ * Registers no-op parts for the refresh slots the shell (`App`) still owns, so that a spec of a slice can run the declared jobs
+ * without the shell. The slots the slices own (activity, daily-digest) are registered by the store itself. When the shell gives
+ * a slot up, remove it here.
+ */
+export function registerShellParts() {
+  const sync = TestBed.inject(LiveSyncService);
+  const slot = (name: "catalog-and-reader" | "reviews" | "read-summary" | "open-read-baseline" | "search" | "journal-view", part: string, scope?: () => string | null) =>
+    sync.register({ name, part, ...(scope ? { scope } : {}), run: () => Promise.resolve(true) });
+  slot("catalog-and-reader", "shell", () => "s");
+  slot("reviews", "shell", () => "s");
+  slot("read-summary", "shell", () => "s");
+  slot("open-read-baseline", "shell", () => "s");
+  slot("search", "shell", () => "s");
+  slot("journal-view", "view", () => "scope");
+  slot("journal-view", "detail");
 }
 
 /** The time source object, for spying. */

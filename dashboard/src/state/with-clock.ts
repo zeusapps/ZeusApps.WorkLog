@@ -32,6 +32,7 @@ export function withClock() {
           armer?.();
         },
         installArm(fn: () => void) {
+          if (armer) throw new Error("The clock arm is already installed.");
           armer = fn;
         },
       };

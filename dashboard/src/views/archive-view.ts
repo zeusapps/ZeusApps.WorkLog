@@ -15,7 +15,7 @@ import { ArchiveState } from "../state/archive-state";
   styleUrl: "./archive-view.scss",
 })
 export class ArchiveView {
-  private readonly store = inject(AppStore);
+  protected readonly store = inject(AppStore);
 
   /** Open review comments per change, keyed by `changeKey`. */
   readonly commentCounts = input<ReadonlyMap<string, number>>(new Map());
@@ -38,17 +38,5 @@ export class ArchiveView {
   }
   openChange(change: Change, path?: string) {
     this.open.emit(path === undefined ? { change } : { change, path });
-  }
-  repositoryLabel(id: string) {
-    return this.store.repositoryLabel(id);
-  }
-  sourceShort(id: string) {
-    return this.store.sourceShort(id);
-  }
-  statusLabel(status: string) {
-    return this.store.statusLabel(status);
-  }
-  formatDate(value: string) {
-    return this.store.formatDate(value);
   }
 }

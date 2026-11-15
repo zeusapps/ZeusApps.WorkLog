@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Change, ChangeActivity } from "../models";
 import { AppStore } from "./app-store";
-import { seed } from "./app-store.testing";
+import { registerShellParts, seed } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 import { NewestLoads } from "./newest-loads";
 
@@ -116,16 +116,7 @@ describe("withActivity", () => {
     const { store, requests } = setup();
     const sync = TestBed.inject(LiveSyncService);
     // The other slots of the declared table belong to the shell: fill them so the job set is complete.
-    const slot = (name: string, part: string, scope?: () => string | null) =>
-      sync.register({ name, part, ...(scope ? { scope } : {}), run: () => Promise.resolve(true) });
-    slot("catalog-and-reader", "shell", () => "s");
-    slot("reviews", "shell", () => "s");
-    slot("read-summary", "shell", () => "s");
-    slot("open-read-baseline", "shell", () => "s");
-    slot("search", "shell", () => "s");
-    slot("journal-view", "view", () => "scope");
-    slot("journal-view", "detail");
-    slot("daily-digest", "shell", () => "s");
+    registerShellParts();
     expect(await sync.runNow("journal-view")).toBe(true);
     expect(requests).toHaveLength(1);
     store.navigated("history");
