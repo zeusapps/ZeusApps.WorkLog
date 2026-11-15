@@ -4,7 +4,7 @@ Orchestrator-owned ledger. Reviewers write their assigned reports; developers wr
 
 ## Current orchestrator
 
-Advisory marker; resume and hand-off rules are in the [workflow](../../../../.agents/workflows/openspec-delegation.md#mixed-client-operation).
+Advisory marker; resume and hand-off rules are in the [workflow](../../../../../.agents/workflows/openspec-delegation.md#mixed-client-operation).
 
 - Client / version: Claude Code 2.1.325
 - Session identity: Claude Code apply session, 2026-11-15
@@ -29,7 +29,7 @@ Advisory marker; resume and hand-off rules are in the [workflow](../../../../.ag
 - AN-R2 returned 2026-11-15 ([analysis-002](analysis-002.md)). The client refused its report write again, so the orchestrator saved the text with a header. It verified QA-201, QA-202 and ANALYSIS-201 to 205, and raised ANALYSIS-206: a one-space indentation regression in the roadmap at line 69.
 - DEV-3 fixed ANALYSIS-206 and set step 2 to done in the roadmap. [qa-002](qa-002.md) verified both, plus hygiene over everything written after qa-001. It raised no findings.
 - Active assignments: none.
-- Next step: none. The change is complete and committed on the change branch; archiving and merging wait for the user's request.
+- Next step: none. Archived 2026-11-15 at the user's request and merged to local main.
 - Finding ID ranges for this change start at 201, so they stay distinct from step 1 and step 1b IDs, which this change references.
 
 ## Assignments and reservations

@@ -75,7 +75,7 @@ These apply to every step unless a change records a justified exception.
 |---|---|---|---|
 | 1 | [`extract-dashboard-shell-and-archive`](../../openspec/changes/archive/2026-11-14-extract-dashboard-shell-and-archive/proposal.md) | `CatalogStore`, `ActivityStore`, `DisplayFormat`, `LiveSyncService`, `ArchiveView`; `styles.css` becomes `styles.scss` with partials | done (2026-11-14) |
 | 1b | [`introduce-dashboard-app-store`](../../openspec/changes/archive/2026-11-15-introduce-dashboard-app-store/proposal.md) | `AppStore` with the `withDisplay`, `withCatalog`, `withClock`, `withViewState` and `withActivity` slices; declared refresh jobs; `NewestLoads`; live-sync `refresh`/`activate` intents | done (2026-11-15) |
-| 2 | [`extract-dashboard-daily-view`](../../openspec/changes/extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
+| 2 | [`extract-dashboard-daily-view`](../../openspec/changes/archive/2026-11-15-extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
 | 3 | `extract-dashboard-history-view` | History range, timezone, timeline, search, `HistoryView` | planned |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |
 | 5 | `extract-dashboard-reader` | Reader, read marks, reviews, comments, detail drawer, `ReaderOverlay`, `DetailDrawer`; removes the remaining aliases | planned |

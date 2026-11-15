@@ -28,8 +28,8 @@
   - The 5 additions are QA's concurrent outputs: `evidence/qa-001-c06-repeat.log`, `qa-001-clean-build.log`, `qa-001-dotnet-build.log`, `qa-001-e2e.log` and `qa-001-unit.log`. These are excluded by the assignment.
   - No unexpected mutation of the review target.
 - Prior reports / rechecked findings:
-  - Step 1b analysis ([analysis-001](../../archive/2026-11-15-introduce-dashboard-app-store/reports/analysis-001.md)): ANALYSIS-101, 102, 103 and 106.
-  - Step 1 analysis ([analysis-002](../../archive/2026-11-14-extract-dashboard-shell-and-archive/reports/analysis-002.md)): ANALYSIS-025.
+  - Step 1b analysis ([analysis-001](../../2026-11-15-introduce-dashboard-app-store/reports/analysis-001.md)): ANALYSIS-101, 102, 103 and 106.
+  - Step 1 analysis ([analysis-002](../../2026-11-14-extract-dashboard-shell-and-archive/reports/analysis-002.md)): ANALYSIS-025.
   - These are claimed-resolution judgments, not rechecks of an assigned correction.
 
 ## Analysis performed

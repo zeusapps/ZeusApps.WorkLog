@@ -8,8 +8,8 @@ This change can be started from a fresh context. Everything needed is in this fo
   1. [proposal.md](proposal.md)
   2. [design.md](design.md), including its decision record
   3. this file
-  4. the roadmap's [shared decisions](../../../docs/roadmaps/dashboard-modernization.md#shared-decisions) and its section "Carried into step 2"
-  5. the deferred findings ANALYSIS-101 to 106 in [step 1b's analysis](../archive/2026-11-15-introduce-dashboard-app-store/reports/analysis-001.md)
+  4. the roadmap's [shared decisions](../../../../docs/roadmaps/dashboard-modernization.md#shared-decisions) and its section "Carried into step 2"
+  5. the deferred findings ANALYSIS-101 to 106 in [step 1b's analysis](../2026-11-15-introduce-dashboard-app-store/reports/analysis-001.md)
   6. the step 1b pattern to copy: `dashboard/src/state/with-activity.ts`, `with-live-refresh.ts`, `app-store.testing.ts` and `views/archive-view.ts`
 - **Baseline:** local `main` after step 1b was archived (`11f87d3` or later). It is ahead of `origin/main` and not pushed, by the user's choice. Do not push. Create a change branch from `main` before the first checkpoint commit.
 - **Line references** in the design are valid at the baseline. Re-locate them by symbol name if they have moved.

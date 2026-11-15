@@ -1,6 +1,6 @@
 # Design
 
-The motivation is in [proposal.md](proposal.md). The shared decisions are in the [roadmap](../../../docs/roadmaps/dashboard-modernization.md#shared-decisions), and all of them apply. This document covers only step 2.
+The motivation is in [proposal.md](proposal.md). The shared decisions are in the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md#shared-decisions), and all of them apply. This document covers only step 2.
 
 ## Decision record (2026-11-15)
 

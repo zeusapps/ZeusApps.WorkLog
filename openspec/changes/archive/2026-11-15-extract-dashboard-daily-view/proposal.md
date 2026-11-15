@@ -1,6 +1,6 @@
 # Proposal
 
-**Roadmap step 2** of [dashboard modernization](../../../docs/roadmaps/dashboard-modernization.md). It builds on step 1b, which introduced the root `AppStore`. The goal, target state and shared decisions live in the roadmap and are not repeated here. The roadmap section "Carried into step 2" lists the items this change picks up.
+**Roadmap step 2** of [dashboard modernization](../../../../docs/roadmaps/dashboard-modernization.md). It builds on step 1b, which introduced the root `AppStore`. The goal, target state and shared decisions live in the roadmap and are not repeated here. The roadmap section "Carried into step 2" lists the items this change picks up.
 
 ## Why
 
