@@ -4,6 +4,7 @@ import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
 import type { Catalog, Row, Timeline } from "./models";
+import { seed, setNow } from "./state/app-store.testing";
 
 const pageSize = 50;
 const insights = { longestSpans: [], completions: [], subsequentWork: [], days: [] };
@@ -45,10 +46,10 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  (app as unknown as { now: () => Date }).now = () => new Date("2026-10-28T12:00:00Z");
-  app.catalog.set({ repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog);
+  setNow(() => new Date("2026-10-28T12:00:00Z"));
+  seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
   app.ready.set(true);
-  app.view.set("history");
+  seed({ view: "history" });
   app.from = "2026-10-01";
   app.to = "2026-10-28";
   return { app, fixture };

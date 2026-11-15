@@ -7,6 +7,7 @@ import { Catalog, Change } from "./models";
 import { DocumentContent } from "./models";
 import { renderMarkdown } from "./markdown";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
+import { seed, bumpNavigationEpoch } from "./state/app-store.testing";
 const change: Change = {
   sourceId: "s",
   name: "demo",
@@ -42,7 +43,7 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set({
+  seed({ catalog: {
     repositories: [{ id: "r", label: "Project" }],
     sources: [],
     changes: [change],
@@ -50,7 +51,7 @@ function setup() {
     revision: "1",
     notices: [],
     journalSnapshot: 0,
-  } as Catalog);
+  } as Catalog });
   return { app, navigate, fixture };
 }
 afterEach(() => {
@@ -116,7 +117,7 @@ describe("Angular workspace behavior", () => {
     });
     primeLiveRevision(app);
     const refresh = sendRevision(app, { catalog: 2, dirty: ["catalog"] });
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     const navigation = app["loadDocument"](proposal);
     finishCatalog(Response.json(app.catalog()!));
     await refresh;
@@ -186,7 +187,7 @@ describe("Angular workspace behavior", () => {
   it("scopes active changes without manufacturing journal activity", () => {
     const { app, fixture } = setup();
     expect(app.activeChanges()).toHaveLength(1);
-    app.selectedRepos.set(["other"]);
+    seed({ selectedRepos: ["other"] });
     expect(app.activeChanges()).toHaveLength(0);
     fixture.destroy();
   });

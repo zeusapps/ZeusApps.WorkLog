@@ -1,26 +1,44 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RefreshQueue, revisionToken } from "../live-updates";
 import type { RevisionSnapshot } from "../live-updates";
+import { AppStore } from "./app-store";
 import { LiveSyncHost, LiveSyncService, reconnectingGraceMs } from "./live-sync";
+import { REFRESH_JOBS, RefreshJobDeclaration, refreshJobs } from "./refresh-jobs";
+import { DASHBOARD_CLOCK } from "./with-clock";
 
 const snapshot = (patch: Partial<RevisionSnapshot> = {}): RevisionSnapshot => ({
   instance: "i", catalog: 1, documents: 1, journal: 1, digests: 1, reads: 1, dirty: [], ...patch,
 });
 
-function setup() {
-  let epoch = 0;
-  const host: LiveSyncHost & { bump(): void } = {
-    selectionEpoch: () => epoch,
-    now: () => new Date("2026-11-14T10:00:00Z"),
+const single = (name: string, depends: RefreshJobDeclaration["depends"] = ["journal"]): RefreshJobDeclaration => ({ name, depends, parts: ["main"] });
+
+/** The service under a declared table of its own, with a stand-in for the store's navigation epoch and a fixed clock. */
+function setup(jobs: readonly RefreshJobDeclaration[] = [single("job")]) {
+  const epoch = signal(0);
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: REFRESH_JOBS, useValue: jobs },
+      { provide: AppStore, useValue: { navigationEpoch: epoch } },
+      { provide: DASHBOARD_CLOCK, useValue: { now: () => new Date("2026-11-14T10:00:00Z") } },
+    ],
+  });
+  const host: LiveSyncHost & { bump(): void; selectionEpoch(): number } = {
     report: vi.fn(),
     authorizationLost: vi.fn(),
     authorizationRestored: vi.fn(),
-    bump: () => { epoch++; },
+    bump: () => epoch.update((value) => value + 1),
+    selectionEpoch: () => epoch(),
   };
   const sync = TestBed.inject(LiveSyncService);
   sync.attach(host);
   return { sync, host };
 }
+
+type Registration = Parameters<LiveSyncService["register"]>[0];
+const part = (sync: LiveSyncService, registration: Omit<Registration, "part"> & { part?: string }) =>
+  sync.register({ part: "main", ...registration });
 
 beforeEach(() => {
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
@@ -32,17 +50,23 @@ afterEach(() => {
 });
 
 describe("LiveSyncService refresh registrations", () => {
-  it("queues the jobs whose domains moved in registration order with the token each one builds", async () => {
-    const { sync } = setup();
+  it("queues the jobs whose domains moved in declared order, whatever the registration order, with the token each one builds", async () => {
+    const queue = vi.spyOn(RefreshQueue.prototype, "enqueue");
+    const { sync } = setup([single("first", ["catalog"]), single("second", ["journal"]), single("third", ["catalog", "reads"])]);
     const ran: string[] = [];
-    const job = (name: string, depends: ("catalog" | "documents" | "journal" | "digests" | "reads")[], scope: string) =>
-      sync.register({ name, depends, scope: () => scope, run: async () => { ran.push(name); return true; } });
-    job("first", ["catalog"], "a");
-    job("second", ["journal"], "b");
-    job("third", ["catalog", "reads"], "c");
+    const job = (name: string, scope: string) => part(sync, { name, scope: () => scope, run: async () => { ran.push(name); return true; } });
+    job("third", "c");
+    job("first", "a");
+    job("second", "b");
 
     expect(await sync.applyRevisionSnapshot(snapshot(), false)).toBe(true);
     expect(ran).toEqual(["first", "second", "third"]);
+    // One scoped part: the token is the revision token, a colon and the segment, byte for byte.
+    expect(queue.mock.calls.map((call) => call[0] + "=" + call[1])).toEqual([
+      "first=" + revisionToken(snapshot(), ["catalog"]) + ":a",
+      "second=" + revisionToken(snapshot(), ["journal"]) + ":b",
+      "third=" + revisionToken(snapshot(), ["catalog", "reads"]) + ":c",
+    ]);
 
     ran.length = 0;
     expect(await sync.applyRevisionSnapshot(snapshot({ journal: 2 }), false)).toBe(true);
@@ -53,38 +77,65 @@ describe("LiveSyncService refresh registrations", () => {
     expect(ran).toEqual(["third"]);
   });
 
-  it("runs the parts of one name together in registration order with the one scope, and skips a null scope", async () => {
-    const { sync } = setup();
+  it("declares the baseline job table: names, domains and part order", () => {
+    expect(refreshJobs.map((job) => [job.name, job.depends.join("+"), job.parts.join(">")])).toEqual([
+      ["catalog-and-reader", "catalog+documents", "shell"],
+      ["reviews", "documents", "shell"],
+      ["read-summary", "documents+reads", "shell"],
+      ["open-read-baseline", "reads", "shell"],
+      ["search", "catalog+documents", "shell"],
+      ["journal-view", "journal", "view>activity>detail"],
+      ["daily-digest", "journal+digests", "shell"],
+    ]);
+  });
+
+  it("starts the parts of one job in declared order whatever the registration order, with one joined scope, and skips a null segment", async () => {
+    const queue = vi.spyOn(RefreshQueue.prototype, "enqueue");
+    const { sync } = setup([{ name: "journal", depends: ["journal"], parts: ["list", "activity", "detail"] }]);
     const ran: string[] = [];
-    let scope: string | null = "view";
-    sync.register({ name: "journal", depends: ["journal"], scope: () => scope, run: async () => { ran.push("list"); return true; } });
-    sync.register({ name: "journal", depends: ["journal"], run: async () => { ran.push("activity"); return true; } });
-    sync.register({ name: "journal", depends: ["journal"], run: async () => { ran.push("detail"); return true; } });
+    let segment: string | null = "view";
+    part(sync, { name: "journal", part: "detail", run: async () => { ran.push("detail"); return true; } });
+    part(sync, { name: "journal", part: "list", scope: () => segment, run: async () => { ran.push("list"); return true; } });
+    part(sync, { name: "journal", part: "activity", scope: () => "act", run: async () => { ran.push("activity"); return true; } });
 
     expect(await sync.applyRevisionSnapshot(snapshot(), false)).toBe(true);
     expect(ran).toEqual(["list", "activity", "detail"]);
+    // The scope is the non-null segments in part order.
+    expect(queue.mock.calls[0][1]).toBe(revisionToken(snapshot(), ["journal"]) + ":view:act");
 
     ran.length = 0;
-    scope = null;
+    segment = null;
     expect(await sync.applyRevisionSnapshot(snapshot({ journal: 2 }), false)).toBe(true);
     expect(ran).toEqual([]);
   });
 
-  it("fails the job when any part fails, and rejects inconsistent registrations", async () => {
-    const { sync } = setup();
-    sync.register({ name: "journal", depends: ["journal"], scope: () => "s", run: async () => true });
-    sync.register({ name: "journal", depends: ["journal"], run: async () => false });
+  it("fails the job when any part fails, and rejects an unknown name, an unknown part and a filled slot", async () => {
+    const { sync } = setup([{ name: "journal", depends: ["journal"], parts: ["list", "detail"] }]);
+    part(sync, { name: "journal", part: "list", scope: () => "s", run: async () => true });
+    part(sync, { name: "journal", part: "detail", run: async () => false });
     expect(await sync.applyRevisionSnapshot(snapshot(), false)).toBe(false);
     expect(sync.revisionTracker.pending()).toContain("journal");
-    expect(() => sync.register({ name: "journal", depends: ["catalog"], run: async () => true })).toThrow();
-    expect(() => sync.register({ name: "journal", depends: ["journal"], scope: () => "t", run: async () => true })).toThrow();
+    expect(() => part(sync, { name: "missing", run: async () => true })).toThrow(/not declared/);
+    expect(() => part(sync, { name: "journal", part: "other", run: async () => true })).toThrow(/no part/);
+    expect(() => part(sync, { name: "journal", part: "list", scope: () => "t", run: async () => true })).toThrow(/already registered/);
+  });
+
+  it("fails loudly on the first reconcile when a declared slot was never registered or a job has no scope", async () => {
+    const missing = setup([{ name: "journal", depends: ["journal"], parts: ["list", "detail"] }]).sync;
+    part(missing, { name: "journal", part: "list", scope: () => "s", run: async () => true });
+    await expect(missing.applyRevisionSnapshot(snapshot(), false)).rejects.toThrow(/part detail was never registered/);
+    TestBed.resetTestingModule();
+
+    const unscoped = setup().sync;
+    part(unscoped, { name: "job", run: async () => true });
+    await expect(unscoped.applyRevisionSnapshot(snapshot(), false)).rejects.toThrow(/has no scope/);
   });
 
   it("does not run a job again for the same token and runs it again when its scope changes", async () => {
     const { sync } = setup();
     let scope = "a";
     const run = vi.fn(async () => true);
-    sync.register({ name: "job", depends: ["journal"], scope: () => scope, run });
+    part(sync, { name: "job", scope: () => scope, run });
     const target = snapshot();
     await sync.enqueue("job", target);
     await sync.enqueue("job", target);
@@ -100,7 +151,7 @@ describe("LiveSyncService refresh registrations", () => {
     const { sync } = setup();
     let succeed = false;
     const run = vi.fn(async () => succeed);
-    sync.register({ name: "job", depends: ["journal"], scope: () => "s", run });
+    part(sync, { name: "job", scope: () => "s", run });
     const target = snapshot();
     expect(await sync.enqueue("job", target)).toBe(false);
     expect(sync.dirty("job")).toBe(true);
@@ -116,7 +167,7 @@ describe("LiveSyncService refresh registrations", () => {
     const { sync } = setup();
     let scope: string | null = null;
     const registered = vi.fn(async () => true);
-    sync.register({ name: "job", depends: ["journal"], scope: () => scope, run: registered });
+    part(sync, { name: "job", scope: () => scope, run: registered });
     const replacement = vi.fn(async () => true);
     expect(await sync.enqueue("job", snapshot(), false, replacement)).toBe(true);
     expect(await sync.enqueue("missing", snapshot())).toBe(true);
@@ -130,12 +181,79 @@ describe("LiveSyncService refresh registrations", () => {
   });
 
   it("passes the changed domains and the epochs the reconcile started under", async () => {
-    const { sync, host } = setup();
+    const { sync, host } = setup([single("job", ["catalog", "reads"])]);
     host.bump();
     const seen: unknown[] = [];
-    sync.register({ name: "job", depends: ["catalog", "reads"], scope: () => "s", run: async (context) => { seen.push([...context.changes], context.selectionEpoch, context.authorizationEpoch); return true; } });
+    part(sync, { name: "job", scope: () => "s", run: async (context) => { seen.push([...context.changes], context.selectionEpoch, context.authorizationEpoch); return true; } });
     await sync.applyRevisionSnapshot(snapshot(), false);
     expect(seen).toEqual([["catalog", "documents", "journal", "digests", "reads"], 1, 0]);
+  });
+});
+
+describe("LiveSyncService refresh and activate", () => {
+  const connected = (sync: LiveSyncService) => {
+    const connection = { markReconciled: vi.fn(), markPaused: vi.fn() };
+    sync.liveConnection = connection as never;
+    sync.revisionTracker.accept(snapshot());
+    return connection;
+  };
+  const job = { name: "job" as never };
+
+  it("runs a refresh now without a live connection and queues it with one", async () => {
+    const { sync } = setup();
+    const run = vi.fn(async () => true);
+    part(sync, { name: "job", scope: () => "s", run });
+    expect(await sync.refresh("job" as never)).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+    const replacement = vi.fn(async () => true);
+    expect(await sync.refresh("job" as never, { run: replacement })).toBe(true);
+    expect(replacement).toHaveBeenCalledTimes(1);
+
+    connected(sync);
+    expect(await sync.refresh("job" as never)).toBe(true);
+    expect(run).toHaveBeenCalledTimes(2);
+    // The same token is not run twice.
+    expect(await sync.refresh("job" as never)).toBe(true);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("activates the named jobs, reconciles a fully applied revision and pauses on a failure", async () => {
+    const { sync } = setup();
+    let succeed = true;
+    part(sync, { name: "job", scope: () => "s" + succeed, run: async () => succeed });
+    const { markReconciled, markPaused } = connected(sync);
+    sync.revisionTracker.markApplied("i", snapshot(), ["catalog", "documents", "journal", "digests", "reads"]);
+    await sync.activate([job], { dataLoaded: true });
+    expect(markReconciled).toHaveBeenCalledTimes(1);
+    succeed = false;
+    await sync.activate([job], { dataLoaded: true });
+    expect(markPaused).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the visible scope without waiting for a first live revision, only once the data and the connection exist", async () => {
+    const { sync } = setup();
+    const run = vi.fn(async () => true);
+    part(sync, { name: "job", scope: () => "s", run });
+    await sync.activate([job], { dataLoaded: true });
+    expect(run).not.toHaveBeenCalled();
+    sync.liveConnection = { markReconciled: vi.fn(), markPaused: vi.fn() } as never;
+    await sync.activate([job], { dataLoaded: false });
+    expect(run).not.toHaveBeenCalled();
+    await sync.activate([job], { dataLoaded: true });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing while the tab is hidden or after destroy", async () => {
+    const { sync } = setup();
+    const run = vi.fn(async () => true);
+    part(sync, { name: "job", scope: () => "s", run });
+    sync.liveConnection = { markReconciled: vi.fn(), markPaused: vi.fn(), stop: vi.fn() } as never;
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await sync.activate([job], { dataLoaded: true });
+    hidden.mockReturnValue(false);
+    sync.destroy();
+    await sync.activate([job], { dataLoaded: true });
+    expect(run).not.toHaveBeenCalled();
   });
 });
 
@@ -143,9 +261,8 @@ describe("LiveSyncService supersession and authorization", () => {
   it("follows up once per selection epoch when navigation superseded a reconcile", async () => {
     const { sync, host } = setup();
     let runs = 0;
-    sync.register({
+    part(sync, {
       name: "job",
-      depends: ["journal"],
       // Like the Daily view, this job's scope carries the selection epoch, so the follow-up runs it for the new selection.
       scope: () => "epoch" + host.selectionEpoch(),
       run: async () => {
@@ -164,9 +281,8 @@ describe("LiveSyncService supersession and authorization", () => {
   it("follows up again for each newer selection epoch until a reconcile finishes unsuperseded", async () => {
     const { sync, host } = setup();
     let runs = 0;
-    sync.register({
+    part(sync, {
       name: "job",
-      depends: ["journal"],
       scope: () => "run" + runs,
       run: async () => {
         runs++;
@@ -183,7 +299,7 @@ describe("LiveSyncService supersession and authorization", () => {
     const { sync } = setup();
     let release!: () => void;
     const run = vi.fn(() => new Promise<boolean>((resolve) => { release = () => resolve(true); }));
-    sync.register({ name: "job", depends: ["journal"], scope: () => "s", run });
+    part(sync, { name: "job", scope: () => "s", run });
     const applying = sync.applyRevisionSnapshot(snapshot(), false);
     await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     sync.invalidateAuthorization();
@@ -205,7 +321,7 @@ describe("LiveSyncService supersession and authorization", () => {
   it("cancels queued work for good when destroyed", async () => {
     const { sync } = setup();
     const run = vi.fn(async () => true);
-    sync.register({ name: "job", depends: ["journal"], scope: () => "s", run });
+    part(sync, { name: "job", scope: () => "s", run });
     sync.destroy();
     expect(await sync.applyRevisionSnapshot(snapshot(), false)).toBe(false);
     await sync.receiveRevision(snapshot());
@@ -216,9 +332,8 @@ describe("LiveSyncService supersession and authorization", () => {
     const { sync } = setup();
     let release!: () => void;
     const seen: number[] = [];
-    sync.register({
+    part(sync, {
       name: "job",
-      depends: ["journal"],
       scope: () => "s",
       run: () => {
         seen.push(sync.revisionTracker.desired()!.journal);

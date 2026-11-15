@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
-import { ActivityStore } from "./state/activity-store";
+import { seed, updateCatalog, setNow, clockSource } from "./state/app-store.testing";
 import type { BoardCard } from "./board";
 import type { Catalog, Change, ChangeActivity, Entry, Row } from "./models";
 
@@ -52,15 +52,15 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  (app as unknown as { now: () => Date }).now = () => now;
+  setNow(() => now);
   const catalog = {
     repositories: [{ id: repo, label: "api" }], sources: [{ id: "s", repositories: [repo], location: "project", error: null }], changes,
     launchRepository: null, revision: "1", notices: [], journalSnapshot: 3,
   } as Catalog;
-  app.catalog.set(catalog);
+  seed({ catalog: catalog });
   app.ready.set(true);
-  TestBed.inject(ActivityStore).scope.set("[]");
-  app.activity.set([activity("busy", 1), activity("second", 4)]);
+  seed({ activityScope: "[]" });
+  seed({ activity: [activity("busy", 1), activity("second", 4)] });
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
     const path = String(input);
     calls.push({ path, method: options?.method ?? "GET", body: options?.body ? JSON.parse(options.body as string) : undefined });
@@ -85,7 +85,7 @@ const saves = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.pat
 describe("loading and saving", () => {
   it("loads a 7-day window and the unlinked observations under the timeline's snapshot", async () => {
     const { app, calls, fixture } = setup();
-    vi.spyOn(app as unknown as { now: () => Date }, "now");
+    vi.spyOn(clockSource(), "now");
     await app.loadOngoing();
     const timeline = calls.find((c) => c.path === "/api/timeline")!.body;
     expect((Date.parse(timeline.to) - Date.parse(timeline.from)) / 86400000).toBeCloseTo(7, 3);
@@ -223,7 +223,7 @@ describe("board rendering", () => {
 
   it("shows both facts when task progress and recorded status disagree", () => {
     const { app, fixture, element } = setup([change("mixed", 3, 9)]);
-    app.activity.set([activity("mixed", 1, "done")]);
+    seed({ activity: [activity("mixed", 1, "done")] });
     fixture.detectChanges();
     const card = element.querySelector('[data-card-key="change:github.com/acme/api/mixed"]')!;
     expect(card.closest(".board-column")!.getAttribute("data-stage")).toBe("done");
@@ -252,7 +252,7 @@ describe("board rendering", () => {
   it("uses stable shared palette cues for sidebar and distinct repository labels across card kinds", () => {
     const shared = change("shared", 0, 9, { repositories: [repo, "github.com/acme/other", repo] });
     const { app, fixture, element } = setup([shared, change("single", 0, 9), change("unlinked", 0, 9, { repositories: [] })]);
-    app.catalog.update((catalog) => ({
+    updateCatalog((catalog) => ({
       ...catalog!,
       repositories: [
         { id: "github.com/acme/other", label: "other" },
@@ -260,7 +260,7 @@ describe("board rendering", () => {
         { id: "github.com/acme/added", label: "added later" },
       ],
     }));
-    app.activity.set([activity("shared", 1), activity("single", 1)]);
+    seed({ activity: [activity("shared", 1), activity("single", 1)] });
     app.ongoing.set([row("DEP-12"), row("REC-5", { repository: "github.com/acme/other", tickets: [{ provider: "jira", scope: "company", id: "REC-5" }] })]);
     app.unlinked.set([entry("adhoc", 1)]);
     fixture.detectChanges();
@@ -295,8 +295,8 @@ describe("board rendering", () => {
     expect(adhoc.querySelector(".card-repository-item .repo-dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(sharedCard.querySelector(".card-footer")!.getAttribute("data-repository-color")).toBeNull();
 
-    app.selectedRepos.set([repo]);
-    app.catalog.update((catalog) => ({ ...catalog!, repositories: [...catalog!.repositories].reverse() }));
+    seed({ selectedRepos: [repo] });
+    updateCatalog((catalog) => ({ ...catalog!, repositories: [...catalog!.repositories].reverse() }));
     fixture.detectChanges();
     expect(element.querySelector('.repo-link[title="github.com/acme/api"] .repo-dot')!.getAttribute("data-repository-color")).toBe(app.repositoryColor(repo));
     fixture.destroy();
@@ -321,7 +321,7 @@ describe("board rendering", () => {
 
   it("shows the quiet indication only on In-progress change cards, and the no-activity note on Proposed ones", () => {
     const { app, fixture, element } = setup([change("quiet", 0, 9), change("finished", 9, 9), change("idea", 0, 9)]);
-    app.activity.set([activity("quiet", 20), activity("finished", 20)]);
+    seed({ activity: [activity("quiet", 20), activity("finished", 20)] });
     fixture.detectChanges();
     const chips = (name: string) => Array.from(element.querySelector(`[data-card-key="change:github.com/acme/api/${name}"]`)!.querySelectorAll(".quiet-chip")).map((c) => c.textContent!.trim());
     expect(chips("quiet")).toHaveLength(1);
@@ -384,8 +384,8 @@ describe("board rendering", () => {
 
   it("shows no change cards until the activity of the selection is loaded", () => {
     const { app, fixture, element } = setup();
-    TestBed.inject(ActivityStore).scope.set(JSON.stringify(["other"]));
-    app.selectedRepos.set([repo]);
+    seed({ activityScope: JSON.stringify(["other"]) });
+    seed({ selectedRepos: [repo] });
     app.ongoing.set([row("DEP-12")]);
     fixture.detectChanges();
     expect(element.querySelectorAll(".change-card")).toHaveLength(0);
@@ -457,7 +457,7 @@ describe("reordering", () => {
 
   it("moves past cards hidden by the filter and ranks every card of the column", () => {
     const { app, fixture } = setup([change("one-a", 0, 9), change("two-b", 0, 9), change("three-a", 0, 9)]);
-    app.activity.set([activity("one-a", 1), activity("two-b", 2), activity("three-a", 3)]);
+    seed({ activity: [activity("one-a", 1), activity("two-b", 2), activity("three-a", 3)] });
     app.boardFilter.set("-a");
     app.moveCard(card(app, keyOf("three-a")), "up");
     expect(app.boardOrder()).toEqual([keyOf("three-a"), keyOf("one-a"), keyOf("two-b")]);
@@ -516,9 +516,9 @@ describe("reordering", () => {
   it("keeps the rank of an active change that the repository selection hides, also in the saved preferences", async () => {
     const hidden = change("hidden", 0, 9, { repositories: ["github.com/acme/web"] });
     const { app, calls, fixture } = setup([change("busy", 0, 9), change("second", 0, 9), hidden]);
-    app.selectedRepos.set([repo]);
-    TestBed.inject(ActivityStore).scope.set("[]");
-    app.activity.set([activity("busy", 1), activity("second", 4)]);
+    seed({ selectedRepos: [repo] });
+    seed({ activityScope: "[]" });
+    seed({ activity: [activity("busy", 1), activity("second", 4)] });
     const hiddenKey = "change:github.com/acme/web/hidden";
     app.boardOrder.set([hiddenKey]);
     app.moveCard(card(app, keyOf("second")), "up");

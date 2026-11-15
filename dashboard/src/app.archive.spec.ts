@@ -5,6 +5,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
 import { ArchiveView } from "./views/archive-view";
 import type { Catalog, Change, DocumentContent } from "./models";
+import { seed } from "./state/app-store.testing";
 
 function archived(name: string, archivedOn: string | null): Change {
   return {
@@ -34,7 +35,7 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set({
+  seed({ catalog: {
     repositories: [{ id: "r", label: "Project" }, { id: "x", label: "Other" }],
     sources: [],
     changes: [archived("old", "2026-10-01"), archived("newer", "2026-10-09"), archived("undated", null),
@@ -43,7 +44,7 @@ function setup() {
     revision: "1",
     notices: [],
     journalSnapshot: 0,
-  } as Catalog);
+  } as Catalog });
   return { app, fixture, navigate };
 }
 afterEach(() => {
@@ -57,11 +58,11 @@ describe("Archive view and Open in editor", () => {
     const { app, fixture } = setup();
     const view = TestBed.createComponent(ArchiveView);
     const archive = view.componentInstance;
-    app.selectedRepos.set(["r"]);
+    seed({ selectedRepos: ["r"] });
     expect(archive.archiveList().map((e) => e.change.name)).toEqual(["newer", "old", "undated"]);
     archive.archiveFilter.set("OL");
     expect(archive.archiveList().map((e) => e.change.name)).toEqual(["old"]);
-    app.selectedRepos.set(null);
+    seed({ selectedRepos: null });
     archive.archiveFilter.set("");
     expect(archive.archiveList().map((e) => e.change.name)).toEqual(["elsewhere", "newer", "old", "undated"]);
     view.destroy();
@@ -70,9 +71,9 @@ describe("Archive view and Open in editor", () => {
 
   it("keeps the name filter and the filtered list when the view switches away and back", async () => {
     const { app, fixture } = setup();
-    app.selectedRepos.set(["r"]);
+    seed({ selectedRepos: ["r"] });
     app.ready.set(true);
-    app.view.set("archive");
+    seed({ view: "archive" });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const input = () => root.querySelector<HTMLInputElement>("input.archive-filter")!;
@@ -81,10 +82,10 @@ describe("Archive view and Open in editor", () => {
     input().dispatchEvent(new Event("input"));
     fixture.detectChanges();
     expect(names()).toEqual(["old"]);
-    app.view.set("ongoing");
+    seed({ view: "ongoing" });
     fixture.detectChanges();
     expect(root.querySelector("archive-view")).toBeNull();
-    app.view.set("archive");
+    seed({ view: "archive" });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -95,7 +96,7 @@ describe("Archive view and Open in editor", () => {
 
   it("renders the entries with their test IDs and emits the chosen change or document", () => {
     const { app, fixture } = setup();
-    app.selectedRepos.set(["r"]);
+    seed({ selectedRepos: ["r"] });
     const view = TestBed.createComponent(ArchiveView);
     view.componentRef.setInput("commentCounts", new Map([["s/v-newer", 2]]));
     view.detectChanges();

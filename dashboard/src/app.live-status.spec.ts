@@ -3,7 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
-import { ActivityStore } from "./state/activity-store";
+import { seed } from "./state/app-store.testing";
+import { AppStore } from "./state/app-store";
 import { reconnectingGraceMs, LiveSyncService } from "./state/live-sync";
 import { Catalog } from "./models";
 
@@ -36,13 +37,13 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set(catalog);
+  seed({ catalog: catalog });
   app.ready.set(true);
   return { app, fixture };
 }
 function stubLoaders(app: App) {
   vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-  vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+  vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
   vi.spyOn(app, "loadHistory").mockResolvedValue(true);
   vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
   vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
@@ -80,12 +81,12 @@ describe("first launch before the first live revision (ORCH-023)", () => {
   for (const view of ["ongoing", "history", "archive", "daily"] as const) {
     it(`loads the ${view} view on activation without waiting for a live revision`, async () => {
       const { app, fixture } = setup();
-      app.view.set(view);
+      seed({ view: view });
       app["dataLoaded"] = true;
       const markReconciled = vi.fn();
       TestBed.inject(LiveSyncService).liveConnection = { stop: async () => {}, markReconciled, markPaused: vi.fn() } as never;
       const spies = (["loadOngoing", "loadActivity", "loadHistory", "loadDaily"] as const).map(
-        (name) => [name, (name === "loadActivity" ? vi.spyOn(TestBed.inject(ActivityStore), "load") : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
+        (name) => [name, (name === "loadActivity" ? vi.spyOn(TestBed.inject(AppStore), "loadActivity") : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
       );
       expect(TestBed.inject(LiveSyncService).revisionTracker.desired()).toBeNull();
 
@@ -115,7 +116,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
     const ongoing = vi
       .spyOn(app, "loadOngoing")
       .mockImplementation(() => new Promise<boolean>((resolve) => { finishOngoing = resolve; }));
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
     vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
     vi.spyOn(app, "search").mockResolvedValue(true as never);

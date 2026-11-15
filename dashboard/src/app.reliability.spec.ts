@@ -3,7 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
-import { ActivityStore } from "./state/activity-store";
+import { seed, setNow, bumpNavigationEpoch } from "./state/app-store.testing";
+import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
 import { localDate } from "./api";
 import { validTimezone } from "./range";
@@ -125,7 +126,7 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set(server.catalog);
+  seed({ catalog: server.catalog });
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   return { app, fixture, server, events, hidden };
 }
@@ -180,11 +181,11 @@ describe("history range", () => {
       schemaVersion: 1,
       history: { from: "2026-01-01", to: "2026-01-31", timezone: "UTC", groupBy: "ticket", scale: "day" },
     };
-    app["now"] = () => new Date("2026-10-24T12:00:00Z");
+    setNow(() => new Date("2026-10-24T12:00:00Z"));
     await app["start"]();
     expect(app.range).toEqual({ kind: "relative", days: 30 });
     expect([app.from, app.to]).toEqual(["2026-09-25", "2026-10-24"]);
-    app["now"] = () => new Date("2026-10-27T12:00:00Z");
+    setNow(() => new Date("2026-10-27T12:00:00Z"));
     server.calls.length = 0;
     await app.loadHistory();
     expect([app.from, app.to]).toEqual(["2026-09-25", "2026-10-24"]);
@@ -440,7 +441,7 @@ describe("history range", () => {
   it("keeps a focused day transient so the remembered range survives", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    app["now"] = () => new Date("2026-10-27T12:00:00Z");
+    setNow(() => new Date("2026-10-27T12:00:00Z"));
     app["evaluate"]();
     await app.selectPreset(90);
     await app.focusDay("2026-10-20");
@@ -503,7 +504,7 @@ describe("bounded preferences", () => {
 describe("revision-driven updates", () => {
   async function open(app: App, server: ReturnType<typeof setup>["server"], clock: { now: Date }) {
     app.ready.set(true);
-    app["now"] = () => clock.now;
+    setNow(() => clock.now);
     app["evaluate"]();
     TestBed.inject(LiveSyncService).journalSnapshot = server.catalog.journalSnapshot;
     app.searchText = "needle";
@@ -632,9 +633,9 @@ describe("revision-driven updates", () => {
     it("keeps the journal revision pending when a live History reload is superseded by Load more (ANALYSIS-740)", async () => {
       const { app, fixture } = setup();
       const clock = { now: new Date("2026-10-27T10:00:00Z") };
-      app.view.set("history");
+      seed({ view: "history" });
       app.ready.set(true);
-      app["now"] = () => clock.now;
+      setNow(() => clock.now);
       app["evaluate"]();
       await app.loadHistory();
       primeLiveRevision(app);
@@ -696,8 +697,8 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     app.ready.set(true);
-    app["now"] = () => clock.now;
-    app.view.set("history");
+    setNow(() => clock.now);
+    seed({ view: "history" });
     app["evaluate"]();
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -731,11 +732,11 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     app.ready.set(true);
-    app["now"] = () => clock.now;
-    app.view.set("daily");
+    setNow(() => clock.now);
+    seed({ view: "daily" });
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -794,10 +795,10 @@ describe("revision-driven updates", () => {
   it("keeps Daily journal and digest revisions pending when the single Daily read fails", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    app.view.set("daily");
+    seed({ view: "daily" });
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -833,11 +834,11 @@ describe("revision-driven updates", () => {
   it("does not publish a superseded Daily response while the latest selected day is pending", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    app.view.set("daily");
+    seed({ view: "daily" });
     app.dailyDay = "2026-01-01";
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -864,7 +865,7 @@ describe("revision-driven updates", () => {
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
 
     app.dailyDay = "2025-12-31";
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     const activation = app["activateLiveScope"]();
     responses[0](Response.json({ day: "2026-01-01", previousDay: null, nextDay: null, items: [], today: [] }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
@@ -887,13 +888,13 @@ describe("revision-driven updates", () => {
       const { app, server, fixture } = setup();
       const clock = { now: new Date("2026-03-28T23:59:59.000Z") };
       app.ready.set(true);
-      app["now"] = () => clock.now;
-      app.view.set("daily");
+      setNow(() => clock.now);
+      seed({ view: "daily" });
       app.dailyDay = "2026-03-25";
       app["evaluate"]();
       vi.spyOn(app, "loadHistory").mockResolvedValue(true);
       vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-      vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+      vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
       TestBed.inject(LiveSyncService).liveConnection = {
         stop: async () => {},
         markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -925,7 +926,7 @@ describe("revision-driven updates", () => {
         app.timezoneInput = "Europe/Warsaw";
         contextRefresh = app.timezoneChanged();
       } else if (scopeChange === "repositories") {
-        app.selectedRepos.set(["r"]);
+        seed({ selectedRepos: ["r"] });
         contextRefresh = app.refreshData();
       } else {
         clock.now = new Date("2026-03-29T00:00:01.000Z");
@@ -957,11 +958,11 @@ describe("revision-driven updates", () => {
   it("drains the latest Daily scope after a stale error and keeps a current authorization failure real", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    app.view.set("daily");
+    seed({ view: "daily" });
     app.dailyDay = "2026-01-01";
     app["evaluate"]();
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -990,7 +991,7 @@ describe("revision-driven updates", () => {
     const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
     app.dailyDay = "2025-12-31";
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     const activation = app["activateLiveScope"]();
     failOld(Response.json({ error: "Old day unavailable." }, { status: 503 }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
@@ -1009,11 +1010,11 @@ describe("revision-driven updates", () => {
   it("loads Daily once when the active view changes after journal and digest updates", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    app.view.set("history");
+    seed({ view: "history" });
     app["evaluate"]();
     vi.spyOn(app, "loadHistory").mockResolvedValue(true);
     vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
-    vi.spyOn(TestBed.inject(ActivityStore), "load").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -1025,7 +1026,7 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/daily")).toBe(0);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
 
-    app.view.set("daily");
+    seed({ view: "daily" });
     await app["activateLiveScope"]();
 
     expect(server.count("/api/daily")).toBe(1);
@@ -1056,7 +1057,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     app.ready.set(true);
-    app["now"] = () => clock.now;
+    setNow(() => clock.now);
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     expect(app.document()?.revision).toBe(server.document.revision);
     primeLiveRevision(app);
@@ -1162,7 +1163,7 @@ describe("revision-driven updates", () => {
     const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     const newer = { ...server.document, path: "tasks.md", revision: "new-selection" };
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     app.baseline.set({ revision: "selection-baseline", text: "new selection baseline" });
     app.document.set(newer);
     finishBaseline(Response.json({ revision: "stale", text: "old selection baseline" }));
@@ -1200,7 +1201,7 @@ describe("revision-driven updates", () => {
 
     const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     finishOldBaseline(Response.json({ revision: "stale", text: "# Old design" }));
     await refresh;
@@ -1239,7 +1240,7 @@ describe("revision-driven updates", () => {
     const documentsCheckpoint = { catalog: 1, documents: 2, dirty: ["documents"] };
     const refresh = sendRevision(app, documentsCheckpoint);
     await vi.waitFor(() => expect(server.count("/api/catalog")).toBe(1));
-    app["selectionEpoch"]++;
+    bumpNavigationEpoch();
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     finishFirstCatalog(Response.json(server.catalog));
     await refresh;
@@ -1428,9 +1429,9 @@ describe("revision-driven updates", () => {
   it("refreshes only the active History snapshot on journal changes", async () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
-    app.view.set("history");
+    seed({ view: "history" });
     app.ready.set(true);
-    app["now"] = () => clock.now;
+    setNow(() => clock.now);
     app["evaluate"]();
     await app.loadHistory();
     primeLiveRevision(app);
@@ -1589,7 +1590,7 @@ describe("revision-driven updates", () => {
     const start = new Date("2026-10-07T23:59:59.999Z");
     vi.setSystemTime(start);
     const { app, server, fixture } = setup();
-    app["now"] = () => new Date();
+    setNow(() => new Date());
     app.ready.set(true);
     app.unlinked.set([{
       id: "entry",
@@ -1616,11 +1617,11 @@ describe("revision-driven updates", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-06T22:59:59.999Z"));
     const { app, server, fixture } = setup();
-    app["now"] = () => new Date();
+    setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
     app.ready.set(true);
-    app.activity.set([{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }]);
-    TestBed.inject(ActivityStore).scope.set("[]");
+    seed({ activity: [{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }] });
+    seed({ activityScope: "[]" });
     app["evaluate"]();
     const card = app.fullBoard().in_progress.find((item) => item.kind === "change")!;
     expect(app.quiet(card)).toBe(false);
@@ -1629,7 +1630,7 @@ describe("revision-driven updates", () => {
     expect(app.quiet(card)).toBe(true);
     expect(server.calls).toEqual([]);
 
-    app.view.set("history");
+    seed({ view: "history" });
     app.range = { kind: "custom", from: "2026-10-01", to: "2026-10-03" };
     app["evaluate"]();
     const loadHistory = vi.spyOn(app, "loadHistory").mockResolvedValue(true);
@@ -1645,9 +1646,9 @@ describe("revision-driven updates", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
     const { app, server, fixture } = setup();
-    app["now"] = () => new Date();
+    setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
-    app.view.set("history");
+    seed({ view: "history" });
     app.range = { kind: "relative", days: 7 };
     app.ready.set(true);
     app["evaluate"]();
@@ -1681,9 +1682,9 @@ describe("revision-driven updates", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-29T21:59:59.999Z"));
     const { app, server, fixture } = setup();
-    app["now"] = () => new Date();
+    setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
-    app.view.set("daily");
+    seed({ view: "daily" });
     app.dailyDay = "2026-03-25";
     app.ready.set(true);
     app["evaluate"]();
@@ -1754,20 +1755,20 @@ describe("revision-driven updates", () => {
   it("reevaluates a long-hidden Ongoing view before one authoritative resume while preserving its route and draft", async () => {
     const { app, server, fixture, hidden } = setup();
     app.ready.set(true);
-    app.view.set("ongoing");
+    seed({ view: "ongoing" });
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     app.comment.set("Keep this draft");
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
-    app["now"] = () => new Date();
+    setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
-    app.activity.set([{
+    seed({ activity: [{
       repository: "r",
       change: "demo",
       firstAt: "2026-03-15T10:00:00.000Z",
       lastAt: "2026-03-15T10:00:00.000Z",
       lastStatus: "in_progress",
-    }]);
+    }] });
     app.unlinked.set([{
       id: "stale-entry",
       repository: "r",
@@ -1780,8 +1781,8 @@ describe("revision-driven updates", () => {
       tickets: [],
     }]);
     app["ongoingScope"].set("[]");
-    TestBed.inject(ActivityStore).scope.set("[]");
-    TestBed.inject(ActivityStore)["key"] = "1|[]";
+    seed({ activityScope: "[]" });
+    seed({ activityKey: "1|[]" });
     app["evaluate"]();
     const changeCard = app.fullBoard().in_progress.find((card) => card.kind === "change")!;
     expect(app.quiet(changeCard)).toBe(false);

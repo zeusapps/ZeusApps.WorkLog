@@ -1,13 +1,18 @@
-import { computed, effect, Injectable, signal, untracked } from "@angular/core";
+import { computed, effect, inject, Injectable, Injector, signal, untracked } from "@angular/core";
 import { HttpTransportType, HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { LiveConnectionController, LiveConnectionStatus } from "../live-connection";
 import { LiveDomain, RefreshQueue, RevisionSnapshot, RevisionTracker, revisionToken } from "../live-updates";
+import { AppStore } from "./app-store";
+import { REFRESH_JOBS, RefreshJobName } from "./refresh-jobs";
+import { DASHBOARD_CLOCK } from "./with-clock";
 
 /** A Reconnecting state shorter than this is a routine reconciliation and does not raise the page-level status bar. */
 export const reconnectingGraceMs = 2_000;
 
 /** What a refresh job learns about the reconcile that started it. */
 export interface RefreshContext {
+  // A reconcile captures this context when it begins. On the `enqueue` and `runNow` paths it is captured when the job starts,
+  // with empty `changes`, so `changes` and the epochs describe that start instead.
   /** The domains whose revisions moved. */
   readonly changes: ReadonlySet<LiveDomain>;
   /** The selection epoch when the reconcile began; a job that sees a newer one was superseded by navigation. */
@@ -17,22 +22,28 @@ export interface RefreshContext {
 }
 
 /**
- * One refresh owned by a view or store. Registrations that share a name are parts of one job: the job's token is built
- * from the shared `depends` and the one `scope`, and its parts run together in registration order.
+ * One part of a declared refresh job (see `refreshJobs`). The job's domains and the order of its parts come from the declaration;
+ * a part names the slot it fills. The job's scope joins the segments of its parts, in part order.
  */
 export interface RefreshRegistration {
   readonly name: string;
-  readonly depends: readonly LiveDomain[];
-  /** The job's scope string, or null while the job does not apply (it is then neither enqueued nor run). Exactly one part provides it. */
+  readonly part: string;
+  /**
+   * This part's segment of the job scope, or null while the job does not apply (it is then neither enqueued nor run).
+   * A part without a segment adds nothing. The job needs at least one segment.
+   */
   readonly scope?: () => string | null;
   readonly run: (context: RefreshContext) => Promise<boolean>;
 }
 
-/** What only the dashboard shell can answer or do for the service. */
+/** A job to activate, with the work that replaces its registered parts for this call only. */
+export interface RefreshActivation {
+  readonly name: RefreshJobName;
+  readonly run?: () => Promise<boolean>;
+}
+
+/** What only the dashboard shell can answer or do for the service. These notices stay with the shell until roadmap step 5. */
 export interface LiveSyncHost {
-  /** Counts navigations; a reconcile that began before one is superseded and gets a forced follow-up. */
-  selectionEpoch(): number;
-  now(): Date;
   report(error: unknown): void;
   /** The live connection lost authorization: the shell drops its own authorization-bound work and tells the user. */
   authorizationLost(): void;
@@ -40,11 +51,16 @@ export interface LiveSyncHost {
   authorizationRestored(): void;
 }
 
+interface Part {
+  scope: (() => string | null) | undefined;
+  run: ((context: RefreshContext) => Promise<boolean>) | undefined;
+}
+
 interface Job {
   readonly name: string;
   readonly depends: readonly LiveDomain[];
-  scope: (() => string | null) | undefined;
-  readonly parts: ((context: RefreshContext) => Promise<boolean>)[];
+  /** The slots, in declared part order. */
+  readonly parts: ReadonlyMap<string, Part>;
 }
 
 /**
@@ -86,6 +102,9 @@ export class LiveSyncService {
   readonly revisionTracker = new RevisionTracker();
   private readonly refreshQueue = new RefreshQueue();
   private readonly jobs = new Map<string, Job>();
+  private readonly injector = inject(Injector);
+  private readonly clock = inject(DASHBOARD_CLOCK);
+  private slotsChecked = false;
   private host?: LiveSyncHost;
   private revisionWork: Promise<boolean> | null = null;
   private pendingRevision: { snapshot: RevisionSnapshot; force: boolean } | null = null;
@@ -95,6 +114,13 @@ export class LiveSyncService {
   private destroyed = false;
 
   constructor() {
+    for (const declaration of inject(REFRESH_JOBS)) {
+      this.jobs.set(declaration.name, {
+        name: declaration.name,
+        depends: declaration.depends,
+        parts: new Map(declaration.parts.map((id) => [id, { scope: undefined, run: undefined }])),
+      });
+    }
     effect((onCleanup) => {
       const status = this.liveStatus();
       untracked(() => {
@@ -126,24 +152,44 @@ export class LiveSyncService {
     this.liveAnnouncement.set(text);
   }
 
-  /** Adds a refresh. A new name appends a job; a repeated name adds a part to that job. */
+  /** Attaches a part to its declared slot. Queue order and part order come from the declaration, not from when this is called. */
   register(registration: RefreshRegistration) {
-    let job = this.jobs.get(registration.name);
-    if (!job) {
-      job = { name: registration.name, depends: registration.depends, scope: undefined, parts: [] };
-      this.jobs.set(registration.name, job);
-    } else if (job.depends.join() !== registration.depends.join()) {
-      throw new Error("Refresh " + registration.name + " is registered with different domains.");
-    }
-    if (registration.scope) {
-      if (job.scope) throw new Error("Refresh " + registration.name + " has two scopes.");
-      job.scope = registration.scope;
-    }
-    job.parts.push(registration.run);
+    const job = this.jobs.get(registration.name);
+    if (!job) throw new Error("Refresh " + registration.name + " is not declared.");
+    const part = job.parts.get(registration.part);
+    if (!part) throw new Error("Refresh " + registration.name + " declares no part " + registration.part + ".");
+    if (part.run) throw new Error("Refresh " + registration.name + " part " + registration.part + " is already registered.");
+    part.scope = registration.scope;
+    part.run = registration.run;
   }
 
-  /** Runs a job's parts at once, outside the queue. */
+  /** Throws when a declared slot has no owner, or a job provides no scope: a missing owner must fail loudly, not skip a refresh. */
+  private ensureComplete() {
+    if (this.slotsChecked) return;
+    for (const job of this.jobs.values()) {
+      for (const [id, part] of job.parts) {
+        if (!part.run) throw new Error("Refresh " + job.name + " part " + id + " was never registered.");
+      }
+      if (![...job.parts.values()].some((part) => part.scope)) throw new Error("Refresh " + job.name + " has no scope.");
+    }
+    this.slotsChecked = true;
+  }
+
+  /** The job's scope: the non-null segments in part order, or null when any part says the job does not apply. */
+  private scopeOf(job: Job): string | null {
+    const segments: string[] = [];
+    for (const part of job.parts.values()) {
+      if (!part.scope) continue;
+      const segment = part.scope();
+      if (segment === null) return null;
+      segments.push(segment);
+    }
+    return segments.join(":");
+  }
+
+  /** Runs a job's parts at once, outside the queue. Like `enqueue`, it captures the `RefreshContext` when the job starts, with empty `changes`. */
   runNow(name: string): Promise<boolean> {
+    this.ensureComplete();
     const job = this.jobs.get(name);
     return job ? this.runParts(job, this.contextFor(new Set())) : Promise.resolve(true);
   }
@@ -151,10 +197,12 @@ export class LiveSyncService {
   /**
    * Queues one registered job for a revision, with the token its registration builds.
    * `run` replaces the registered work for this call only. A job that does not apply (null scope) is not queued.
+   * The registered parts get a `RefreshContext` captured when the job starts, with empty `changes`; a reconcile captures it when it begins.
    */
   enqueue(name: string, target: RevisionSnapshot, retryFailed = false, run?: () => Promise<boolean>): Promise<boolean> {
+    this.ensureComplete();
     const job = this.jobs.get(name);
-    const scope = job?.scope?.() ?? null;
+    const scope = job ? this.scopeOf(job) : null;
     if (!job || scope === null) return Promise.resolve(true);
     return this.refreshQueue.enqueue(
       name,
@@ -164,18 +212,47 @@ export class LiveSyncService {
     );
   }
 
+  /**
+   * Refreshes one job: queued against the desired revision when the connection is live, otherwise run now.
+   * `run` replaces the registered work for this call only.
+   */
+  refresh(name: RefreshJobName, options: { retryFailed?: boolean; run?: () => Promise<boolean> } = {}): Promise<boolean> {
+    const target = this.revisionTracker.desired();
+    if (!this.liveConnection || !target) return options.run ? options.run() : this.runNow(name);
+    return this.enqueue(name, target, options.retryFailed ?? false, options.run);
+  }
+
+  /**
+   * Loads the visible scope when the page comes back. Before the first live revision the visible view must not wait for one
+   * (ORCH-023): once the connection exists, any activation loads its own data, and Live still waits for a reconciled revision.
+   */
+  async activate(jobs: readonly RefreshActivation[], options: { dataLoaded: boolean }) {
+    if (this.destroyed || document.hidden) return;
+    const target = this.revisionTracker.desired();
+    const connection = this.liveConnection;
+    if (!target || !connection) {
+      if (options.dataLoaded && connection) await Promise.all(jobs.map((job) => (job.run ? job.run() : this.runNow(job.name))));
+      return;
+    }
+    const results = await Promise.all(jobs.map((job) => this.enqueue(job.name, target, false, job.run)));
+    if (this.destroyed) return;
+    if (results.every(Boolean) && this.revisionTracker.pending().length === 0) connection.markReconciled();
+    else connection.markPaused();
+  }
+
   /** Whether the job has failed or has newer work waiting. */
   dirty(name: string) {
     return this.refreshQueue.dirty(name);
   }
 
   private contextFor(changes: ReadonlySet<LiveDomain>): RefreshContext {
-    return { changes, selectionEpoch: this.host!.selectionEpoch(), authorizationEpoch: this.authorizationEpoch };
+    return { changes, selectionEpoch: this.injector.get(AppStore).navigationEpoch(), authorizationEpoch: this.authorizationEpoch };
   }
 
   private async runParts(job: Job, context: RefreshContext): Promise<boolean> {
-    if (job.parts.length === 1) return job.parts[0](context);
-    const results = await Promise.all(job.parts.map((part) => part(context)));
+    const parts = [...job.parts.values()];
+    if (parts.length === 1) return parts[0].run!(context);
+    const results = await Promise.all(parts.map((part) => part.run!(context)));
     return results.every(Boolean);
   }
 
@@ -325,26 +402,27 @@ export class LiveSyncService {
     this.revisionTracker.markApplied(target.instance, target, domains);
     if (this.revisionTracker.pending().length !== 0) return false;
     this.supersessionFollowupEpoch = -1;
-    this.lastSuccessfulRefresh.set(this.host!.now().toISOString());
+    this.lastSuccessfulRefresh.set(this.clock.now().toISOString());
     this.liveConnection?.markReconciled();
     return true;
   }
 
   private async reconcileDomains(target: RevisionSnapshot, domains: readonly LiveDomain[], retryFailed: boolean): Promise<boolean> {
     if (this.destroyed || this.unauthorized()) return false;
+    this.ensureComplete();
     const context = this.contextFor(new Set(domains));
     const authorizationEpoch = context.authorizationEpoch;
     const work: Promise<boolean>[] = [];
     for (const job of this.jobs.values()) {
       if (!job.depends.some((domain) => context.changes.has(domain))) continue;
-      const scope = job.scope?.() ?? null;
+      const scope = this.scopeOf(job);
       if (scope === null) continue;
       const token = revisionToken(target, job.depends) + ":" + scope;
       work.push(this.refreshQueue.enqueue(job.name, token, () => this.runParts(job, context), retryFailed));
     }
     const results = await Promise.all(work);
     if (this.destroyed || this.unauthorized() || authorizationEpoch !== this.authorizationEpoch) return false;
-    const selectionEpoch = this.host!.selectionEpoch();
+    const selectionEpoch = this.injector.get(AppStore).navigationEpoch();
     if (context.selectionEpoch !== selectionEpoch) {
       if (this.supersessionFollowupEpoch !== selectionEpoch) {
         this.supersessionFollowupEpoch = selectionEpoch;

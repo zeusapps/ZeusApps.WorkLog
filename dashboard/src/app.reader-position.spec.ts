@@ -4,6 +4,7 @@ import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
 import type { Catalog, DocumentContent } from "./models";
+import { seed } from "./state/app-store.testing";
 
 const doc = (path: string): DocumentContent => ({
   sourceId: "s", change: "reader", path, variant: "v", location: path, revision: "1:1", text: `# ${path}\n\nBody.\n`,
@@ -18,7 +19,7 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set({ repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog);
+  seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
   app.ready.set(true);
   return { app, fixture };
 }

@@ -3,7 +3,8 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
-import { ActivityStore } from "./state/activity-store";
+import { seed, setNow } from "./state/app-store.testing";
+import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
 import type { Catalog, Change, ChangeActivity, Entry, Row, Ticket } from "./models";
 
@@ -26,11 +27,11 @@ function setup(url = "/ongoing") {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  (app as unknown as { now: () => Date }).now = () => new Date("2026-10-28T12:00:00Z");
-  app.catalog.set({
+  setNow(() => new Date("2026-10-28T12:00:00Z"));
+  seed({ catalog: {
     repositories: [{ id: "github.com/acme/api", label: "api" }], sources: [], changes: [change("recent"), change("old"), change("never")],
     launchRepository: null, revision: "1", notices: [], journalSnapshot: 0,
-  } as Catalog);
+  } as Catalog });
   app.ready.set(true);
   return { app, fixture, element: fixture.nativeElement as HTMLElement };
 }
@@ -105,7 +106,7 @@ describe("ticket and repository links", () => {
 describe("History ticket filter", () => {
   it("sends the trimmed filter only when set, shows an indicator, and clears it", async () => {
     const { app, fixture, element } = setup("/history");
-    app.view.set("history");
+    seed({ view: "history" });
     app.from = "2026-10-01";
     app.to = "2026-10-28";
     const bodies: Record<string, unknown>[] = [];
@@ -151,8 +152,8 @@ describe("quiet active changes", () => {
 
   it("marks a 15-day change quiet with its latest date, leaves a 13-day change alone, and flags a change without activity", () => {
     const { app, fixture, element } = setup();
-    TestBed.inject(ActivityStore).scope.set("[]");
-    app.activity.set([activity("recent", 13), activity("old", 15)]);
+    seed({ activityScope: "[]" });
+    seed({ activity: [activity("recent", 13), activity("old", 15)] });
     fixture.detectChanges();
     const result = chips(element);
     expect(result["Recent"]).toEqual([]);
@@ -167,8 +168,8 @@ describe("quiet active changes", () => {
     const { app, fixture, element } = setup();
     fixture.detectChanges();
     expect(Object.values(chips(element)).flat()).toEqual([]);
-    TestBed.inject(ActivityStore).scope.set(JSON.stringify(["other"]));
-    app.selectedRepos.set(["github.com/acme/api"]);
+    seed({ activityScope: JSON.stringify(["other"]) });
+    seed({ selectedRepos: ["github.com/acme/api"] });
     fixture.detectChanges();
     expect(Object.values(chips(element)).flat()).toEqual([]);
     fixture.destroy();
@@ -181,15 +182,15 @@ describe("quiet active changes", () => {
       calls.push(String(path));
       return Response.json([]);
     });
-    await TestBed.inject(ActivityStore).load();
-    await TestBed.inject(ActivityStore).load();
+    await TestBed.inject(AppStore).loadActivity();
+    await TestBed.inject(AppStore).loadActivity();
     expect(calls).toEqual(["/api/activity/changes"]);
     TestBed.inject(LiveSyncService).journalSnapshot = 5;
-    await TestBed.inject(ActivityStore).load();
+    await TestBed.inject(AppStore).loadActivity();
     expect(calls).toHaveLength(2);
-    app.view.set("history");
+    seed({ view: "history" });
     TestBed.inject(LiveSyncService).journalSnapshot = 6;
-    await TestBed.inject(ActivityStore).load();
+    await TestBed.inject(AppStore).loadActivity();
     expect(calls).toHaveLength(2);
     fixture.destroy();
   });

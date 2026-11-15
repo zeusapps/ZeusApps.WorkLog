@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { App } from "./app";
-import { ActivityStore } from "./state/activity-store";
+import { seed } from "./state/app-store.testing";
 import { LiveSyncService } from "./state/live-sync";
 import { baselineKey } from "./reviews";
 import { Catalog, Change, DocumentContent, ReviewItem } from "./models";
@@ -129,7 +129,7 @@ function setup() {
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
-  app.catalog.set(server.catalog);
+  seed({ catalog: server.catalog });
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   const navigate = TestBed.inject(Router).navigate as unknown as ReturnType<typeof vi.fn>;
   const open = async (path: string) => {
@@ -523,7 +523,7 @@ describe("updated since read", () => {
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "tasks.md", 2, "Two"), item(archived, "design.md", 3, "Old")], unavailable: [] };
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
     app.ready.set(true);
-    TestBed.inject(ActivityStore).scope.set("[]");
+    seed({ activityScope: "[]" });
     await app.refreshOverview();
     fixture.detectChanges();
     const cards = Array.from(fixture.nativeElement.querySelectorAll(".change-card")) as HTMLElement[];
@@ -544,7 +544,7 @@ describe("open review comments panel", () => {
       items: [item(change, "design.md", 4, "First"), item(change, "design.md", 9, "Second"), item(other, "design.md", 2, "Third"), item(archived, "design.md", 3, "Left behind")],
       unavailable: ["demo/large.md: Document exceeds the 2 MiB read limit."],
     };
-    app.selectedRepos.set(["r"]);
+    seed({ selectedRepos: ["r"] });
     app.ready.set(true);
     await app.loadReviews();
     expect(server.calls.find((c) => c.path === "/api/reviews")!.body).toEqual({ repositories: ["r"], scope: "all" });

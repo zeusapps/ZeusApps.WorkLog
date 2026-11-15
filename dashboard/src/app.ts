@@ -22,9 +22,10 @@ import {
   localDate,
 } from "./api";
 import { LiveConnectionStatus } from "./live-connection";
-import { ActivityStore } from "./state/activity-store";
-import { CatalogStore } from "./state/catalog-store";
-import { DisplayFormat } from "./state/display-format";
+import { AppStore } from "./state/app-store";
+import { NewestLoads } from "./state/newest-loads";
+import { DASHBOARD_CLOCK } from "./state/with-clock";
+import type { ViewName } from "./state/with-view-state";
 import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
@@ -104,7 +105,7 @@ import {
   UnlinkedPage,
 } from "./models";
 
-export type ViewName = "ongoing" | "history" | "archive" | "daily";
+export type { ViewName };
 
 /** Most recently used reading positions and remembered document selections kept in preferences. */
 export const positionLimit = 100;
@@ -144,15 +145,15 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 export class App implements OnDestroy, AfterViewInit {
   readonly router = inject(Router);
   private sanitizer = inject(DomSanitizer);
-  private readonly catalogStore = inject(CatalogStore);
-  private readonly format = inject(DisplayFormat);
-  private readonly activityStore = inject(ActivityStore);
+  private readonly store = inject(AppStore);
+  private readonly clock = inject(DASHBOARD_CLOCK);
+  private readonly newestLoads = inject(NewestLoads);
   private readonly liveSync = inject(LiveSyncService);
-  /** Transition aliases: the same signal instances their owners keep. */
-  catalog = this.catalogStore.catalog;
-  selectedRepos = this.catalogStore.selectedRepos;
+  /** Transition aliases: the same signal instances the store keeps. They are read-only; every write goes through a store intent. */
+  catalog = this.store.catalog;
+  selectedRepos = this.store.selectedRepos;
   preferences: Preferences = { schemaVersion: 1 };
-  view = signal<ViewName>("ongoing");
+  view = this.store.view;
   ready = signal(false);
   readonly liveStatus = this.liveSync.liveStatus;
   readonly presentedLiveStatus = this.liveSync.presentedLiveStatus;
@@ -232,7 +233,7 @@ export class App implements OnDestroy, AfterViewInit {
   deletingReview = signal<(Review & { revision: string }) | null>(null);
   sourceView = signal(false);
   /** First and latest recorded observation of every change name in the selected repositories. */
-  activity = this.activityStore.activity;
+  activity = this.store.activity;
   /** The repository selection (as JSON) the loaded Ongoing rows and unlinked entries cover; null until the first load. */
   private ongoingScope = signal<string | null>(null);
   /** The remembered editor preset for Open in editor. */
@@ -251,12 +252,12 @@ export class App implements OnDestroy, AfterViewInit {
   to = "";
   fromInput = "";
   toInput = "";
-  /** The reporting timezone lives in DisplayFormat. It is read untracked, as the plain field it replaced was. */
+  /** The reporting timezone lives in the store. It is read untracked, as the plain field it replaced was. */
   get timezone() {
-    return untracked(() => this.format.timezone());
+    return untracked(() => this.store.timezone());
   }
   set timezone(value: string) {
-    this.format.timezone.set(value);
+    this.store.setTimezone(value);
   }
   timezoneInput = "UTC";
   range: HistoryRange = { ...defaultRange };
@@ -273,7 +274,7 @@ export class App implements OnDestroy, AfterViewInit {
   private evaluatedDate = "";
   private searchRevision: string | null = null;
   private lastSaved = "";
-  protected now = () => new Date();
+  protected now = () => this.clock.now();
   groupBy = "ticket";
   scale = "day";
   /** The History ticket filter as typed, and the trimmed filter the timeline is queried with ("" when off). */
@@ -301,8 +302,10 @@ export class App implements OnDestroy, AfterViewInit {
   detailLoading = signal(false);
   detailQuery: TimelineQuery | null = null;
   private clockTimer?: ReturnType<typeof setTimeout>;
-  private clockRevision = signal(0);
-  private selectionEpoch = 0;
+  /** Counts navigations; the view-state slice owns it. */
+  private get selectionEpoch() {
+    return this.store.navigationEpoch();
+  }
   private foregroundWaiters: (() => void)[] = [];
   private destroyed = false;
   private readerScrollEpoch = 0;
@@ -338,14 +341,14 @@ export class App implements OnDestroy, AfterViewInit {
   );
   readonly filteredChanges = computed(
     () =>
-      this.catalog()?.changes.filter((c) => this.catalogStore.inScope(c.repositories)) ?? [],
+      this.catalog()?.changes.filter((c) => this.store.inScope(c.repositories)) ?? [],
   );
   /** Every card in priority order, before the filter. Reordering works on this. */
   readonly fullBoard = computed<Board>(() =>
-    (this.clockRevision(), buildBoard(
+    (this.store.tick(), buildBoard(
       {
         changes: this.filteredChanges(),
-        activity: this.activityStore.ready() ? this.activity() : null,
+        activity: this.store.activityReady() ? this.activity() : null,
         rows: this.ongoing(),
         unlinked: this.unlinked(),
         order: this.boardOrder(),
@@ -356,7 +359,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** What the Daily view lists under Today: the unfiltered board, the current day's lines, and the saved priority order. */
   readonly dailyTodayView = computed(() => {
     const data = this.dailyData();
-    return data && this.activityStore.ready() && this.ongoingReady()
+    return data && this.store.activityReady() && this.ongoingReady()
       ? dailyToday(this.fullBoard(), data.before, data.digest.today, { zone: this.timezone, order: this.boardOrder() })
       : null;
   });
@@ -429,8 +432,6 @@ export class App implements OnDestroy, AfterViewInit {
         void this.routeChanged();
     });
     this.liveSync.attach({
-      selectionEpoch: () => this.selectionEpoch,
-      now: () => this.now(),
       report: (error) => this.report(error),
       authorizationLost: () => {
         this.invalidateAuthorizationWork();
@@ -441,23 +442,19 @@ export class App implements OnDestroy, AfterViewInit {
         this.notice.set("");
       },
     });
-    this.activityStore.attach({
-      joined: (name, run) => this.joined(name, run),
-      report: (error) => this.report(error),
-      historyOpen: () => this.view() === "history",
-      loaded: () => this.armClockTimer(),
-    });
+    this.newestLoads.configure({ report: (error) => this.report(error), isDisposed: () => this.destroyed });
+    this.store.installArm(() => this.armClockTimer());
     this.registerRefreshes();
   }
   /**
-   * The refresh jobs of a live revision, in the order they are queued. journal-view has three parts that run in this order:
-   * the view's own list, the activity part (registered by the store), then the open detail.
+   * This shell's parts of the declared refresh jobs (`refreshJobs`); the activity part is registered by the activity slice.
+   * Queue order and part order come from the declaration, not from the order here.
    */
   private registerRefreshes() {
     const sync = this.liveSync;
     sync.register({
       name: "catalog-and-reader",
-      depends: ["catalog", "documents"],
+      part: "shell",
       scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
       run: async (context: RefreshContext) => {
         if (!await this.refreshCatalog()) return false;
@@ -467,11 +464,11 @@ export class App implements OnDestroy, AfterViewInit {
         return this.refreshSelectedDocument(context.changes.has("catalog"));
       },
     });
-    sync.register({ name: "reviews", depends: ["documents"], scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReviews() });
-    sync.register({ name: "read-summary", depends: ["documents", "reads"], scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReadSummary() });
+    sync.register({ name: "reviews", part: "shell", scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReviews() });
+    sync.register({ name: "read-summary", part: "shell", scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReadSummary() });
     sync.register({
       name: "open-read-baseline",
-      depends: ["reads"],
+      part: "shell",
       scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
       run: async (context: RefreshContext) => {
         await this.waitForForegroundIdle();
@@ -481,21 +478,20 @@ export class App implements OnDestroy, AfterViewInit {
     });
     sync.register({
       name: "search",
-      depends: ["catalog", "documents"],
+      part: "shell",
       scope: () => this.searchText.trim() + ":" + this.searchScope + ":" + JSON.stringify(this.selectedRepos()),
       run: () => this.search(),
     });
     sync.register({
       name: "journal-view",
-      depends: ["journal"],
+      part: "view",
       scope: () => this.journalScope(),
       run: () => this.view() === "history" ? this.loadHistory() : this.view() === "archive" ? Promise.resolve(true) : this.loadOngoing(),
     });
-    this.activityStore.registerRefresh();
-    sync.register({ name: "journal-view", depends: ["journal"], run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
+    sync.register({ name: "journal-view", part: "detail", run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
     sync.register({
       name: "daily-digest",
-      depends: ["journal", "digests"],
+      part: "shell",
       scope: () => (this.view() === "daily" ? this.dailyScope() : null),
       run: () => this.loadDaily(),
     });
@@ -506,7 +502,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   ngOnDestroy() {
     this.destroyed = true;
-    this.selectionEpoch++;
+    this.store.invalidateNavigation();
     this.catalogEpoch++;
     this.documentEpoch++;
     this.historyEpoch++;
@@ -571,7 +567,7 @@ export class App implements OnDestroy, AfterViewInit {
         api<Preferences>("state"),
         verifiedInfo ? Promise.resolve(verifiedInfo) : api<{ timezone: string; version?: string }>("info"),
       ]);
-      this.catalog.set(catalog);
+      this.store.catalogLoaded(catalog);
       this.versionLabel.set(info.version ?? "");
       this.preferences = state;
       this.boardOrder.set(
@@ -583,7 +579,7 @@ export class App implements OnDestroy, AfterViewInit {
       this.applyTheme(state.theme === "light" ? "light" : "dark");
       const known = new Set(catalog.repositories.map((r) => r.id));
       const saved = state.repositories?.filter((r) => known.has(r));
-      this.selectedRepos.set(
+      this.store.selectRepositories(
         saved?.length
           ? saved
           : state.repositories === null
@@ -695,52 +691,17 @@ export class App implements OnDestroy, AfterViewInit {
   }
   private refreshDaily(retryFailed = false): Promise<boolean> {
     if (this.view() !== "daily") return Promise.resolve(true);
-    const target = this.liveSync.revisionTracker.desired();
-    if (!this.liveSync.liveConnection || !target) return this.loadDaily();
-    return this.queueDailyRefresh(target, retryFailed);
+    return this.liveSync.refresh("daily-digest", { retryFailed, run: this.guardedDaily });
   }
-  private queueDailyRefresh(target: RevisionSnapshot, retryFailed = false) {
-    return this.liveSync.enqueue("daily-digest", target, retryFailed, () => this.view() === "daily" ? this.loadDaily() : Promise.resolve(true));
-  }
+  /** The Daily load that applies only while Daily is the view. */
+  private guardedDaily = () => this.view() === "daily" ? this.loadDaily() : Promise.resolve(true);
   private async activateLiveScope() {
-    if (this.destroyed || document.hidden) return;
-    const target = this.liveSync.revisionTracker.desired();
-    const connection = this.liveSync.liveConnection;
-    if (!target || !connection) {
-      // ORCH-023: before the first live revision the visible view must not wait for one. The opening route is loaded by
-      // start(); once the live connection exists, any activation loads its own data. Live still waits for a reconciled revision.
-      if (this.dataLoaded && connection) await Promise.all([this.liveSync.runNow("journal-view"), this.refreshDaily()]);
-      return;
-    }
-    const journal = this.liveSync.enqueue("journal-view", target);
-    const daily = this.view() === "daily"
-      ? this.queueDailyRefresh(target)
-      : Promise.resolve(true);
-    const results = await Promise.all([journal, daily]);
-    if (this.destroyed) return;
-    if (results.every(Boolean) && this.liveSync.revisionTracker.pending().length === 0) connection.markReconciled();
-    else connection.markPaused();
-  }
-  private newestLoads = new Map<string, Promise<boolean>>();
-  /**
-   * Runs one call of a loader. A call that a newer call of the same loader supersedes publishes nothing and joins the newer call's
-   * result through `newest()`, so a foreground reload during a live reconcile neither fails it nor acknowledges it early.
-   * With no newer call (the epoch was bumped by a clear, a close or a teardown) `newest()` yields `whenAlone`.
-   */
-  private joined(name: string, run: (newest: (error?: unknown) => Promise<boolean>) => Promise<boolean>, whenAlone = false): Promise<boolean> {
-    let call!: Promise<boolean>;
-    const newest = (error?: unknown) => {
-      // A 401 is session-wide: report it even from a superseded call.
-      if (error instanceof ApiError && error.status === 401) {
-        this.report(error);
-        return Promise.resolve(false);
-      }
-      const latest = this.newestLoads.get(name);
-      return this.destroyed || !latest || latest === call ? Promise.resolve(whenAlone) : latest;
-    };
-    call = run(newest);
-    this.newestLoads.set(name, call);
-    return call;
+    await this.liveSync.activate(
+      this.view() === "daily"
+        ? [{ name: "journal-view" }, { name: "daily-digest", run: this.guardedDaily }]
+        : [{ name: "journal-view" }],
+      { dataLoaded: this.dataLoaded },
+    );
   }
   private waitForForegroundIdle(): Promise<void> {
     if (this.destroyed) return Promise.resolve();
@@ -753,14 +714,14 @@ export class App implements OnDestroy, AfterViewInit {
   }
   private async refreshCatalog(): Promise<boolean> {
     if (this.destroyed) return false;
-    return this.joined("catalog", (newest) => this.refreshCatalogNow(newest));
+    return this.newestLoads.run("catalog", (newest) => this.refreshCatalogNow(newest));
   }
   private async refreshCatalogNow(newest: (error?: unknown) => Promise<boolean>): Promise<boolean> {
     const epoch = ++this.catalogEpoch;
     try {
       const snapshot = await api<Catalog>("catalog");
       if (epoch !== this.catalogEpoch) return newest();
-      this.catalog.set(snapshot);
+      this.store.catalogLoaded(snapshot);
       return true;
     } catch (error) {
       if (epoch !== this.catalogEpoch) return newest(error);
@@ -892,7 +853,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.remember();
   }
   repositoryLabel(id: string) {
-    return this.catalogStore.repositoryLabel(id);
+    return this.store.repositoryLabel(id);
   }
 
   repositoryColor(id: string | null | undefined) {
@@ -903,13 +864,13 @@ export class App implements OnDestroy, AfterViewInit {
     return [...new Set(ids.filter((id) => repositoryColorKey(id) !== null))];
   }
   sourceLabel(id: string) {
-    return this.catalogStore.sourceLabel(id);
+    return this.store.sourceLabel(id);
   }
   sourceShort(id: string) {
-    return this.catalogStore.sourceShort(id);
+    return this.store.sourceShort(id);
   }
   statusLabel(status: string) {
-    return this.format.statusLabel(status);
+    return this.store.statusLabel(status);
   }
   day(value: string) {
     try {
@@ -919,17 +880,17 @@ export class App implements OnDestroy, AfterViewInit {
     }
   }
   formatDate(value: string) {
-    return this.format.formatDate(value);
+    return this.store.formatDate(value);
   }
   formatTime(value: string) {
-    return this.format.formatTime(value);
+    return this.store.formatTime(value);
   }
   /** Loads the open review comments and the read summary: the data behind the overview, the chips and the counts. */
   async refreshOverview() {
     await Promise.all([this.loadReviews(), this.loadReadSummary()]);
   }
   async loadReviews() {
-    return this.joined("reviews", (newest) => this.loadReviewsNow(newest));
+    return this.newestLoads.run("reviews", (newest) => this.loadReviewsNow(newest));
   }
   private async loadReviewsNow(newest: (error?: unknown) => Promise<boolean>) {
     const epoch = ++this.reviewEpoch;
@@ -949,7 +910,7 @@ export class App implements OnDestroy, AfterViewInit {
     }
   }
   async loadReadSummary() {
-    return this.joined("summary", (newest) => this.loadReadSummaryNow(newest));
+    return this.newestLoads.run("summary", (newest) => this.loadReadSummaryNow(newest));
   }
   private async loadReadSummaryNow(newest: (error?: unknown) => Promise<boolean>) {
     const epoch = ++this.summaryEpoch;
@@ -1053,7 +1014,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   /** Whether the card shows the quiet indication (an In-progress change idle for more than 14 days). */
   quiet(card: BoardCard) {
-    this.clockRevision();
+    this.store.tick();
     return isQuiet(card, this.now(), this.timezone);
   }
   /** Opens a change card's document; a change present in several sources opens the copy chooser instead. */
@@ -1083,18 +1044,18 @@ export class App implements OnDestroy, AfterViewInit {
   }
   toggleRepository(id: string) {
     const current = this.selectedRepos();
-    this.selectedRepos.set(
+    this.store.selectRepositories(
       current === null
         ? [id]
         : current.includes(id)
           ? current.filter((r) => r !== id)
           : [...current, id],
     );
-    if (this.selectedRepos()?.length === 0) this.selectedRepos.set(null);
+    if (this.selectedRepos()?.length === 0) this.store.selectRepositories(null);
     void this.scopeChanged();
   }
   selectAll() {
-    this.selectedRepos.set(null);
+    this.store.selectRepositories(null);
     void this.scopeChanged();
   }
   private async scopeChanged() {
@@ -1102,7 +1063,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.searchResults.set(null);
     this.remember();
     void this.loadReviews();
-    void this.activityStore.load();
+    void this.store.loadActivity();
     await this.refreshData();
     if (this.searchText.trim()) void this.search();
   }
@@ -1205,7 +1166,7 @@ export class App implements OnDestroy, AfterViewInit {
     };
   }
   async loadHistory(more = false): Promise<boolean> {
-    return this.joined(more ? "history-more" : "history", (newest) => this.loadHistoryNow(newest, more));
+    return this.newestLoads.run(more ? "history-more" : "history", (newest) => this.loadHistoryNow(newest, more));
   }
   /** Set while a "Load more" has not been applied, so a refresh that supersedes it can re-issue it from the new snapshot. */
   private historyMorePending = false;
@@ -1266,7 +1227,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   private ongoingEpoch = 0;
   async loadOngoing(): Promise<boolean> {
-    return this.joined("ongoing", (newest) => this.loadOngoingNow(newest));
+    return this.newestLoads.run("ongoing", (newest) => this.loadOngoingNow(newest));
   }
   private async loadOngoingNow(newest: (error?: unknown) => Promise<boolean>): Promise<boolean> {
     const epoch = ++this.ongoingEpoch;
@@ -1597,11 +1558,10 @@ export class App implements OnDestroy, AfterViewInit {
   private async routeChanged() {
     if (this.destroyed) return;
     if (this.navigating) return;
-    this.selectionEpoch++;
     const url = this.router.parseUrl(this.router.url);
     const route = url.root.children["primary"]?.segments[0]?.path;
     const previous = this.view();
-    this.view.set(route === "history" ? "history" : route === "archive" ? "archive" : route === "daily" ? "daily" : "ongoing");
+    this.store.navigated(route === "history" ? "history" : route === "archive" ? "archive" : route === "daily" ? "daily" : "ongoing");
     if (route === "daily") {
       const day = url.queryParams["day"];
       const wanted = validDate(day) ? day : null;
@@ -1609,7 +1569,7 @@ export class App implements OnDestroy, AfterViewInit {
       this.dailyDay = wanted;
       if (changed && this.dataLoaded && !this.liveSync.liveConnection) void this.loadDaily();
     }
-    if (route !== "history") void this.activityStore.load();
+    if (route !== "history") void this.store.loadActivity();
     const source = url.queryParams["source"] as string | undefined,
       change = url.queryParams["change"] as string | undefined,
       path = url.queryParams["doc"] as string | undefined;
@@ -1636,8 +1596,8 @@ export class App implements OnDestroy, AfterViewInit {
       const sourceRepos =
         this.catalog()?.sources.find((s) => s.id === source)?.repositories ??
         [];
-      if (!this.catalogStore.inScope(sourceRepos)) {
-        this.selectedRepos.set([
+      if (!this.store.inScope(sourceRepos)) {
+        this.store.selectRepositories([
           ...new Set([...(this.selectedRepos() ?? []), ...sourceRepos]),
         ]);
         this.notice.set(
@@ -1683,7 +1643,7 @@ export class App implements OnDestroy, AfterViewInit {
     poll = false,
     skipUnchanged = false,
   ): Promise<boolean> {
-    return this.joined("document", (newest) => this.loadDocumentNow(newest, request, anchor, poll, skipUnchanged));
+    return this.newestLoads.run("document", (newest) => this.loadDocumentNow(newest, request, anchor, poll, skipUnchanged));
   }
   private async loadDocumentNow(
     newest: (error?: unknown) => Promise<boolean>,
@@ -2307,7 +2267,7 @@ export class App implements OnDestroy, AfterViewInit {
     const query = this.searchText.trim();
     if (!query) return true;
     // A cleared query supersedes with no newer call: that work is complete, not a failed refresh.
-    return this.joined("search", (newest) => this.searchNow(newest, query), true);
+    return this.newestLoads.run("search", (newest) => this.searchNow(newest, query), true);
   }
   private async searchNow(newest: (error?: unknown) => Promise<boolean>, query: string): Promise<boolean> {
     const epoch = ++this.searchEpoch;
@@ -2586,7 +2546,7 @@ export class App implements OnDestroy, AfterViewInit {
       if (this.view() === "history" && this.range.kind === "relative" && !this.focusedDay()) void this.loadHistory();
       if (this.view() === "daily") void this.refreshDaily();
     }
-    this.clockRevision.update((value) => value + 1);
+    this.store.ticked();
     this.armClockTimer();
   }
   @HostListener("document:visibilitychange")

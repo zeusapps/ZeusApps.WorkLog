@@ -1,0 +1,73 @@
+
+> worklog-dashboard@0.4.1 test
+> ng test --watch=false
+
+❯ Building...
+✔ Building...
+Initial chunk files          | Names                     |  Raw size
+chunk-IT7P3PVO.js            | -                         | 432.22 kB | 
+spec-app.reliability.js      | spec-app.reliability      |  83.37 kB | 
+styles.css                   | styles                    |  62.90 kB | 
+spec-app.reviews.js          | spec-app.reviews          |  39.98 kB | 
+spec-app.daily.js            | spec-app.daily            |  34.76 kB | 
+spec-app.board.js            | spec-app.board            |  28.08 kB | 
+spec-daily.js                | spec-daily                |  26.89 kB | 
+spec-board.js                | spec-board                |  22.92 kB | 
+spec-app.live-status.js      | spec-app.live-status      |  21.31 kB | 
+chunk-V4BFSAIX.js            | -                         |  15.55 kB | 
+chunk-QBYFDZC2.js            | -                         |  13.07 kB | 
+spec-state-live-sync.js      | spec-state-live-sync      |  11.48 kB | 
+spec-live-connection.js      | spec-live-connection      |  11.27 kB | 
+spec-app.links.js            | spec-app.links            |  10.74 kB | 
+chunk-ANB4NCHH.js            | -                         |  10.50 kB | 
+chunk-UKWRQVHS.js            | -                         |   9.78 kB | 
+spec-app.js                  | spec-app                  |   9.26 kB | 
+spec-app.archive.js          | spec-app.archive          |   9.18 kB | 
+spec-diff.js                 | spec-diff                 |   9.13 kB | 
+spec-app.history.js          | spec-app.history          |   7.07 kB | 
+spec-reviews.js              | spec-reviews              |   6.33 kB | 
+chunk-IU26MX7X.js            | -                         |   5.80 kB | 
+spec-app.reader-position.js  | spec-app.reader-position  |   5.64 kB | 
+spec-links.js                | spec-links                |   5.59 kB | 
+spec-state-activity-store.js | spec-state-activity-store |   5.44 kB | 
+spec-live-updates.js         | spec-live-updates         |   5.34 kB | 
+chunk-RSTWSNOR.js            | -                         |   4.75 kB | 
+spec-range.js                | spec-range                |   4.41 kB | 
+spec-archive.js              | spec-archive              |   4.33 kB | 
+spec-markdown.js             | spec-markdown             |   4.27 kB | 
+spec-workitem-markdown.js    | spec-workitem-markdown    |   4.06 kB | 
+chunk-7PXNVEQG.js            | -                         |   3.41 kB | 
+chunk-MVWBGVO2.js            | -                         |   3.13 kB | 
+chunk-ELAIWU3D.js            | -                         |   2.97 kB | 
+chunk-NW3NW5OD.js            | -                         |   2.52 kB | 
+chunk-QE37RSET.js            | -                         |   2.44 kB | 
+spec-state-catalog-store.js  | spec-state-catalog-store  |   2.14 kB | 
+chunk-LONWIFQP.js            | -                         |   1.84 kB | 
+chunk-FHMPH6GJ.js            | -                         |   1.83 kB | 
+spec-state-display-format.js | spec-state-display-format |   1.68 kB | 
+chunk-QUVIX52A.js            | -                         |   1.58 kB | 
+spec-document-navigation.js  | spec-document-navigation  |   1.57 kB | 
+chunk-6Y5FMD3U.js            | -                         |   1.54 kB | 
+chunk-J7GNUQYU.js            | -                         |   1.38 kB | 
+spec-repository-colors.js    | spec-repository-colors    |   1.31 kB | 
+spec-quiet.js                | spec-quiet                |   1.22 kB | 
+init-testbed.js              | init-testbed              |   1.21 kB | 
+spec-diff.timeout.js         | spec-diff.timeout         |   1.16 kB | 
+vitest-mock-patch.js         | vitest-mock-patch         | 974 bytes | 
+chunk-T47X3TIK.js            | -                         | 948 bytes | 
+chunk-3U3L3JAG.js            | -                         | 603 bytes | 
+chunk-PCQWKWVJ.js            | -                         | 542 bytes | 
+
+                             | Initial total             | 961.43 kB
+
+Application bundle generation complete. [5.785 seconds] - 2026-11-15T14:12:21.215Z
+
+
+ RUN  v4.1.12 <repo>/dashboard
+
+
+ Test Files  29 passed (29)
+      Tests  414 passed (414)
+   Start at  15:12:22
+   Duration  9.61s (transform 11.27s, setup 30.12s, import 21.95s, tests 10.44s, environment 108.33s)
+

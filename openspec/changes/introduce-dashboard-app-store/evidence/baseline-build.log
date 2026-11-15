@@ -1,0 +1,16 @@
+
+> worklog-dashboard@0.4.1 build
+> ng build && node scripts/stamp.mjs
+
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-L5Z6P732.js    | main          | 627.09 kB |               169.19 kB
+styles-UJLIEBU7.css | styles        |  50.96 kB |                 9.16 kB
+
+                    | Initial total | 678.05 kB |               178.35 kB
+
+Application bundle generation complete. [4.272 seconds] - 2026-11-15T14:12:40.414Z
+
+Output location: D:\Code\ZeusApps.WorkLog\dashboard\dist\dashboard
+

@@ -3,10 +3,8 @@ import { FormsModule } from "@angular/forms";
 import { archiveEntries } from "../archive";
 import { Change } from "../models";
 import { changeKey } from "../reviews";
-import { ActivityStore } from "../state/activity-store";
+import { AppStore } from "../state/app-store";
 import { ArchiveState } from "../state/archive-state";
-import { CatalogStore } from "../state/catalog-store";
-import { DisplayFormat } from "../state/display-format";
 
 /** The Archive view: archived changes of the selected repositories, newest first, with a local name filter. */
 @Component({
@@ -17,9 +15,7 @@ import { DisplayFormat } from "../state/display-format";
   styleUrl: "./archive-view.scss",
 })
 export class ArchiveView {
-  private readonly catalogStore = inject(CatalogStore);
-  private readonly activityStore = inject(ActivityStore);
-  private readonly format = inject(DisplayFormat);
+  private readonly store = inject(AppStore);
 
   /** Open review comments per change, keyed by `changeKey`. */
   readonly commentCounts = input<ReadonlyMap<string, number>>(new Map());
@@ -30,10 +26,10 @@ export class ArchiveView {
   readonly archiveFilter = inject(ArchiveState).filter;
   readonly archiveList = computed(() =>
     archiveEntries(
-      this.catalogStore.catalog()?.changes ?? [],
-      (repositories) => this.catalogStore.inScope(repositories),
+      this.store.catalog()?.changes ?? [],
+      (repositories) => this.store.inScope(repositories),
       this.archiveFilter(),
-      this.activityStore.activity(),
+      this.store.activity(),
     ),
   );
 
@@ -44,15 +40,15 @@ export class ArchiveView {
     this.open.emit(path === undefined ? { change } : { change, path });
   }
   repositoryLabel(id: string) {
-    return this.catalogStore.repositoryLabel(id);
+    return this.store.repositoryLabel(id);
   }
   sourceShort(id: string) {
-    return this.catalogStore.sourceShort(id);
+    return this.store.sourceShort(id);
   }
   statusLabel(status: string) {
-    return this.format.statusLabel(status);
+    return this.store.statusLabel(status);
   }
   formatDate(value: string) {
-    return this.format.formatDate(value);
+    return this.store.formatDate(value);
   }
 }
