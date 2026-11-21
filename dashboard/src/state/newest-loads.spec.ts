@@ -42,7 +42,7 @@ describe("NewestLoads", () => {
   it("reports a 401 even from a superseded call, and fails it", async () => {
     const loads = TestBed.inject(NewestLoads);
     const report = vi.fn();
-    loads.configure({ report, isDisposed: () => false });
+    loads.configure({ report, clearError: vi.fn(), isDisposed: () => false });
     const error = new ApiError("no", 401);
     expect(await loads.run("a", async (newest) => { await Promise.resolve(); return newest(error); })).toBe(false);
     expect(report).toHaveBeenCalledWith(error);
@@ -54,7 +54,7 @@ describe("NewestLoads", () => {
   it("yields whenAlone after teardown even when a newer call exists", async () => {
     const loads = TestBed.inject(NewestLoads);
     let disposed = false;
-    loads.configure({ report: vi.fn(), isDisposed: () => disposed });
+    loads.configure({ report: vi.fn(), clearError: vi.fn(), isDisposed: () => disposed });
     const gate = deferred();
     const first = loads.run("a", (newest) => gate.promise.then(() => newest()), true);
     void loads.run("a", () => new Promise<boolean>(() => undefined));
@@ -67,8 +67,8 @@ describe("NewestLoads", () => {
     const loads = TestBed.inject(NewestLoads);
     expect(() => loads.report(new Error("lost"))).toThrow("NewestLoads is not configured.");
     const report = vi.fn();
-    loads.configure({ report, isDisposed: () => false });
-    expect(() => loads.configure({ report: vi.fn(), isDisposed: () => false })).toThrow("NewestLoads is already configured.");
+    loads.configure({ report, clearError: vi.fn(), isDisposed: () => false });
+    expect(() => loads.configure({ report: vi.fn(), clearError: vi.fn(), isDisposed: () => false })).toThrow("NewestLoads is already configured.");
     const error = new Error("kept");
     loads.report(error);
     expect(report).toHaveBeenCalledWith(error);

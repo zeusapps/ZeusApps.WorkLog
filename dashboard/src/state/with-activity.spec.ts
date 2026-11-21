@@ -23,7 +23,7 @@ function setup() {
     return Response.json(reply);
   });
   const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, isDisposed: () => false });
+  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   const store = TestBed.inject(AppStore);
   const arm = vi.fn();
   store.installArm(arm);

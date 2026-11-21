@@ -1,0 +1,1 @@
+Baseline locked restore under installed SDK 10.0.115: failed with NU1004 because SDK resolution requested Microsoft.NET.ILLink.Tasks [10.0.15,) while checked-in lockfiles pin [10.0.14, ). Lockfiles were preserved. Exact SDK 10.0.114 was subsequently installed and the isolated baseline restore/build passed; see DEV-002 evidence.

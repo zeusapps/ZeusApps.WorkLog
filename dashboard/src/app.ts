@@ -71,14 +71,10 @@ import {
 } from "./reviews";
 import {
   HistoryRange,
-  defaultRange,
-  effectiveRange,
-  normalizeRange,
   rangeLabel,
   rangePresets,
   touchRecent,
   validDate,
-  validTimezone,
 } from "./range";
 import {
   Catalog,
@@ -165,11 +161,11 @@ export class App implements OnDestroy, AfterViewInit {
   startupRetrying = signal(false);
   error = signal("");
   notice = this.store.notice;
-  loading = signal(false);
+  loading = this.store.historyLoading;
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
   searchLoading = signal(false);
-  timeline = signal<Timeline | null>(null);
+  timeline = this.store.historyTimeline;
   ongoing = signal<Row[]>([]);
   /** Observations of the last 7 days with neither a ticket nor a change, and whether more exist than were returned. */
   unlinked = signal<Entry[]>([]);
@@ -190,7 +186,7 @@ export class App implements OnDestroy, AfterViewInit {
     { stage: "done", label: "Done", empty: "Nothing done yet" },
   ];
   readonly boardWindowDays = boardWindowDays;
-  historyQuery: TimelineQuery | null = null;
+  get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
   ongoingQuery: TimelineQuery | null = null;
   selectedChange = signal<Change | null>(null);
   documentFilter = signal("");
@@ -238,10 +234,14 @@ export class App implements OnDestroy, AfterViewInit {
   searchScope = "active";
   searchResults = signal<SearchResults | null>(null);
   /** Effective History bounds currently queried (the focused day, or the evaluated range). */
-  from = "";
-  to = "";
-  fromInput = "";
-  toInput = "";
+  get from() { return this.store.historyFrom(); }
+  set from(value: string) { this.store.setHistoryBounds(value, this.to); }
+  get to() { return this.store.historyTo(); }
+  set to(value: string) { this.store.setHistoryBounds(this.from, value); }
+  get fromInput() { return this.store.historyFromInput(); }
+  set fromInput(value: string) { this.store.setHistoryFromInput(value); }
+  get toInput() { return this.store.historyToInput(); }
+  set toInput(value: string) { this.store.setHistoryToInput(value); }
   /** The reporting timezone lives in the store. It is read untracked, as the plain field it replaced was. */
   get timezone() {
     return untracked(() => this.store.timezone());
@@ -249,27 +249,32 @@ export class App implements OnDestroy, AfterViewInit {
   set timezone(value: string) {
     this.store.setTimezone(value);
   }
-  timezoneInput = "UTC";
-  range: HistoryRange = { ...defaultRange };
+  get timezoneInput() { return this.store.historyTimezoneInput(); }
+  set timezoneInput(value: string) { this.store.setHistoryTimezoneInput(value); }
+  get range(): HistoryRange { return this.store.historyRange(); }
+  set range(value: HistoryRange) { this.store.setHistoryRange(value); }
   readonly rangePresets = rangePresets;
   readonly rangeLabel = rangeLabel;
-  focusedDay = signal<string | null>(null);
-  rangeError = signal("");
-  timezoneError = signal("");
+  focusedDay = this.store.historyFocusedDay;
+  rangeError = this.store.historyRangeError;
+  timezoneError = this.store.historyTimezoneError;
   /** The running application's one version label (plain version, or the development label). Empty when unknown. */
   versionLabel = signal("");
   preferencesNotice = signal("");
   private preferencesNoticeShown = false;
-  private rememberedTimezone?: string;
-  private evaluatedDate = "";
+  private get evaluatedDate() { return this.store.historyEvaluatedDate(); }
   private searchRevision: string | null = null;
   private lastSaved = "";
   protected now = () => this.clock.now();
-  groupBy = "ticket";
-  scale = "day";
+  get groupBy() { return this.store.historyGroupBy(); }
+  set groupBy(value: string) { this.store.setHistoryGroupBy(value); }
+  get scale() { return this.store.historyScale(); }
+  set scale(value: string) { this.store.setHistoryScale(value); }
   /** The History ticket filter as typed, and the trimmed filter the timeline is queried with ("" when off). */
-  ticketInput = "";
-  ticket = "";
+  get ticketInput() { return this.store.historyTicketInput(); }
+  set ticketInput(value: string) { this.store.setHistoryTicketInput(value); }
+  get ticket() { return this.store.historyTicket(); }
+  set ticket(value: string) { this.store.setHistoryTicket(value); }
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
   readonly quietDays = quietDays;
@@ -305,7 +310,6 @@ export class App implements OnDestroy, AfterViewInit {
   private documentFilterOwner = "";
   private saveTimer?: ReturnType<typeof setTimeout>;
   private searchTimer?: ReturnType<typeof setTimeout>;
-  private historyEpoch = 0;
   private searchEpoch = 0;
   private documentEpoch = 0;
   /** Counts renders made by loadDocument only, so a load that renders nothing cannot cancel the pending post-render work of an earlier render. */
@@ -408,7 +412,7 @@ export class App implements OnDestroy, AfterViewInit {
         this.store.clearNotice();
       },
     });
-    this.newestLoads.configure({ report: (error) => this.report(error), isDisposed: () => this.destroyed });
+    this.newestLoads.configure({ report: (error) => this.report(error), clearError: () => this.error.set(""), isDisposed: () => this.destroyed });
     this.store.installArm(() => this.armClockTimer());
     this.registerRefreshes();
   }
@@ -463,9 +467,9 @@ export class App implements OnDestroy, AfterViewInit {
   ngOnDestroy() {
     this.destroyed = true;
     this.store.invalidateNavigation();
+    this.store.invalidateHistoryLoads();
     this.catalogEpoch++;
     this.documentEpoch++;
-    this.historyEpoch++;
     this.searchEpoch++;
     this.reviewEpoch++;
     this.summaryEpoch++;
@@ -546,25 +550,8 @@ export class App implements OnDestroy, AfterViewInit {
               ? [catalog.launchRepository]
               : null,
       );
-      // A remembered zone must be accepted by the browser and the server; an older save the server rejects is dropped.
-      // Any other probe failure leaves the zone "not verified": it is kept and History reports its own error.
-      const savedZone =
-        validTimezone(state.history?.timezone) &&
-        (state.history!.timezone === info.timezone ||
-          (await this.serverAcceptsTimezone(state.history!.timezone!).catch(
-            () => true,
-          )))
-          ? state.history!.timezone
-          : undefined;
-      this.rememberedTimezone = savedZone;
-      this.timezone = savedZone ?? info.timezone;
-      this.timezoneInput = this.timezone;
-      this.groupBy = state.history?.groupBy ?? "ticket";
-      this.ticket = this.ticketInput = state.history?.ticket?.trim() ?? "";
-      this.scale = state.history?.scale ?? "day";
-      // A range saved by an earlier version has no kind and becomes the default relative range.
-      this.range = normalizeRange(state.history?.range);
-      this.evaluate();
+      // Preserve the old startup order: repository selection is established before a remembered-zone probe runs.
+      await this.store.restoreHistory(state.history, info.timezone);
       this.liveSync.journalSnapshot = catalog.journalSnapshot;
       this.liveSync.digestRevision = catalog.digestRevision;
       this.ready.set(true);
@@ -628,21 +615,10 @@ export class App implements OnDestroy, AfterViewInit {
   lastRefreshLabel() {
     const value = this.lastSuccessfulRefresh();
     if (!value) return "No successful live refresh yet";
-    try {
-      return "Last successful refresh " + new Intl.DateTimeFormat(undefined, {
-        timeZone: this.timezone,
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(value));
-    } catch {
-      return "Last successful refresh " + value;
-    }
-  }
-  private rangeKey() {
-    return [this.from, this.to, this.timezone, this.ticket, this.groupBy, this.focusedDay()].join("|");
+    return "Last successful refresh " + this.store.formatDateTime(value);
   }
   private journalScope() {
-    return this.view() + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.rangeKey();
+    return this.view() + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.store.historyRangeKey();
   }
   private async activateLiveScope() {
     await this.liveSync.activate(
@@ -822,11 +798,7 @@ export class App implements OnDestroy, AfterViewInit {
     return this.store.statusLabel(status);
   }
   day(value: string) {
-    try {
-      return localDate(new Date(value), this.timezone);
-    } catch {
-      return value.slice(0, 10);
-    }
+    return this.store.day(value);
   }
   formatDate(value: string) {
     return this.store.formatDate(value);
@@ -1028,74 +1000,10 @@ export class App implements OnDestroy, AfterViewInit {
     this.remember();
   }
   private query(): TimelineQuery {
-    return {
-      from: boundary(this.from, this.timezone),
-      to: boundary(addDays(this.to, 1), this.timezone),
-      timezone: this.timezone,
-      groupBy: this.groupBy,
-      repositories: this.selectedRepos() ?? [],
-      ...(this.ticket ? { ticket: this.ticket } : {}),
-    };
+    return this.store.historyBuildQuery();
   }
   async loadHistory(more = false): Promise<boolean> {
-    return this.newestLoads.run(more ? "history-more" : "history", (newest) => this.loadHistoryNow(newest, more));
-  }
-  /** Set while a "Load more" has not been applied, so a refresh that supersedes it can re-issue it from the new snapshot. */
-  private historyMorePending = false;
-  private historyScope(query: TimelineQuery | null) {
-    return query
-      ? JSON.stringify([query.from, query.to, query.timezone, query.groupBy, query.repositories, query.ticket ?? ""])
-      : "";
-  }
-  private async loadHistoryNow(newest: (error?: unknown) => Promise<boolean>, more: boolean): Promise<boolean> {
-    const epoch = ++this.historyEpoch;
-    this.loading.set(true);
-    this.error.set("");
-    let reissue = false;
-    try {
-      if (more && this.historyQuery) {
-        this.historyMorePending = true;
-        const query = { ...this.historyQuery, snapshot: this.timeline()?.snapshot, offset: this.timeline()?.nextOffset ?? 0 };
-        const page = await api<Timeline>("timeline", query);
-        if (epoch !== this.historyEpoch) return newest();
-        page.rows = [...(this.timeline()?.rows ?? []), ...page.rows];
-        this.historyQuery = { ...query, snapshot: page.snapshot, offset: 0 };
-        this.historyMorePending = false;
-        this.timeline.set(page);
-        return true;
-      }
-      const query = this.query();
-      // A refresh in an unchanged scope keeps the rows the reader loaded: it follows nextOffset under one snapshot.
-      const sameScope = this.historyScope(query) === this.historyScope(this.historyQuery);
-      const wanted = sameScope ? (this.timeline()?.rows.length ?? 0) : 0;
-      if (!sameScope) this.historyMorePending = false;
-      reissue = this.historyMorePending;
-      let page = await api<Timeline>("timeline", query);
-      if (epoch !== this.historyEpoch) return newest();
-      const rows = [...page.rows];
-      const snapshot = page.snapshot;
-      while (rows.length < wanted && page.nextOffset !== null) {
-        page = await api<Timeline>("timeline", { ...query, snapshot, offset: page.nextOffset });
-        if (epoch !== this.historyEpoch) return newest();
-        rows.push(...page.rows);
-      }
-      page.rows = rows;
-      this.historyQuery = { ...query, snapshot, offset: 0 };
-      this.timeline.set(page);
-      if (reissue) this.historyMorePending = false;
-      reissue = reissue && page.nextOffset !== null;
-    } catch (error) {
-      if (epoch !== this.historyEpoch) return newest(error);
-      this.historyMorePending = false;
-      this.report(error);
-      return false;
-    } finally {
-      if (epoch === this.historyEpoch) this.loading.set(false);
-    }
-    // The "Load more" this refresh superseded asks for the next page of the refreshed snapshot. This refresh is already applied, so its
-    // result does not wait for that page; the reissued call publishes and reports its own outcome.
-    if (reissue) void this.loadHistory(true);
-    return true;
+    return this.store.loadHistory(more);
   }
   private ongoingEpoch = 0;
   async loadOngoing(): Promise<boolean> {
@@ -1234,14 +1142,10 @@ export class App implements OnDestroy, AfterViewInit {
     });
   }
   async ticketChanged() {
-    const value = this.ticketInput.trim();
-    this.ticketInput = value;
-    if (value === this.ticket) return;
-    this.ticket = value;
-    await this.controlsChanged();
+    if (this.store.historyTicketChanged()) await this.controlsChanged();
   }
   async clearTicket() {
-    this.ticket = this.ticketInput = "";
+    this.store.clearHistoryTicket();
     await this.controlsChanged();
   }
   async controlsChanged() {
@@ -1250,106 +1154,30 @@ export class App implements OnDestroy, AfterViewInit {
   }
   /** Computes the effective bounds from the focused day or the remembered range, as of now. */
   private evaluate() {
-    const now = this.now();
-    this.evaluatedDate = localDate(now, this.timezone);
-    const focus = this.focusedDay();
-    const effective = focus
-      ? { from: focus, to: focus }
-      : effectiveRange(this.range, this.timezone, now);
-    this.from = this.fromInput = effective.from;
-    this.to = this.toInput = effective.to;
-    this.rangeError.set("");
+    this.store.evaluateHistory();
   }
   async selectPreset(days: 7 | 30 | 90) {
-    this.range = { kind: "relative", days };
-    this.focusedDay.set(null);
-    this.evaluate();
+    this.store.selectHistoryPreset(days);
     this.remember();
     await this.loadHistory();
   }
   async datesChanged() {
-    const from = this.fromInput,
-      to = this.toInput;
-    if (!validDate(from) || !validDate(to)) {
-      this.rangeError.set("Enter both a From and a Through date.");
-      return;
-    }
-    if (from > to) {
-      this.rangeError.set("From must not be after Through.");
-      return;
-    }
-    this.range = { kind: "custom", from, to };
-    this.focusedDay.set(null);
-    this.evaluate();
+    if (!this.store.acceptHistoryDates()) return;
     this.remember();
     await this.loadHistory();
   }
-  /** Asks the server for a one-day History slice in `zone`. False only for its 400 "Unknown reporting timezone." rejection. */
-  private async serverAcceptsTimezone(zone: string): Promise<boolean> {
-    const today = localDate(this.now(), zone);
-    try {
-      await api<Timeline>("timeline", {
-        from: boundary(today, zone),
-        to: boundary(addDays(today, 1), zone),
-        timezone: zone,
-        groupBy: "ticket",
-        repositories: this.selectedRepos() ?? [],
-      });
-      return true;
-    } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status === 400 &&
-        error.message === "Unknown reporting timezone."
-      )
-        return false;
-      throw error;
-    }
-  }
   async timezoneChanged() {
-    const zone = this.timezoneInput.trim();
-    if (!validTimezone(zone)) {
-      this.timezoneError.set(
-        "This browser does not know the timezone \u201c" +
-          zone +
-          "\u201d. Use a name such as Europe/Warsaw.",
-      );
-      return;
-    }
-    if (zone !== this.timezone) {
-      let accepted: boolean;
-      try {
-        accepted = await this.serverAcceptsTimezone(zone);
-      } catch (error) {
-        this.report(error);
-        return;
-      }
-      if (!accepted) {
-        // Nothing changes: the previous zone, results and saved preferences stay in effect.
-        this.timezoneError.set(
-          "The server does not accept the timezone \u201c" +
-            zone +
-            "\u201d. Use a name such as Europe/Warsaw.",
-        );
-        return;
-      }
-    }
-    this.timezoneError.set("");
-    this.timezone = this.timezoneInput = zone;
-    this.rememberedTimezone = zone;
-    this.evaluate();
+    if (!await this.store.acceptHistoryTimezone()) return;
     this.armClockTimer();
     this.remember();
     await this.refreshData();
   }
   async focusDay(date: string) {
-    this.focusedDay.set(date);
-    this.evaluate();
+    this.store.focusHistoryDay(date);
     await this.loadHistory();
   }
   async clearFocus() {
-    this.focusedDay.set(null);
-    this.evaluate();
+    this.store.clearHistoryDayFocus();
     await this.loadHistory();
   }
   async openChange(change: Change, path?: string, anchor?: string) {
@@ -2297,13 +2125,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** Saves preferences when they differ from the last successful save. The timezone is saved only once the user chose it. */
   private async persist() {
     if (!this.ready()) return;
-    const history: NonNullable<Preferences["history"]> = {
-      range: this.range,
-      groupBy: this.groupBy,
-      scale: this.scale,
-    };
-    if (this.ticket) history.ticket = this.ticket;
-    if (this.rememberedTimezone) history.timezone = this.rememberedTimezone;
+    const history = this.store.historyPreference();
     this.preferences = {
       ...this.preferences,
       schemaVersion: 1,

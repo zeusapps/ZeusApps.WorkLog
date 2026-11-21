@@ -380,6 +380,23 @@ describe("history range", () => {
     fixture.destroy();
   });
 
+  it("invalidates a delayed History response when the application shell is destroyed", async () => {
+    const { app, fixture } = setup();
+    app.ready.set(true);
+    app["evaluate"]();
+    let finish!: (response: Response) => void;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/timeline") return new Promise<Response>((resolve) => { finish = resolve; });
+      return Response.json({});
+    });
+    const loading = app.loadHistory();
+    expect(app.loading()).toBe(true);
+    fixture.destroy();
+    finish(Response.json(timeline));
+    expect(await loading).toBe(false);
+    expect(app.timeline()).toBeNull();
+  });
+
   it("ignores a saved zone the server rejects and starts in the server zone", async () => {
     const { app, server, fixture } = setup();
     server.rejectedZones = ["America/Ciudad_Juarez"];
@@ -640,7 +657,7 @@ describe("revision-driven updates", () => {
       await app.loadHistory();
       primeLiveRevision(app);
       stubLive(app);
-      app.timeline.set({ ...timeline, nextOffset: 10 });
+      seed({ historyTimeline: { ...timeline, nextOffset: 10 } });
       const held = holdFirst("/api/timeline");
 
       const refresh = sendRevision(app, { journal: 2, dirty: ["journal"] });

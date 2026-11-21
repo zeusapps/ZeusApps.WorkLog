@@ -1,10 +1,9 @@
 import { TestBed } from "@angular/core/testing";
-import { Router } from "@angular/router";
-import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { AppStore } from "./state/app-store";
+import { setNow, seed } from "./state/app-store.testing";
+import { NewestLoads } from "./state/newest-loads";
 import type { Catalog, Row, Timeline } from "./models";
-import { seed, setNow } from "./state/app-store.testing";
 
 const pageSize = 50;
 const insights = { longestSpans: [], completions: [], subsequentWork: [], days: [] };
@@ -40,21 +39,17 @@ const hold = () => {
   return { release, gate: () => opened };
 };
 function setup() {
-  TestBed.configureTestingModule({
-    imports: [App],
-    providers: [{ provide: Router, useValue: { events: new Subject(), navigate: vi.fn().mockResolvedValue(true), parseUrl: () => ({ queryParams: {} }), url: "/history" } }],
-  });
-  const fixture = TestBed.createComponent(App);
-  const app = fixture.componentInstance;
+  TestBed.configureTestingModule({});
+  const report = vi.fn();
+  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   setNow(() => new Date("2026-10-28T12:00:00Z"));
   seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
-  app.ready.set(true);
   seed({ view: "history" });
-  app.from = "2026-10-01";
-  app.to = "2026-10-28";
-  return { app, fixture };
+  const store = TestBed.inject(AppStore);
+  store.setHistoryBounds("2026-10-01", "2026-10-28");
+  return { store, report };
 }
-const ids = (app: App) => app.timeline()!.rows.map((r) => r.id);
+const ids = (store: AppStore) => store.historyTimeline()!.rows.map((r) => r.id);
 afterEach(() => {
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
@@ -62,102 +57,99 @@ afterEach(() => {
 
 describe("History pagination across refreshes", () => {
   it("keeps every loaded row when a refresh follows Load more", async () => {
-    const { app, fixture } = setup();
+    const { store } = setup();
     const server = journal(74);
-    await app.loadHistory();
-    await app.loadHistory(true);
-    expect(app.timeline()!.rows).toHaveLength(74);
+    await store.loadHistory();
+    await store.loadHistory(true);
+    expect(store.historyTimeline()!.rows).toHaveLength(74);
     server.count = 75;
-    await app.loadHistory();
-    expect(app.timeline()!.rows.length).toBeGreaterThanOrEqual(74);
-    expect(app.timeline()!.rows).toHaveLength(75);
-    expect(new Set(ids(app)).size).toBe(75);
-    fixture.destroy();
+    await store.loadHistory();
+    expect(store.historyTimeline()!.rows.length).toBeGreaterThanOrEqual(74);
+    expect(store.historyTimeline()!.rows).toHaveLength(75);
+    expect(new Set(ids(store)).size).toBe(75);
   });
 
   it("never mixes snapshots in a refreshed result", async () => {
-    const { app, fixture } = setup();
+    const { store } = setup();
     const server = journal(120);
-    await app.loadHistory();
-    await app.loadHistory(true);
-    await app.loadHistory(true);
+    await store.loadHistory();
+    await store.loadHistory(true);
+    await store.loadHistory(true);
     server.count = 121;
-    await app.loadHistory();
-    const snapshots = new Set(ids(app).map((id) => id.split("-")[0]));
+    await store.loadHistory();
+    const snapshots = new Set(ids(store).map((id) => id.split("-")[0]));
     expect(snapshots.size).toBe(1);
-    expect(app.timeline()!.snapshot).toBe(Number([...snapshots][0].slice(1)));
-    expect(app.timeline()!.rows).toHaveLength(121);
-    expect(app.timeline()!.nextOffset).toBeNull();
-    fixture.destroy();
+    expect(store.historyTimeline()!.snapshot).toBe(Number([...snapshots][0].slice(1)));
+    expect(store.historyTimeline()!.rows).toHaveLength(121);
+    expect(store.historyTimeline()!.nextOffset).toBeNull();
   });
 
   it("re-issues a Load more that a refresh superseded from the refreshed snapshot", async () => {
-    const { app, fixture } = setup();
+    const { store } = setup();
     const server = journal(74);
-    await app.loadHistory();
+    await store.loadHistory();
     const slow = hold();
     server.gates.push(slow.gate);
-    const more = app.loadHistory(true);
-    const refresh = app.loadHistory();
+    const more = store.loadHistory(true);
+    const refresh = store.loadHistory();
     slow.release();
     await Promise.all([more, refresh]);
-    await vi.waitFor(() => expect(app.loading()).toBe(false));
-    const rows = ids(app);
+    await vi.waitFor(() => expect(store.historyLoading()).toBe(false));
+    const rows = ids(store);
     expect(rows).toHaveLength(74);
     expect(new Set(rows).size).toBe(74);
     const snapshots = new Set(rows.map((id) => id.split("-")[0]));
     expect(snapshots.size).toBe(1);
     expect(rows.map((id) => id.split("-r")[1])).toEqual(Array.from({ length: 74 }, (_, i) => String(i)));
-    fixture.destroy();
   });
 
   it("resolves a refresh as applied even when the reissued Load more fails, and reports that failure itself", async () => {
-    const { app, fixture } = setup();
+    const { store, report } = setup();
     const server = journal(74);
-    await app.loadHistory();
+    await store.loadHistory();
     const slow = hold();
     // Requests in order: the superseded Load more, the refresh's first page, then the reissued second page, which fails.
     server.gates.push(slow.gate, null, async () => { throw new Error("second page unavailable"); });
-    const more = app.loadHistory(true);
-    const refresh = app.loadHistory();
+    const more = store.loadHistory(true);
+    const refresh = store.loadHistory();
     slow.release();
     expect(await refresh).toBe(true);
     await more;
-    await vi.waitFor(() => expect(app.error()).toContain("second page unavailable"));
-    expect(app.timeline()!.rows).toHaveLength(pageSize);
-    fixture.destroy();
+    await vi.waitFor(() => expect(report).toHaveBeenCalled());
+    expect(store.historyTimeline()!.rows).toHaveLength(pageSize);
   });
 
   it("resets to the first page when the scope changes", async () => {
-    const { app, fixture } = setup();
+    const { store } = setup();
     const server = journal(74);
-    await app.loadHistory();
-    await app.loadHistory(true);
-    expect(app.timeline()!.rows).toHaveLength(74);
-    app.ticketInput = "DEP-12";
-    await app.ticketChanged();
+    await store.loadHistory();
+    await store.loadHistory(true);
+    expect(store.historyTimeline()!.rows).toHaveLength(74);
+    store.setHistoryTicketInput("DEP-12");
+    store.historyTicketChanged();
+    await store.loadHistory();
     expect(server.requests.at(-1)!.ticket).toBe("DEP-12");
     expect(server.requests.at(-1)!.snapshot).toBeUndefined();
-    expect(app.timeline()!.rows).toHaveLength(3);
-    await app.clearTicket();
-    expect(app.timeline()!.rows).toHaveLength(pageSize);
-    expect(app.timeline()!.nextOffset).toBe(pageSize);
-    fixture.destroy();
+    expect(store.historyTimeline()!.rows).toHaveLength(3);
+    store.clearHistoryTicket();
+    await store.loadHistory();
+    expect(store.historyTimeline()!.rows).toHaveLength(pageSize);
+    expect(store.historyTimeline()!.nextOffset).toBe(pageSize);
   });
 
   it("does not re-issue a superseded Load more after the scope changed", async () => {
-    const { app, fixture } = setup();
+    const { store } = setup();
     const server = journal(74);
-    await app.loadHistory();
+    await store.loadHistory();
     const slow = hold();
     server.gates.push(slow.gate);
-    const more = app.loadHistory(true);
-    app.ticketInput = "DEP-12";
-    const changed = app.ticketChanged();
+    const more = store.loadHistory(true);
+    store.setHistoryTicketInput("DEP-12");
+    store.historyTicketChanged();
+    const changed = store.loadHistory();
     slow.release();
     await Promise.all([more, changed]);
-    expect(app.timeline()!.rows).toHaveLength(3);
+    expect(store.historyTimeline()!.rows).toHaveLength(3);
     expect(server.requests.filter((r) => r.offset)).toHaveLength(1);
-    fixture.destroy();
   });
 });

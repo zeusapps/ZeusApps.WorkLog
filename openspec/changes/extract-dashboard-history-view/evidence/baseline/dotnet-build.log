@@ -1,0 +1,1 @@
+Initial baseline Release build attempt: canceled by the execution environment while csc was compiling; MSB5021, zero compiler errors. This was infrastructure cancellation, not a product failure.

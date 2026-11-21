@@ -21,6 +21,7 @@ export function seed(patch: {
   activityKey?: string;
   timezone?: string;
   dailyDay?: string | null;
+  historyTimeline?: import("../models").Timeline | null;
 }) {
   patchState(unprotected(TestBed.inject(AppStore)), patch);
 }

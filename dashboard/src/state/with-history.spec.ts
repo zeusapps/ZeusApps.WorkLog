@@ -1,0 +1,81 @@
+import { TestBed } from "@angular/core/testing";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Timeline } from "../models";
+import { setNow, seed } from "./app-store.testing";
+import { AppStore } from "./app-store";
+import { NewestLoads } from "./newest-loads";
+
+const page: Timeline = { snapshot: 1, rows: [], total: 0, nextOffset: null, insights: { longestSpans: [], completions: [], subsequentWork: [], days: [] } } as unknown as Timeline;
+
+function setup() {
+  TestBed.configureTestingModule({});
+  const report = vi.fn();
+  const clearError = vi.fn();
+  TestBed.inject(NewestLoads).configure({ report, clearError, isDisposed: () => false });
+  setNow(() => new Date("2026-10-28T12:00:00Z"));
+  const store = TestBed.inject(AppStore);
+  store.evaluateHistory();
+  return { store, report, clearError };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  TestBed.resetTestingModule();
+});
+
+describe("withHistory", () => {
+  it("starts with the default range, evaluates it in the configured zone, and normalizes typed tickets", () => {
+    const { store } = setup();
+    seed({ timezone: "Europe/Warsaw" });
+    expect(store.historyRange()).toEqual({ kind: "relative", days: 30 });
+    store.evaluateHistory();
+    expect([store.historyFrom(), store.historyTo(), store.historyEvaluatedDate()]).toEqual(["2026-09-29", "2026-10-28", "2026-10-28"]);
+    store.setHistoryTicketInput("  DEP-12  ");
+    expect(store.historyTicketChanged()).toBe(true);
+    expect([store.historyTicketInput(), store.historyTicket()]).toEqual(["DEP-12", "DEP-12"]);
+    expect(store.historyTicketChanged()).toBe(false);
+  });
+
+  it("retains the accepted range and effective bounds when date drafts are invalid", () => {
+    const { store } = setup();
+    store.restoreHistory({ range: { kind: "custom", from: "2026-10-01", to: "2026-10-10" } }, "UTC");
+    const before = [store.historyRange(), store.historyFrom(), store.historyTo()];
+    store.setHistoryFromInput("2026-10-20");
+    store.setHistoryToInput("2026-10-10");
+    expect(store.acceptHistoryDates()).toBe(false);
+    expect(store.historyRangeError()).toContain("From must not be after Through");
+    expect([store.historyRange(), store.historyFrom(), store.historyTo()]).toEqual(before);
+  });
+
+  it("keeps focused-day state transient while preserving the remembered custom range", () => {
+    const { store } = setup();
+    store.restoreHistory({ range: { kind: "custom", from: "2026-10-01", to: "2026-10-10" } }, "UTC");
+    store.focusHistoryDay("2026-10-05");
+    expect([store.historyFrom(), store.historyTo()]).toEqual(["2026-10-05", "2026-10-05"]);
+    expect(store.historyPreference()).toEqual({ range: { kind: "custom", from: "2026-10-01", to: "2026-10-10" }, groupBy: "ticket", scale: "day" });
+    store.clearHistoryDayFocus();
+    expect([store.historyFrom(), store.historyTo()]).toEqual(["2026-10-01", "2026-10-10"]);
+  });
+
+  it("restores explicit timezone preferences after the server probe and omits an unchosen zone", async () => {
+    const { store } = setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(page));
+    await store.restoreHistory({ range: { kind: "relative", days: 7 } }, "UTC");
+    expect(store.historyPreference()).not.toHaveProperty("timezone");
+    await store.restoreHistory({ timezone: "Europe/Warsaw", ticket: " DEP-12 ", scale: "week" }, "UTC");
+    expect(store.timezone()).toBe("Europe/Warsaw");
+    expect(store.historyPreference()).toMatchObject({ timezone: "Europe/Warsaw", ticket: "DEP-12", scale: "week" });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the single host error on each History load and keeps the old result when a retry fails", async () => {
+    const { store, report, clearError } = setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(page)).mockResolvedValueOnce(Response.json({ error: "Journal unavailable." }, { status: 503 }));
+    expect(await store.loadHistory()).toBe(true);
+    const previous = store.historyTimeline();
+    expect(await store.loadHistory()).toBe(false);
+    expect(clearError).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(store.historyTimeline()).toBe(previous);
+  });
+});

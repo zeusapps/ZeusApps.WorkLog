@@ -10,12 +10,14 @@ import { ApiError } from "../api";
 export class NewestLoads {
   private readonly latest = new Map<string, Promise<boolean>>();
   private reporter: ((error: unknown) => void) | undefined;
+  private errorClearer: (() => void) | undefined;
   private disposed: () => boolean = () => false;
 
   /** The shell sets once how errors are reported and when everything is torn down. */
-  configure(options: { report: (error: unknown) => void; isDisposed: () => boolean }) {
+  configure(options: { report: (error: unknown) => void; clearError: () => void; isDisposed: () => boolean }) {
     if (this.reporter) throw new Error("NewestLoads is already configured.");
     this.reporter = options.report;
+    this.errorClearer = options.clearError;
     this.disposed = options.isDisposed;
   }
 
@@ -23,6 +25,12 @@ export class NewestLoads {
   report(error: unknown) {
     if (!this.reporter) throw new Error("NewestLoads is not configured.");
     this.reporter(error);
+  }
+
+  /** Clears the shell's current error for loaders whose existing behavior did so at start. */
+  clearError() {
+    if (!this.errorClearer) throw new Error("NewestLoads is not configured.");
+    this.errorClearer();
   }
 
   /**

@@ -32,7 +32,7 @@ function setup(respond: (body: any, call: number) => Promise<Response> | Respons
   });
   TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }] });
   const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, isDisposed: () => false });
+  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   setNow(() => new Date("2026-11-15T12:00:00Z"));
   const store = TestBed.inject(AppStore);
   return { store, bodies, order, navigate, report, sync: TestBed.inject(LiveSyncService) };
