@@ -1,0 +1,268 @@
+      <section class="history-controls panel">
+        <div class="range-fields">
+          <div class="segmented" role="group" aria-label="History range">
+            @for(days of rangePresets;track days){<button
+              [class.selected]="store.historyPresetSelected(days)"
+              [attr.aria-pressed]="store.historyPresetSelected(days)"
+              (click)="selectPreset(days)"
+            >
+              Last {{days}} days</button
+            >}<button
+              [class.selected]="store.historyCustomSelected()"
+              [attr.aria-pressed]="store.historyCustomSelected()"
+              (click)="datesChanged()"
+            >
+              Custom
+            </button>
+          </div>
+          <label
+            >From<input
+              type="date"
+              [ngModel]="store.historyFromInput()" (ngModelChange)="store.setHistoryFromInput($event)"
+              [attr.aria-invalid]="store.historyRangeError()?'true':null"
+              (change)="datesChanged()" /></label
+          ><span class="range-arrow">&#8594;</span
+          ><label
+            >Through<input
+              type="date"
+              [ngModel]="store.historyToInput()" (ngModelChange)="store.setHistoryToInput($event)"
+              [attr.aria-invalid]="store.historyRangeError()?'true':null"
+              (change)="datesChanged()" /></label
+          ><label
+            >Group by<select [ngModel]="store.historyGroupBy()" (ngModelChange)="store.setHistoryGroupBy($event);controlsChanged()">
+              <option value="ticket">Ticket</option>
+              <option value="change">Change</option>
+            </select></label
+          ><label
+            >Ticket<input
+              aria-label="Ticket filter"
+              [ngModel]="store.historyTicketInput()" (ngModelChange)="store.setHistoryTicketInput($event)"
+              (change)="ticketChanged()"
+              placeholder="DEP-12 or jira:site:DEP-12"
+              spellcheck="false"
+          /></label
+          ><label
+            >Timezone<input
+              aria-label="Reporting timezone"
+              [ngModel]="store.historyTimezoneInput()" (ngModelChange)="store.setHistoryTimezoneInput($event)"
+              [attr.aria-invalid]="store.historyTimezoneError()?'true':null"
+              (change)="timezoneChanged()"
+              placeholder="Europe/Warsaw"
+          /></label>
+        </div>
+        @if(store.historyRangeError()){<p class="field-error" role="alert">{{store.historyRangeError()}}</p>}
+        @if(store.historyTimezoneError()){<p class="field-error" role="alert">{{store.historyTimezoneError()}}</p>}
+        @if(store.historyTicket()){
+        <p class="range-focus ticket-filter-active" role="status">
+          Showing work items with an observation for ticket <strong>{{store.historyTicket()}}</strong>
+          <button class="link-button" (click)="clearTicket()">Clear ticket filter</button>
+        </p>
+        }
+        @if(store.historyFocusedDay();as day){
+        <p class="range-focus" role="status">
+          Showing {{store.formatDate(day+'T12:00:00Z')}}
+          <button class="link-button" (click)="clearFocus()">Back to {{store.historyRangeLabel()}}</button>
+        </p>
+        }
+        <div class="segmented" aria-label="Timeline scale">
+          @for(unit of ['day','week','month'];track unit){<button
+            [class.selected]="store.historyScale()===unit"
+            (click)="store.setHistoryScale(unit);controlsChanged()"
+          >
+            {{unit}}</button
+          >}
+        </div>
+      </section>
+      <section class="stats-grid history-stats" [attr.aria-busy]="store.historyLoading()">
+        <div class="stat-card">
+          <span>Work items</span
+          ><strong>{{store.historyLoading()?'—':store.historyTimeline()?.total??0}}</strong
+          ><small>In the selected period</small>
+        </div>
+        <div class="stat-card">
+          <span>Recorded activity dates</span
+          ><strong
+            >{{store.historyLoading()?'—':store.historyTimeline()?.insights?.days?.length??0}}</strong
+          ><small>Dates with observations</small>
+        </div>
+        <div class="stat-card">
+          <span>Longest observed span</span
+          ><strong class="smaller"
+            >{{store.historyLoading()?'—':elapsed(store.historyTimeline()?.insights?.longestSpans?.[0]?.elapsedSeconds??0)}}</strong
+          ><small>Elapsed time, including gaps</small>
+        </div>
+        <div class="stat-card">
+          <span>Repositories</span
+          ><strong
+            >{{store.selectedRepos()?.length??store.catalog()?.repositories?.length??0}}</strong
+          ><small>{{store.historySelectedRepoLabel()}}</small>
+        </div>
+      </section>
+      <section class="panel timeline-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Work over time</h2>
+            <p>Every dot is a date with recorded activity.</p>
+          </div>
+          <div class="legend">
+            <span><i class="legend-line"></i>Elapsed span</span
+            ><span><i class="legend-dot"></i>Activity date</span>
+          </div>
+        </div>
+        @if(store.historyLoading()){
+        <div class="loading-line" role="status">
+          Updating the journal snapshot...
+        </div>
+        }
+        <div class="timeline-scroll">
+          <div
+            class="timeline-table"
+            [style.min-width.px]="store.historyTimelineWidth()+270"
+          >
+            <div class="timeline-header">
+              <div class="timeline-label">TICKET / CHANGE</div>
+              <div class="timeline-track axis">
+                @for(tick of store.historyTicks();track tick.date){<span
+                  [style.left.%]="tick.left"
+                  >{{tick.label}}</span
+                >}
+              </div>
+            </div>
+            @for(row of store.historyTimeline()?.rows??[];track row.id){
+            <div class="timeline-row">
+              <div class="row-head">
+              <button class="timeline-label row-label" (click)="openItem(row)">
+                <span
+                  class="row-marker"
+                  [class.complete]="row.status==='done'"
+                ></span
+                ><span
+                  ><strong>{{humanize(row.title)}}</strong
+                  ><small
+                    >{{store.repositoryLabel(row.repository)}} ·
+                    {{row.activityDates.length}} activity dates</small
+                  ></span
+                >
+              </button><ticket-list [tickets]="row.tickets" />
+              </div>
+              <div class="timeline-track">
+                <div
+                  class="elapsed-bar"
+                  [class.complete]="row.status==='done'"
+                  [class.clipped]="row.clippedStart"
+                  [style.left.%]="store.historySpanLeft(row)"
+                  [style.width.%]="store.historySpanWidth(row)"
+                  [title]="'Observed span: '+elapsed(row.elapsedSeconds)"
+                ></div>
+                @for(date of row.activityDates;track date){<button
+                  class="activity-dot"
+                  [class.completion]="row.completionDates.includes(date)"
+                  [class.resumed]="row.resumedDates.includes(date)"
+                  [style.left.%]="store.historyPosition(date)"
+                  [attr.aria-label]="row.title+' activity on '+date"
+                  [title]="date+' · click for observations'"
+                  (click)="openItem(row,date)"
+                ></button
+                >}
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+        @if(!store.historyLoading()&&!store.historyTimeline()?.rows?.length){
+        <div class="compact-empty">
+          No recorded observations in this period. Try a wider date range,
+          another repository{{store.historyTicket()?', or clear the ticket filter':''}}.
+        </div>
+        }
+        @if(store.historyTimeline()?.nextOffset!==null&&store.historyTimeline()?.nextOffset!==undefined){<button
+          class="load-more"
+          [disabled]="store.historyLoading()"
+          (click)="store.loadHistory(true)"
+        >
+          Load more work items</button
+        >}
+        <div class="panel-footnote">
+          Spans connect recorded observations. Gaps do not imply continuous
+          work. <span>{{store.historyTimeline()?.total??0}} work items</span>
+        </div>
+      </section>
+      @if(!store.historyLoading()&&store.historyTimeline();as data){
+      <section class="panel daily-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Recorded work by day</h2>
+            <p>
+              Distinct grouped work items. Select a date to inspect its records.
+            </p>
+          </div>
+        </div>
+        <div class="daily-strip">
+          @for(day of data.insights.days;track day.date){<button
+            class="daily-item"
+            (click)="focusDay(day.date)"
+            [attr.aria-label]="day.items+' work items recorded on '+day.date"
+          >
+            <strong>{{day.items}}</strong
+            ><span>{{store.formatDate(day.date+'T12:00:00Z')}}</span></button
+          >}@empty{
+          <p class="muted small">No activity dates recorded in this period.</p>
+          }
+        </div>
+      </section>
+      <div class="insights-grid">
+        <section class="panel insight-panel">
+          <div class="section-heading">
+            <h2>Longest recorded spans</h2>
+            <span>&#8599;</span>
+          </div>
+          @for(row of data.insights.longestSpans;track row.id){<div class="insight-item"><button
+            class="insight-row"
+            (click)="openItem(row)"
+          >
+            <span
+              ><strong>{{humanize(row.title)}}</strong
+              ><small
+                >{{row.activityDates.length}} visible activity dates</small
+              ></span
+            ><span class="duration-pill"
+              >{{elapsed(row.elapsedSeconds)}}</span
+            ></button
+          ><ticket-list [tickets]="row.tickets" /></div>}@empty{
+          <p class="muted">Nothing recorded in this period.</p>
+          }
+        </section>
+        <section class="panel insight-panel">
+          <div class="section-heading">
+            <h2>Recent completion observations</h2>
+            <i class="tiny-dot green"></i>
+          </div>
+          @for(item of data.insights.completions.slice(0,5);track
+          $index){<div class="insight-item"><button class="insight-row" (click)="openItem(item)">
+            <span
+              ><strong>{{humanize(item.title)}}</strong
+              ><small>{{store.formatDate(item.at)}}</small></span
+            ><span class="check-mark">&#10003;</span></button
+          ><ticket-list [tickets]="item.tickets" /></div>}@empty{
+          <p class="muted">No completions recorded in this period.</p>
+          }
+        </section>
+        <section class="panel insight-panel">
+          <div class="section-heading">
+            <h2>Work revisited</h2>
+            <span>&#8644;</span>
+          </div>
+          @for(item of data.insights.subsequentWork.slice(0,5);track
+          $index){<div class="insight-item"><button class="insight-row" (click)="openItem(item)">
+            <span
+              ><strong>{{humanize(item.title)}}</strong
+              ><small
+                >Work recorded after completion · {{store.formatDate(item.at)}}</small
+              ></span
+            ><span>&#8599;</span></button
+          ><ticket-list [tickets]="item.tickets" /></div>}@empty{
+          <p class="muted">No subsequent work recorded after completion.</p>
+          }
+        </section>
+      </div>
+      }

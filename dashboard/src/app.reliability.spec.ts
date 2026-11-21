@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
+import { By } from "@angular/platform-browser";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
@@ -8,7 +9,8 @@ import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
 import { localDate } from "./api";
 import { validTimezone } from "./range";
-import { Catalog, Change, DailyDigest, DocumentContent } from "./models";
+import { Catalog, Change, DailyDigest, DocumentContent, Row, Timeline } from "./models";
+import { HistoryView } from "./views/history-view";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
 
 const change: Change = {
@@ -135,10 +137,52 @@ afterEach(() => {
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
 });
+async function acceptHistoryTimezone(app: App, zone: string) {
+  const store = TestBed.inject(AppStore);
+  store.setHistoryTimezoneInput(zone);
+  if (await store.acceptHistoryTimezone()) await app.acceptedHistoryTimezone();
+}
 const puts = (server: ReturnType<typeof setup>["server"]) =>
   server.calls.filter((c) => c.path === "/api/state" && c.method === "PUT");
 
 describe("history range", () => {
+  it("recreates History from store state and routes selected work into the shell detail and reader", async () => {
+    const { app, fixture } = setup();
+    app.ready.set(true);
+    const store = TestBed.inject(AppStore);
+    const row: Row = {
+      id: "work-1", repository: "r", title: "History work", status: "in_progress", firstAt: "2026-10-27T10:00:00Z", startedAt: null,
+      lastAt: "2026-10-27T10:00:00Z", elapsedSeconds: 0, activityDates: ["2026-10-27"], completionDates: [], resumedDates: [], changes: ["demo"], tickets: [],
+      observationCount: 1, visibleCount: 1, clippedStart: false,
+    };
+    seed({ view: "history", historyTimeline: { ...timeline, rows: [row], total: 1 } as Timeline });
+    expect(app.view()).toBe("history");
+    store.evaluateHistory();
+    store.setHistoryFromInput("2026-10-10");
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector("history-view")).not.toBeNull();
+    const first = fixture.debugElement.query(By.directive(HistoryView)).componentInstance as HistoryView;
+    expect(store.historyFromInput()).toBe("2026-10-10");
+    seed({ view: "ongoing" });
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(HistoryView))).toBeNull();
+    seed({ view: "history" });
+    fixture.detectChanges();
+    const recreated = fixture.debugElement.query(By.directive(HistoryView)).componentInstance as HistoryView;
+    expect(recreated).not.toBe(first);
+    expect(store.historyFromInput()).toBe("2026-10-10");
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>(".row-label")!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(app.detail()?.id).toBe("work-1");
+    expect(element.querySelector(".activity-detail h2")?.textContent).toContain("History work");
+    element.querySelector<HTMLButtonElement>(".associated-docs button")!.click();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(["/history"], expect.objectContaining({
+      queryParams: expect.objectContaining({ source: "s", change: "demo", doc: "design.md" }),
+    }));
+    fixture.destroy();
+  });
   it("does not steal focus from a connected reader input used while a document navigation is pending", async () => {
     const { app, fixture } = setup();
     const selected = {
@@ -183,15 +227,15 @@ describe("history range", () => {
     };
     setNow(() => new Date("2026-10-24T12:00:00Z"));
     await app["start"]();
-    expect(app.range).toEqual({ kind: "relative", days: 30 });
-    expect([app.from, app.to]).toEqual(["2026-09-25", "2026-10-24"]);
+    expect(TestBed.inject(AppStore).historyRange()).toEqual({ kind: "relative", days: 30 });
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-25", "2026-10-24"]);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
     server.calls.length = 0;
     await app.loadHistory();
-    expect([app.from, app.to]).toEqual(["2026-09-25", "2026-10-24"]);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-25", "2026-10-24"]);
     app["evaluate"]();
     await app.loadHistory();
-    expect([app.from, app.to]).toEqual(["2026-09-28", "2026-10-27"]);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-28", "2026-10-27"]);
     expect(app.historyQuery?.from).toBe("2026-09-28T00:00:00.000Z");
     expect(app.historyQuery?.to).toBe("2026-10-28T00:00:00.000Z");
     fixture.destroy();
@@ -328,8 +372,7 @@ describe("history range", () => {
     expect(saved.history).not.toHaveProperty("from");
     expect(saved.history).not.toHaveProperty("to");
     expect(saved.history).not.toHaveProperty("timezone");
-    app.timezoneInput = "Europe/Warsaw";
-    await app.timezoneChanged();
+    await acceptHistoryTimezone(app, "Europe/Warsaw");
     await app["persist"]();
     expect(puts(server).at(-1)!.body.history.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
@@ -341,9 +384,8 @@ describe("history range", () => {
     app["evaluate"]();
     await app.loadHistory();
     server.calls.length = 0;
-    app.timezoneInput = "Mars/Olympus";
-    await app.timezoneChanged();
-    expect(app.timezoneError()).toContain("Mars/Olympus");
+    await acceptHistoryTimezone(app, "Mars/Olympus");
+    expect(TestBed.inject(AppStore).historyTimezoneError()).toContain("Mars/Olympus");
     expect(app.timezone).toBe("UTC");
     expect(server.calls).toHaveLength(0);
     await app["persist"]();
@@ -358,23 +400,21 @@ describe("history range", () => {
     app.ready.set(true);
     app["evaluate"]();
     await app.loadHistory();
-    const before = app.timeline();
+    const before = TestBed.inject(AppStore).historyTimeline();
     const historyQuery = app.historyQuery;
     server.calls.length = 0;
-    app.timezoneInput = "+02:00";
-    await app.timezoneChanged();
-    expect(app.timezoneError()).toContain("+02:00");
+    await acceptHistoryTimezone(app, "+02:00");
+    expect(TestBed.inject(AppStore).historyTimezoneError()).toContain("+02:00");
     expect(app.timezone).toBe("UTC");
-    expect(app.timeline()).toBe(before);
+    expect(TestBed.inject(AppStore).historyTimeline()).toBe(before);
     expect(app.historyQuery).toBe(historyQuery);
     expect(app.error()).toBe("");
     expect(server.calls.map((c) => c.path)).toEqual(["/api/timeline"]);
     await app["persist"]();
     expect(puts(server)[0].body.history).not.toHaveProperty("timezone");
     // A zone both sides accept is still remembered, and it clears the message.
-    app.timezoneInput = "Europe/Warsaw";
-    await app.timezoneChanged();
-    expect(app.timezoneError()).toBe("");
+    await acceptHistoryTimezone(app, "Europe/Warsaw");
+    expect(TestBed.inject(AppStore).historyTimezoneError()).toBe("");
     await app["persist"]();
     expect(puts(server).at(-1)!.body.history.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
@@ -390,11 +430,11 @@ describe("history range", () => {
       return Response.json({});
     });
     const loading = app.loadHistory();
-    expect(app.loading()).toBe(true);
+    expect(TestBed.inject(AppStore).historyLoading()).toBe(true);
     fixture.destroy();
     finish(Response.json(timeline));
     expect(await loading).toBe(false);
-    expect(app.timeline()).toBeNull();
+    expect(TestBed.inject(AppStore).historyTimeline()).toBeNull();
   });
 
   it("ignores a saved zone the server rejects and starts in the server zone", async () => {
@@ -428,9 +468,8 @@ describe("history range", () => {
     await app["start"]();
     expect(app.ready()).toBe(true);
     expect(app.timezone).toBe("Europe/Warsaw");
-    app.timezoneInput = "Asia/Tokyo";
-    await app.timezoneChanged();
-    expect(app.timezoneError()).toBe("");
+    await acceptHistoryTimezone(app, "Asia/Tokyo");
+    expect(TestBed.inject(AppStore).historyTimezoneError()).toBe("");
     expect(app.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
   });
@@ -440,17 +479,17 @@ describe("history range", () => {
     app.ready.set(true);
     app["evaluate"]();
     server.calls.length = 0;
-    const before = app.range;
-    app.fromInput = "2026-10-20";
-    app.toInput = "2026-10-10";
-    await app.datesChanged();
-    expect(app.rangeError()).toContain("From must not be after Through");
+    const before = TestBed.inject(AppStore).historyRange();
+    TestBed.inject(AppStore).setHistoryFromInput("2026-10-20");
+    TestBed.inject(AppStore).setHistoryToInput("2026-10-10");
+    if (TestBed.inject(AppStore).acceptHistoryDates()) await TestBed.inject(AppStore).loadHistory();
+    expect(TestBed.inject(AppStore).historyRangeError()).toContain("From must not be after Through");
     expect(server.calls).toHaveLength(0);
-    expect(app.range).toBe(before);
-    app.fromInput = "2026-10-01";
-    await app.datesChanged();
-    expect(app.rangeError()).toBe("");
-    expect(app.range).toEqual({ kind: "custom", from: "2026-10-01", to: "2026-10-10" });
+    expect(TestBed.inject(AppStore).historyRange()).toBe(before);
+    TestBed.inject(AppStore).setHistoryFromInput("2026-10-01");
+    if (TestBed.inject(AppStore).acceptHistoryDates()) await TestBed.inject(AppStore).loadHistory();
+    expect(TestBed.inject(AppStore).historyRangeError()).toBe("");
+    expect(TestBed.inject(AppStore).historyRange()).toEqual({ kind: "custom", from: "2026-10-01", to: "2026-10-10" });
     expect(server.count("/api/timeline")).toBe(1);
     fixture.destroy();
   });
@@ -460,15 +499,18 @@ describe("history range", () => {
     app.ready.set(true);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
     app["evaluate"]();
-    await app.selectPreset(90);
-    await app.focusDay("2026-10-20");
-    expect([app.from, app.to]).toEqual(["2026-10-20", "2026-10-20"]);
+    TestBed.inject(AppStore).selectHistoryPreset(90);
+    await TestBed.inject(AppStore).loadHistory();
+    TestBed.inject(AppStore).focusHistoryDay("2026-10-20");
+    await TestBed.inject(AppStore).loadHistory();
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-10-20", "2026-10-20"]);
     await app["persist"]();
     expect(puts(server).at(-1)!.body.history.range).toEqual({ kind: "relative", days: 90 });
     expect(JSON.stringify(puts(server).at(-1)!.body)).not.toContain("2026-10-20");
-    await app.clearFocus();
-    expect(app.focusedDay()).toBeNull();
-    expect([app.from, app.to]).toEqual(["2026-07-30", "2026-10-27"]);
+    TestBed.inject(AppStore).clearHistoryDayFocus();
+    await TestBed.inject(AppStore).loadHistory();
+    expect(TestBed.inject(AppStore).historyFocusedDay()).toBeNull();
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-07-30", "2026-10-27"]);
     fixture.destroy();
   });
 });
@@ -947,8 +989,8 @@ describe("revision-driven updates", () => {
 
       let contextRefresh: Promise<unknown> = Promise.resolve();
       if (scopeChange === "timezone") {
-        app.timezoneInput = "Europe/Warsaw";
-        contextRefresh = app.timezoneChanged();
+        TestBed.inject(AppStore).setHistoryTimezoneInput("Europe/Warsaw");
+        contextRefresh = acceptHistoryTimezone(app, "Europe/Warsaw");
       } else if (scopeChange === "repositories") {
         seed({ selectedRepos: ["r"] });
         contextRefresh = app.refreshData();
@@ -1655,13 +1697,15 @@ describe("revision-driven updates", () => {
     expect(server.calls).toEqual([]);
 
     seed({ view: "history" });
-    app.range = { kind: "custom", from: "2026-10-01", to: "2026-10-03" };
+    TestBed.inject(AppStore).setHistoryFromInput("2026-10-01");
+    TestBed.inject(AppStore).setHistoryToInput("2026-10-03");
+    expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
     app["evaluate"]();
     const loadHistory = vi.spyOn(app, "loadHistory").mockResolvedValue(true);
-    const fixed = [app.from, app.to];
+    const fixed = [TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()];
     vi.setSystemTime(new Date("2026-11-07T00:10:00Z"));
     app["timeChanged"]();
-    expect([app.from, app.to]).toEqual(fixed);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(fixed);
     expect(loadHistory).not.toHaveBeenCalled();
     fixture.destroy();
   });
@@ -1673,10 +1717,10 @@ describe("revision-driven updates", () => {
     setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
     seed({ view: "history" });
-    app.range = { kind: "relative", days: 7 };
+    TestBed.inject(AppStore).selectHistoryPreset(7);
     app.ready.set(true);
     app["evaluate"]();
-    expect([app.from, app.to]).toEqual(["2026-03-23", "2026-03-29"]);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-23", "2026-03-29"]);
     expect(app["temporalBoundaries"]()[0] - Date.now()).toBe(23 * 60 * 60 * 1000);
     await app.loadHistory();
     app["armClockTimer"]();
@@ -1685,19 +1729,21 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(new Date("2026-03-29T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
     await vi.waitFor(() => expect(server.count("/api/timeline")).toBe(1));
-    expect([app.from, app.to]).toEqual(["2026-03-24", "2026-03-30"]);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-24", "2026-03-30"]);
     expect(server.calls.map((call) => call.path)).toEqual(["/api/timeline"]);
     expect(server.count("/api/state", "PUT")).toBe(0);
     expect(app.error()).toBe("");
 
-    app.range = { kind: "custom", from: "2026-03-01", to: "2026-03-10" };
+    TestBed.inject(AppStore).setHistoryFromInput("2026-03-01");
+    TestBed.inject(AppStore).setHistoryToInput("2026-03-10");
+    expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
     app["evaluate"]();
     app["armClockTimer"]();
     server.calls.length = 0;
     vi.setSystemTime(new Date("2026-03-30T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
     await Promise.resolve();
-    expect([app.from, app.to]).toEqual(["2026-03-01", "2026-03-10"]);
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-01", "2026-03-10"]);
     expect(server.calls).toEqual([]);
     fixture.destroy();
   });
@@ -1833,7 +1879,7 @@ describe("revision-driven updates", () => {
       markReconciled: vi.fn(() => {
         liveStatesWereReconciled.push(
           app.lastSuccessfulRefresh() !== null
-          && app["evaluatedDate"] === "2026-04-06"
+          && TestBed.inject(AppStore).historyEvaluatedDate() === "2026-04-06"
           && app.quiet(app.fullBoard().in_progress.find((card) => card.kind === "change")!)
           && !app.fullBoard().in_progress.some((card) => card.kind === "adhoc"),
         );

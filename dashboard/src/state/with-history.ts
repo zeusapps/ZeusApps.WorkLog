@@ -2,7 +2,7 @@ import { computed, inject } from "@angular/core";
 import { patchState, signalStoreFeature, type, withComputed, withHooks, withMethods, withState } from "@ngrx/signals";
 import { addDays, api, ApiError, boundary, localDate } from "../api";
 import { defaultRange, effectiveRange, HistoryRange, normalizeRange, validDate, validTimezone } from "../range";
-import { Preferences, Timeline, TimelineQuery } from "../models";
+import { Preferences, Row, Timeline, TimelineQuery } from "../models";
 import { NewestLoads } from "./newest-loads";
 import { ViewName } from "./with-view-state";
 
@@ -11,7 +11,7 @@ export function withHistory() {
   return signalStoreFeature(
     {
       state: type<{ selectedRepos: string[] | null; timezone: string; view: ViewName; navigationEpoch: number; tick: number }>(),
-      methods: type<{ now(): Date; setTimezone(zone: string): void }>(),
+      methods: type<{ now(): Date; setTimezone(zone: string): void; day(value: string): string; repositoryLabel(id: string): string }>(),
     },
     withState({
       historyTimeline: null as Timeline | null,
@@ -37,6 +37,11 @@ export function withHistory() {
       historyRangeLabel: computed(() => {
         const range = store.historyRange();
         return range.kind === "relative" ? "last " + range.days + " days" : range.from + " to " + range.to;
+      }),
+      historySelectedRepoLabel: computed(() => {
+        const selected = store.selectedRepos();
+        if (selected === null) return "All repositories";
+        return selected.length === 1 ? store.repositoryLabel(selected[0]) : selected.length + " repositories";
       }),
     })),
     withMethods((store, loads = inject(NewestLoads)) => {
@@ -93,8 +98,46 @@ export function withHistory() {
         historyRangeKey() {
           return [store.historyFrom(), store.historyTo(), store.timezone(), store.historyTicket(), store.historyGroupBy(), store.historyFocusedDay()].join("|");
         },
-        historyBuildQuery: query,
-        historyQueryForDetail: () => store.historyQuery(),
+        historyPresetSelected(days: 7 | 30 | 90) {
+          const range = store.historyRange();
+          return range.kind === "relative" && range.days === days && !store.historyFocusedDay();
+        },
+        historyCustomSelected() {
+          return store.historyRange().kind === "custom" && !store.historyFocusedDay();
+        },
+        historyRangeDays() {
+          return Math.max(1, Math.round((Date.parse(addDays(store.historyTo(), 1)) - Date.parse(store.historyFrom())) / 86400000));
+        },
+        historyTimelineWidth() {
+          const days = this.historyRangeDays();
+          return Math.max(640, days * (store.historyScale() === "day" ? 28 : store.historyScale() === "week" ? 12 : 5));
+        },
+        historyTicks() {
+          const days = this.historyRangeDays();
+          const step = store.historyScale() === "day" ? Math.max(1, Math.ceil(days / 45)) : store.historyScale() === "week" ? 7 : 30;
+          const values: { date: string; left: number; label: string }[] = [];
+          for (let i = 0; i < days; i += step) {
+            const date = addDays(store.historyFrom(), i);
+            values.push({
+              date,
+              left: (i / days) * 100,
+              label: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z")),
+            });
+          }
+          return values;
+        },
+        historyPosition(date: string) {
+          const days = this.historyRangeDays();
+          const start = Date.parse(store.historyFrom() + "T00:00:00Z");
+          return Math.max(0, Math.min(100, ((Date.parse(date.slice(0, 10) + "T12:00:00Z") - start) / (days * 86400000)) * 100));
+        },
+        historySpanLeft(row: Row) {
+          const days = this.historyRangeDays();
+          return Math.max(0, (((Date.parse(store.day(row.firstAt) + "T00:00:00Z") - Date.parse(store.historyFrom() + "T00:00:00Z")) / 86400000 + 0.5) / days) * 100);
+        },
+        historySpanWidth(row: Row) {
+          return Math.max(0.2, this.historyPosition(store.day(row.lastAt)) - this.historySpanLeft(row));
+        },
         historyPreference(): NonNullable<Preferences["history"]> {
           const value: NonNullable<Preferences["history"]> = {
             range: store.historyRange(), groupBy: store.historyGroupBy(), scale: store.historyScale(),
@@ -126,13 +169,10 @@ export function withHistory() {
         evaluateHistory: evaluate,
         setHistoryFromInput(value: string) { patchState(store, { historyFromInput: value }); },
         setHistoryToInput(value: string) { patchState(store, { historyToInput: value }); },
-        setHistoryBounds(from: string, to: string) { patchState(store, { historyFrom: from, historyTo: to, historyFromInput: from, historyToInput: to }); },
         setHistoryTicketInput(value: string) { patchState(store, { historyTicketInput: value }); },
-        setHistoryTicket(value: string) { patchState(store, { historyTicket: value, historyTicketInput: value }); },
         setHistoryTimezoneInput(value: string) { patchState(store, { historyTimezoneInput: value }); },
         setHistoryGroupBy(value: string) { patchState(store, { historyGroupBy: value }); },
         setHistoryScale(value: string) { patchState(store, { historyScale: value }); },
-        setHistoryRange(value: HistoryRange) { patchState(store, { historyRange: value }); },
         historyTicketChanged(): boolean {
           const value = store.historyTicketInput().trim();
           patchState(store, { historyTicketInput: value });

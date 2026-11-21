@@ -112,8 +112,10 @@ describe("History ticket filter", () => {
   it("sends the trimmed filter only when set, shows an indicator, and clears it", async () => {
     const { app, fixture, element } = setup("/history");
     seed({ view: "history" });
-    app.from = "2026-10-01";
-    app.to = "2026-10-28";
+    const store = TestBed.inject(AppStore);
+    store.setHistoryFromInput("2026-10-01");
+    store.setHistoryToInput("2026-10-28");
+    expect(store.acceptHistoryDates()).toBe(true);
     const bodies: Record<string, unknown>[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_path, options) => {
       bodies.push(JSON.parse(options!.body as string));
@@ -121,15 +123,17 @@ describe("History ticket filter", () => {
     });
     await app.loadHistory();
     expect("ticket" in bodies[0]).toBe(false);
-    app.ticketInput = "  jira:company.atlassian.net:DEP-12 ";
-    await app.ticketChanged();
+    store.setHistoryTicketInput("  jira:company.atlassian.net:DEP-12 ");
+    expect(store.historyTicketChanged()).toBe(true);
+    await store.loadHistory();
     expect(bodies[1]["ticket"]).toBe("jira:company.atlassian.net:DEP-12");
     fixture.detectChanges();
     expect(element.querySelector(".ticket-filter-active")?.textContent).toContain("jira:company.atlassian.net:DEP-12");
-    expect(app["historyQuery"]?.ticket).toBe("jira:company.atlassian.net:DEP-12");
-    await app.clearTicket();
+    expect(store.historyQuery()?.ticket).toBe("jira:company.atlassian.net:DEP-12");
+    store.clearHistoryTicket();
+    await store.loadHistory();
     expect("ticket" in bodies[2]).toBe(false);
-    expect(app.ticketInput).toBe("");
+    expect(store.historyTicketInput()).toBe("");
     fixture.detectChanges();
     expect(element.querySelector(".ticket-filter-active")).toBeNull();
     fixture.destroy();
@@ -138,10 +142,12 @@ describe("History ticket filter", () => {
   it("remembers the filter with the other History controls", async () => {
     const { app, fixture } = setup("/history");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
-    app.ticket = "DEP-12";
+    const store = TestBed.inject(AppStore);
+    store.setHistoryTicketInput("DEP-12");
+    expect(store.historyTicketChanged()).toBe(true);
     await app["persist"]();
     expect(app.preferences.history?.ticket).toBe("DEP-12");
-    app.ticket = "";
+    TestBed.inject(AppStore).clearHistoryTicket();
     await app["persist"]();
     expect(app.preferences.history?.ticket).toBeUndefined();
     fixture.destroy();

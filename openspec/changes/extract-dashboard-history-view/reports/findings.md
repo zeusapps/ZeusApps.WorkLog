@@ -9,37 +9,44 @@
 
 ## Current state
 
-- Baseline and Search acceptance verified; checkpoint preparation covers 15/23 tasks (groups 1-3).
-- Branch: `change/extract-dashboard-history-view`; History checkpoint `36504c8`.
-- History milestone passed QA-001 and analysis-001 on matching identities.
-- Search correction passed QA-005 and analysis-003 with matching identities.
-- Baseline theme issue ORCH-001 verified by QA-002; QA-021 correction verified by QA-004's full 16-image replay.
-- All assignments returned; no open implementation or evidence blocker.
-- Next: Search/baseline checkpoint, then History view and styles (4.1-4.4).
-- Baseline: 454 units, 683.89 kB bundle, locked restore/Release build passed; fresh full browser retry passed 61.
-- Original baseline browser relative-range timeout is retained in DEV-002; no assertion/source changes were made.
-- Latest Search evidence: DEV-004, QA-005 and analysis-003; 469 units, unchanged runtime build 686.95 kB carried from QA-003.
-- SDK 10.0.114 isolated under ignored artifacts matches linker lock 10.0.14; global SDK 10.0.115 requires 10.0.15.
-- User authorized autonomous builds, tests and Context7 lookups; tool-enforced escalation remains applicable.
-- Required view extraction, visual comparison and final validation remain pending.
-
+- 23/23 tasks complete; both final reports accepted and all required evidence reconciled. Scoped completion commit follows this record.
+- Branch `change/extract-dashboard-history-view`; latest checkpoint `f80a3b9`.
+- Frozen product accepted by QA-006 / analysis-004; all findings are resolved, including ORCH-002 and QA-101.
+- Final validation: 471 dashboard units, 500 .NET tests, warning-free Release build, unchanged browser suites 61/61 and realtime repeat 10/10.
+- Initial bundle 689.46 kB raw / 181.71 kB transfer, within unchanged budgets.
+- Capture-only correction passed analysis-005 and QA-007 on matching identities; QA independently replayed 32 screenshots, with 15 exact pairs and one sparse raster difference.
+- QA-007 records the initial fail-closed baseline Search race, one passing baseline repeat and first-try current success; all dimensions/content match.
+- DEV-008 updated only roadmap step 3's status/link after acceptance. QA-008 and analysis-006 passed on the matching final target.
+- Final product/helper/docs review target is the frozen 14-file identity in analysis-006; no product changes followed the full runtime checks.
+- History milestone: QA-001 / analysis-001. Corrected Search: QA-005 / analysis-003. Prior capture fixes: QA-002 / QA-004.
+- SDK 10.0.114 under ignored artifacts matches linker lock 10.0.14; system SDK 10.0.115 does not. No global installation changed.
+- Builds, tests and Context7 are authorized. No provider restriction, user decision, installation, archive or publication is needed for completion.
 ## Assignments and reservations
 
 | Assignment | Role / owner | Client / model | Model override rationale | Task IDs / target | Report / evidence paths | Reserved new finding IDs | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | DEV-001 | developer | Codex / gpt-6-luna | none: role default | 1.1-2.7; baseline 0376563 | evidence/dev-001.md, evidence/baseline/ | none; return concerns for triage | returned |
-| DEV-002 | developer | Codex / gpt-6-luna | none: role default | 1.1-1.2; isolated baseline 0376563 | evidence/dev-002.md, evidence/baseline-browser/, screenshots/baseline-* | none; return concerns for triage | assigned |
+| DEV-002 | developer | Codex / gpt-6-luna | none: role default | 1.1-1.2; isolated baseline 0376563 | evidence/dev-002.md, evidence/baseline-browser/, screenshots/baseline-* | none; return concerns for triage | returned |
 | QA-REV-001 | QA | Codex / gpt-6-luna | none: role default | 2.1-2.8; baseline 0376563, 12-file target | reports/qa-001.md, evidence/qa-001/ | QA-001 through QA-020 | returned; no findings |
 | ANALYSIS-REV-001 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 2.1-2.8; baseline 0376563, 12-file target | reports/analysis-001.md, evidence/analysis-001/ | ANALYSIS-001 through ANALYSIS-020 | returned; no findings |
 | DEV-003 | developer | Codex / gpt-6-luna | none: role default | 3.1-3.4; baseline 36504c8 | evidence/dev-003.md | none; return concerns for triage | returned |
-| QA-REV-002 | QA | Codex / gpt-6-luna | none: role default | 1.1-1.2; ORCH-001 corrected baseline harness | reports/qa-002.md, evidence/qa-002/, screenshots/qa-002-* | QA-021 through QA-040 | reserved |
-| QA-REV-003 | QA | Codex / gpt-6-luna | none: role default | 3.1-3.5; baseline 36504c8 | reports/qa-003.md, evidence/qa-003/ | QA-041 through QA-060 | reserved |
-| ANALYSIS-REV-002 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 3.1-3.5; baseline 36504c8 | reports/analysis-002.md, evidence/analysis-002/ | ANALYSIS-021 through ANALYSIS-040 | reserved |
-| DEV-004 | developer | Codex / gpt-6-luna | none: role default | ANALYSIS-021 / duplicate QA-041, Search coverage | evidence/dev-004.md | none | assigned |
-| DEV-005 | developer | Codex / gpt-6-luna | none: role default | QA-021, settled baseline search capture | evidence/dev-005.md, screenshots/baseline-v3-* | none | assigned |
-| QA-REV-004 | QA | Codex / gpt-6-luna | none: role default | QA-021 recheck (when stable) | reports/qa-004.md, evidence/qa-004/, screenshots/qa-004-* | QA-061 through QA-080 | reserved |
-| QA-REV-005 | QA | Codex / gpt-6-luna | none: role default | ANALYSIS-021 / QA-041 Search recheck | reports/qa-005.md, evidence/qa-005/ | QA-081 through QA-100 | reserved |
-| ANALYSIS-REV-003 | code-analyzer | Codex / gpt-6.1-sol | none: role default | ANALYSIS-021 Search recheck | reports/analysis-003.md, evidence/analysis-003/ | ANALYSIS-041 through ANALYSIS-060 | reserved |
+| QA-REV-002 | QA | Codex / gpt-6-luna | none: role default | 1.1-1.2; ORCH-001 corrected baseline harness | reports/qa-002.md, evidence/qa-002/, screenshots/qa-002-* | QA-021 through QA-040 | returned |
+| QA-REV-003 | QA | Codex / gpt-6-luna | none: role default | 3.1-3.5; baseline 36504c8 | reports/qa-003.md, evidence/qa-003/ | QA-041 through QA-060 | returned |
+| ANALYSIS-REV-002 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 3.1-3.5; baseline 36504c8 | reports/analysis-002.md, evidence/analysis-002/ | ANALYSIS-021 through ANALYSIS-040 | returned |
+| DEV-004 | developer | Codex / gpt-6-luna | none: role default | ANALYSIS-021 / duplicate QA-041, Search coverage | evidence/dev-004.md | none | returned |
+| DEV-005 | developer | Codex / gpt-6-luna | none: role default | QA-021, settled baseline search capture | evidence/dev-005.md, screenshots/baseline-v3-* | none | returned |
+| QA-REV-004 | QA | Codex / gpt-6-luna | none: role default | QA-021 recheck (when stable) | reports/qa-004.md, evidence/qa-004/, screenshots/qa-004-* | QA-061 through QA-080 | returned |
+| QA-REV-005 | QA | Codex / gpt-6-luna | none: role default | ANALYSIS-021 / QA-041 Search recheck | reports/qa-005.md, evidence/qa-005/ | QA-081 through QA-100 | returned |
+| ANALYSIS-REV-003 | code-analyzer | Codex / gpt-6.1-sol | none: role default | ANALYSIS-021 Search recheck | reports/analysis-003.md, evidence/analysis-003/ | ANALYSIS-041 through ANALYSIS-060 | returned |
+| DEV-006 | developer | Codex / gpt-6-luna | none: role default | 4.1-4.4, 5.1-5.3 (status finalization pending reviews) | evidence/dev-006.md, evidence/dev-006/, screenshots/dev-006/ | none | returned |
+| QA-REV-006 | QA | Codex / gpt-6-luna | none: role default | group 4 milestone and final acceptance (stable handoff pending) | reports/qa-006.md, evidence/qa-006/, screenshots/qa-006-* | QA-101 through QA-120 | returned |
+| ANALYSIS-REV-004 | code-analyzer | Codex / gpt-6.1-sol | none: role default | group 4 milestone and final acceptance (stable handoff pending) | reports/analysis-004.md, evidence/analysis-004/ | ANALYSIS-061 through ANALYSIS-080 | returned |
+| DEV-007 | developer | Codex / gpt-6-luna | none: role default | QA-101 capture-only correction and matched matrix | evidence/dev-007.md, screenshots/dev-007/ | none | returned |
+| QA-REV-007 | QA | Codex / gpt-6-luna | none: role default | QA-101 corrected capture/matched matrix recheck | reports/qa-007.md, evidence/qa-007/, screenshots/qa-007/ | QA-121 through QA-140 | returned; QA-101 verified |
+| ANALYSIS-REV-005 | code-analyzer | Codex / gpt-6.1-sol | none: role default | capture-only delta and unchanged product mapping | reports/analysis-005.md, evidence/analysis-005/ | ANALYSIS-081 through ANALYSIS-100 | returned; no findings |
+| DEV-008 | developer | Codex / gpt-6-luna | none: role default | 5.3 roadmap status/link after acceptance | docs/roadmaps/dashboard-modernization.md | none | returned |
+| QA-REV-008 | QA | Codex / gpt-6-luna | none: role default | 5.3-5.4 final documentation delta and coverage mapping | reports/qa-008.md, evidence/qa-008/ | QA-141 through QA-160 | returned; no findings |
+| ANALYSIS-REV-006 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 5.3-5.4 final documentation delta and coverage mapping | reports/analysis-006.md, evidence/analysis-006/ | ANALYSIS-101 through ANALYSIS-120 | returned; no findings |
 
 Baseline capture ownership transferred from DEV-001 to DEV-002 before either wrote capture scripts or screenshots. DEV-001 retains existing baseline unit/build logs and current implementation sources. DEV-002 owns only the detached baseline checkout, its disposable outputs and the named baseline browser evidence. No shared implementation writes.
 
@@ -53,17 +60,22 @@ DEV-001 returned `evidence/dev-001.md`: 460 unit tests and production/Release bu
 | QA-021 | reports/qa-002.md | 1.2, settled shared-search baseline | warning | resolved | verified | orchestrator | qa-004 full replay and visual assertions passed |
 | ANALYSIS-021 | reports/analysis-002.md, reports/qa-003.md | 3.1, roadmap test-retargeting rule | warning | resolved | verified | orchestrator | qa-005 and analysis-003 verify restored assertions |
 | QA-041 | reports/qa-003.md | 3.1 | warning | canonical ANALYSIS-021 resolved | duplicate | orchestrator | qa-005 verifies duplicate coverage |
+| ORCH-002 | evidence/dev-006.md, reports/analysis-004.md, reports/qa-006.md | 4.3, unchanged History styling | warning | resolved | verified | orchestrator | source declarations and rendered controls verified |
+| QA-101 | reports/qa-006.md | 1.2, 4.3, complete settled visual matrix | warning | resolved | verified | orchestrator | QA-007 independent matched replay; analysis-005 source review |
 
 ## Finding details and history
 
-No open findings. Resolved histories are in `findings-archive.md`.
+No open findings.
 
 ## Completion assessment
 
-- Current QA / analysis reports: `qa-001.md` and `analysis-001.md` passed the History state milestone, with matching 12-file identities.
-- Required acceptance: baseline, implementation, milestone reviews and final validation remain.
-- Findings: ORCH-001, QA-021 and ANALYSIS-021 verified; QA-041 is a verified duplicate. No open blockers.
-- Nonblocking follow-ups: preserve the roadmap's existing deferred work.
-- Evidence gaps / provider restrictions: none established.
-- History checkpoint: `36504c877e7e75cffc4959695e3388a6fc42a8ba` on `change/extract-dashboard-history-view`; reviewed implementation and stable change artifacts only. Baseline capture evidence remains outside this commit pending ORCH-001.
-- OpenSpec task reconciliation: 2.1-2.8 verified by DEV-001 and both independent milestone reports; baseline and later work remain pending.
+- Accepted ownership milestones: QA-001 / analysis-001 (History), QA-005 / analysis-003 (Search).
+- Product accepted by QA-006 / analysis-004; capture correction and complete matched matrix accepted by QA-007 / analysis-005.
+- Both current role reports accepted: QA-008 / analysis-006 on the exact final 14-file target; unchanged product/helper coverage explicitly mapped to QA-006/007 and analysis-004/005.
+- Every finding is triaged and resolved; no blocking finding or unapproved scope deferral remains.
+- Existing deferred roadmap work and separate shell-extraction question are preserved.
+- No evidence gap or hard provider restriction remains. No installed build, real journal, user dashboard or client configuration was used.
+- History checkpoint: `36504c877e7e75cffc4959695e3388a6fc42a8ba`.
+- Search/baseline checkpoint: `f80a3b998d6a151fe7e2543d1c8f97265c865f9b`.
+- Task reconciliation: 23/23 checked. Required baseline, runtime, visual, documentation and hygiene evidence is accepted; final scoped commit is the next operation.
+- Archive, installation and publication were not requested; the completed change remains active for a later archive request.

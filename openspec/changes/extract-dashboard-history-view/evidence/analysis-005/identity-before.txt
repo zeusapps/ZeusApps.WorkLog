@@ -1,0 +1,25 @@
+HEAD: f80a3b998d6a151fe7e2543d1c8f97265c865f9b
+Baseline: f80a3b998d6a151fe7e2543d1c8f97265c865f9b
+Paths: dashboard docs/architecture.md docs/roadmaps/dashboard-modernization.md openspec/changes/extract-dashboard-history-view/evidence/baseline-browser/capture-history.mjs openspec/changes/extract-dashboard-history-view/evidence/dev-006/compare-history-captures.mjs
+Manifest (A added, M modified, D deleted, ? untracked):
+  ? dashboard/src/views/history-view.html
+  ? dashboard/src/views/history-view.scss
+  ? dashboard/src/views/history-view.ts
+  ? openspec/changes/extract-dashboard-history-view/evidence/dev-006/compare-history-captures.mjs
+  M dashboard/src/app.history.spec.ts
+  M dashboard/src/app.html
+  M dashboard/src/app.links.spec.ts
+  M dashboard/src/app.reliability.spec.ts
+  M dashboard/src/app.ts
+  M dashboard/src/state/with-history.spec.ts
+  M dashboard/src/state/with-history.ts
+  M dashboard/src/styles.scss
+  M docs/roadmaps/dashboard-modernization.md
+  M openspec/changes/extract-dashboard-history-view/evidence/baseline-browser/capture-history.mjs
+Tracked diff SHA-256: f2fe0afe36f33dd4e3dadf23814b74bdffdbfd869b743f2327572a4df54d15c8
+Untracked file SHA-256:
+  bab2cafbfcd46108f3087a7b19e0032e3dfc213835500b7888dd3cc2b7179b32  dashboard/src/views/history-view.html
+  9408ca5bbb581f5608c090c060c3b35a1354fe4aa6d17dce0c37c697f3ddb1bb  dashboard/src/views/history-view.scss
+  bb3c0742f69b1b1a4fafb8f6a9cbcb6738bb37cda7282e367b1eeafb30e965ee  dashboard/src/views/history-view.ts
+  8e494463184b35d0676a0909c31a13c60ab9d1b5f60a19557e445f13d2fff38e  openspec/changes/extract-dashboard-history-view/evidence/dev-006/compare-history-captures.mjs
+Summary: head=f80a3b9 baseline=f80a3b9 files=14 diff=f2fe0afe36f3 untracked=4/fc2b2b328262

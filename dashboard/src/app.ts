@@ -56,6 +56,7 @@ import { openExternal } from "./external-link";
 import { TicketList } from "./components/ticket-list";
 import { ArchiveView } from "./views/archive-view";
 import { DailyView } from "./views/daily-view";
+import { HistoryView } from "./views/history-view";
 import { groupDocuments } from "./document-navigation";
 import {
   baselineKey,
@@ -69,13 +70,7 @@ import {
   ReviewScope,
   updatedDocuments,
 } from "./reviews";
-import {
-  HistoryRange,
-  rangeLabel,
-  rangePresets,
-  touchRecent,
-  validDate,
-} from "./range";
+import { touchRecent, validDate } from "./range";
 import {
   Catalog,
   Change,
@@ -134,7 +129,7 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 @Component({
   selector: "worklog-app",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, TicketList],
+  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, HistoryView, TicketList],
   templateUrl: "./app.html",
 })
 export class App implements OnDestroy, AfterViewInit {
@@ -160,10 +155,8 @@ export class App implements OnDestroy, AfterViewInit {
   startupRetrying = signal(false);
   error = signal("");
   notice = this.store.notice;
-  loading = this.store.historyLoading;
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
-  timeline = this.store.historyTimeline;
   ongoing = signal<Row[]>([]);
   /** Observations of the last 7 days with neither a ticket nor a change, and whether more exist than were returned. */
   unlinked = signal<Entry[]>([]);
@@ -228,15 +221,6 @@ export class App implements OnDestroy, AfterViewInit {
   comment = signal("");
   commentStatus = signal("");
   saving = signal(false);
-  /** Effective History bounds currently queried (the focused day, or the evaluated range). */
-  get from() { return this.store.historyFrom(); }
-  set from(value: string) { this.store.setHistoryBounds(value, this.to); }
-  get to() { return this.store.historyTo(); }
-  set to(value: string) { this.store.setHistoryBounds(this.from, value); }
-  get fromInput() { return this.store.historyFromInput(); }
-  set fromInput(value: string) { this.store.setHistoryFromInput(value); }
-  get toInput() { return this.store.historyToInput(); }
-  set toInput(value: string) { this.store.setHistoryToInput(value); }
   /** The reporting timezone lives in the store. It is read untracked, as the plain field it replaced was. */
   get timezone() {
     return untracked(() => this.store.timezone());
@@ -244,31 +228,12 @@ export class App implements OnDestroy, AfterViewInit {
   set timezone(value: string) {
     this.store.setTimezone(value);
   }
-  get timezoneInput() { return this.store.historyTimezoneInput(); }
-  set timezoneInput(value: string) { this.store.setHistoryTimezoneInput(value); }
-  get range(): HistoryRange { return this.store.historyRange(); }
-  set range(value: HistoryRange) { this.store.setHistoryRange(value); }
-  readonly rangePresets = rangePresets;
-  readonly rangeLabel = rangeLabel;
-  focusedDay = this.store.historyFocusedDay;
-  rangeError = this.store.historyRangeError;
-  timezoneError = this.store.historyTimezoneError;
   /** The running application's one version label (plain version, or the development label). Empty when unknown. */
   versionLabel = signal("");
   preferencesNotice = signal("");
   private preferencesNoticeShown = false;
-  private get evaluatedDate() { return this.store.historyEvaluatedDate(); }
   private lastSaved = "";
   protected now = () => this.clock.now();
-  get groupBy() { return this.store.historyGroupBy(); }
-  set groupBy(value: string) { this.store.setHistoryGroupBy(value); }
-  get scale() { return this.store.historyScale(); }
-  set scale(value: string) { this.store.setHistoryScale(value); }
-  /** The History ticket filter as typed, and the trimmed filter the timeline is queried with ("" when off). */
-  get ticketInput() { return this.store.historyTicketInput(); }
-  set ticketInput(value: string) { this.store.setHistoryTicketInput(value); }
-  get ticket() { return this.store.historyTicket(); }
-  set ticket(value: string) { this.store.setHistoryTicket(value); }
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
   readonly quietDays = quietDays;
@@ -366,9 +331,7 @@ export class App implements OnDestroy, AfterViewInit {
   readonly selectedRepoLabel = computed(() => {
     const selected = this.selectedRepos();
     if (!selected) return "All repositories";
-    return selected.length === 1
-      ? this.repositoryLabel(selected[0])
-      : selected.length + " repositories";
+    return selected.length === 1 ? this.repositoryLabel(selected[0]) : selected.length + " repositories";
   });
   readonly missingDocuments = computed(() => {
     const change = this.selectedChange();
@@ -984,9 +947,6 @@ export class App implements OnDestroy, AfterViewInit {
     this.preferences = { ...this.preferences, daily: { format: this.store.dailyFormat(), links: this.store.dailyLinks() } };
     this.remember();
   }
-  private query(): TimelineQuery {
-    return this.store.historyBuildQuery();
-  }
   async loadHistory(more = false): Promise<boolean> {
     return this.store.loadHistory(more);
   }
@@ -1126,43 +1086,18 @@ export class App implements OnDestroy, AfterViewInit {
       (card?.querySelector<HTMLElement>(`[data-move="${action}"]`) ?? card)?.focus();
     });
   }
-  async ticketChanged() {
-    if (this.store.historyTicketChanged()) await this.controlsChanged();
-  }
-  async clearTicket() {
-    this.store.clearHistoryTicket();
-    await this.controlsChanged();
-  }
-  async controlsChanged() {
-    this.remember();
-    await this.loadHistory();
-  }
   /** Computes the effective bounds from the focused day or the remembered range, as of now. */
   private evaluate() {
     this.store.evaluateHistory();
   }
-  async selectPreset(days: 7 | 30 | 90) {
-    this.store.selectHistoryPreset(days);
-    this.remember();
-    await this.loadHistory();
-  }
-  async datesChanged() {
-    if (!this.store.acceptHistoryDates()) return;
-    this.remember();
-    await this.loadHistory();
-  }
-  async timezoneChanged() {
-    if (!await this.store.acceptHistoryTimezone()) return;
+  async acceptedHistoryTimezone() {
     this.armClockTimer();
     this.remember();
     await this.refreshData();
   }
-  async focusDay(date: string) {
+  rememberHistory() { this.remember(); }
+  async focusHistoryDay(date: string) {
     this.store.focusHistoryDay(date);
-    await this.loadHistory();
-  }
-  async clearFocus() {
-    this.store.clearHistoryDayFocus();
     await this.loadHistory();
   }
   async openChange(change: Change, path?: string, anchor?: string) {
@@ -2162,9 +2097,9 @@ export class App implements OnDestroy, AfterViewInit {
       return;
     }
     const today = localDate(this.now(), this.timezone);
-    if (today !== this.evaluatedDate) {
+    if (today !== this.store.historyEvaluatedDate()) {
       this.evaluate();
-      if (this.view() === "history" && this.range.kind === "relative" && !this.focusedDay()) void this.loadHistory();
+      if (this.view() === "history" && this.store.historyRange().kind === "relative" && !this.store.historyFocusedDay()) void this.loadHistory();
       if (this.view() === "daily") void this.store.refreshDaily();
     }
     this.store.ticked();
@@ -2257,71 +2192,5 @@ export class App implements OnDestroy, AfterViewInit {
       first.focus();
       event.preventDefault();
     }
-  }
-  rangeDays() {
-    return Math.max(
-      1,
-      Math.round(
-        (Date.parse(addDays(this.to, 1)) - Date.parse(this.from)) / 86400000,
-      ),
-    );
-  }
-  timelineWidth() {
-    return Math.max(
-      640,
-      this.rangeDays() *
-        (this.scale === "day" ? 28 : this.scale === "week" ? 12 : 5),
-    );
-  }
-  ticks() {
-    const step =
-      this.scale === "day"
-        ? Math.max(1, Math.ceil(this.rangeDays() / 45))
-        : this.scale === "week"
-          ? 7
-          : 30;
-    const values = [];
-    for (let i = 0; i < this.rangeDays(); i += step) {
-      const date = addDays(this.from, i);
-      values.push({
-        date,
-        left: (i / this.rangeDays()) * 100,
-        label: new Intl.DateTimeFormat("en-GB", {
-          day: "numeric",
-          month: "short",
-          timeZone: "UTC",
-        }).format(new Date(date + "T12:00:00Z")),
-      });
-    }
-    return values;
-  }
-  position(date: string) {
-    const start = Date.parse(this.from + "T00:00:00Z");
-    return Math.max(
-      0,
-      Math.min(
-        100,
-        ((Date.parse(date.slice(0, 10) + "T12:00:00Z") - start) /
-          (this.rangeDays() * 86400000)) *
-          100,
-      ),
-    );
-  }
-  spanLeft(row: Row) {
-    return Math.max(
-      0,
-      (((Date.parse(this.day(row.firstAt) + "T00:00:00Z") -
-        Date.parse(this.from + "T00:00:00Z")) /
-        86400000 +
-        0.5) /
-        this.rangeDays()) *
-        100,
-    );
-  }
-  spanWidth(row: Row) {
-    return Math.max(
-      0.2,
-      this.position(this.day(row.lastAt)) - this.spanLeft(row),
-    );
   }
 }

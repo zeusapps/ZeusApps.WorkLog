@@ -46,7 +46,9 @@ function setup() {
   seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
   seed({ view: "history" });
   const store = TestBed.inject(AppStore);
-  store.setHistoryBounds("2026-10-01", "2026-10-28");
+  store.setHistoryFromInput("2026-10-01");
+  store.setHistoryToInput("2026-10-28");
+  expect(store.acceptHistoryDates()).toBe(true);
   return { store, report };
 }
 const ids = (store: AppStore) => store.historyTimeline()!.rows.map((r) => r.id);

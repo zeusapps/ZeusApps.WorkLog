@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Timeline } from "../models";
+import type { Row, Timeline } from "../models";
 import { setNow, seed } from "./app-store.testing";
 import { AppStore } from "./app-store";
 import { NewestLoads } from "./newest-loads";
@@ -55,6 +55,23 @@ describe("withHistory", () => {
     expect(store.historyPreference()).toEqual({ range: { kind: "custom", from: "2026-10-01", to: "2026-10-10" }, groupBy: "ticket", scale: "day" });
     store.clearHistoryDayFocus();
     expect([store.historyFrom(), store.historyTo()]).toEqual(["2026-10-01", "2026-10-10"]);
+  });
+
+  it("projects timeline width, ticks, activity positions and clipped row spans from History state", async () => {
+    const { store } = setup();
+    await store.restoreHistory({ range: { kind: "custom", from: "2026-10-01", to: "2026-10-30" } }, "UTC");
+    expect(store.historyRangeDays()).toBe(30);
+    expect(store.historyTimelineWidth()).toBe(840);
+    expect(store.historyTicks()).toHaveLength(30);
+    expect(store.historyTicks()[0]).toEqual({ date: "2026-10-01", left: 0, label: "1 Oct" });
+    expect(store.historyPosition("2026-09-20")).toBe(0);
+    expect(store.historyPosition("2026-11-01")).toBe(100);
+    const row = { firstAt: "2026-09-28T10:00:00Z", lastAt: "2026-10-02T10:00:00Z" } as Row;
+    expect(store.historySpanLeft(row)).toBe(0);
+    expect(store.historySpanWidth(row)).toBeCloseTo(5, 3);
+    store.setHistoryScale("week");
+    expect(store.historyTimelineWidth()).toBe(640);
+    expect(store.historyTicks().map((tick) => tick.date)).toEqual(["2026-10-01", "2026-10-08", "2026-10-15", "2026-10-22", "2026-10-29"]);
   });
 
   it("restores explicit timezone preferences after the server probe and omits an unchosen zone", async () => {
