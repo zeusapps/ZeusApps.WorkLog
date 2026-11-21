@@ -94,7 +94,6 @@ import {
   ReviewItem,
   ReviewList,
   Row,
-  SearchResults,
   Selection,
   Timeline,
   TimelineQuery,
@@ -164,7 +163,6 @@ export class App implements OnDestroy, AfterViewInit {
   loading = this.store.historyLoading;
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
-  searchLoading = signal(false);
   timeline = this.store.historyTimeline;
   ongoing = signal<Row[]>([]);
   /** Observations of the last 7 days with neither a ticket nor a change, and whether more exist than were returned. */
@@ -230,9 +228,6 @@ export class App implements OnDestroy, AfterViewInit {
   comment = signal("");
   commentStatus = signal("");
   saving = signal(false);
-  searchText = "";
-  searchScope = "active";
-  searchResults = signal<SearchResults | null>(null);
   /** Effective History bounds currently queried (the focused day, or the evaluated range). */
   get from() { return this.store.historyFrom(); }
   set from(value: string) { this.store.setHistoryBounds(value, this.to); }
@@ -263,7 +258,6 @@ export class App implements OnDestroy, AfterViewInit {
   preferencesNotice = signal("");
   private preferencesNoticeShown = false;
   private get evaluatedDate() { return this.store.historyEvaluatedDate(); }
-  private searchRevision: string | null = null;
   private lastSaved = "";
   protected now = () => this.clock.now();
   get groupBy() { return this.store.historyGroupBy(); }
@@ -309,8 +303,6 @@ export class App implements OnDestroy, AfterViewInit {
   private pendingConnectToken: string | null = null;
   private documentFilterOwner = "";
   private saveTimer?: ReturnType<typeof setTimeout>;
-  private searchTimer?: ReturnType<typeof setTimeout>;
-  private searchEpoch = 0;
   private documentEpoch = 0;
   /** Counts renders made by loadDocument only, so a load that renders nothing cannot cancel the pending post-render work of an earlier render. */
   private renderEpoch = 0;
@@ -447,12 +439,6 @@ export class App implements OnDestroy, AfterViewInit {
       },
     });
     sync.register({
-      name: "search",
-      part: "shell",
-      scope: () => this.searchText.trim() + ":" + this.searchScope + ":" + JSON.stringify(this.selectedRepos()),
-      run: () => this.search(),
-    });
-    sync.register({
       name: "journal-view",
       part: "view",
       scope: () => this.journalScope(),
@@ -468,9 +454,9 @@ export class App implements OnDestroy, AfterViewInit {
     this.destroyed = true;
     this.store.invalidateNavigation();
     this.store.invalidateHistoryLoads();
+    this.store.invalidateSearch();
     this.catalogEpoch++;
     this.documentEpoch++;
-    this.searchEpoch++;
     this.reviewEpoch++;
     this.summaryEpoch++;
     this.detailEpoch++;
@@ -478,7 +464,6 @@ export class App implements OnDestroy, AfterViewInit {
     this.releaseForegroundWaiters();
     clearTimeout(this.clockTimer);
     clearTimeout(this.saveTimer);
-    clearTimeout(this.searchTimer);
     this.liveSync.destroy();
   }
   private async start() {
@@ -981,12 +966,12 @@ export class App implements OnDestroy, AfterViewInit {
   }
   private async scopeChanged() {
     this.repoMenu.set(false);
-    this.searchResults.set(null);
+    this.store.clearSearchResults();
     this.remember();
     void this.loadReviews();
     void this.store.loadActivity();
     await this.refreshData();
-    if (this.searchText.trim()) void this.search();
+    if (this.store.searchText().trim()) void this.store.search();
   }
   async changeView(view: ViewName) {
     await this.router.navigate(["/" + view]);
@@ -1949,43 +1934,6 @@ export class App implements OnDestroy, AfterViewInit {
   rememberPosition(key: string, top: number) {
     this.preferences.positions ??= {};
     touchRecent(this.preferences.positions, key, top, positionLimit);
-  }
-  searchChanged() {
-    clearTimeout(this.searchTimer);
-    if (!this.searchText.trim()) {
-      this.searchEpoch++;
-      this.searchResults.set(null);
-      return;
-    }
-    this.searchTimer = setTimeout(() => void this.search(), 300);
-  }
-  async search(): Promise<boolean> {
-    const query = this.searchText.trim();
-    if (!query) return true;
-    // A cleared query supersedes with no newer call: that work is complete, not a failed refresh.
-    return this.newestLoads.run("search", (newest) => this.searchNow(newest, query), true);
-  }
-  private async searchNow(newest: (error?: unknown) => Promise<boolean>, query: string): Promise<boolean> {
-    const epoch = ++this.searchEpoch;
-    this.searchLoading.set(true);
-    this.searchRevision = this.catalog()?.revision ?? null;
-    try {
-      const value = await api<SearchResults>("search", {
-        query,
-        repositories: this.selectedRepos() ?? [],
-        scope: this.searchScope,
-      });
-      // A newer search owns the result; this call joins its outcome.
-      if (epoch !== this.searchEpoch) return newest();
-      this.searchResults.set(value);
-      return true;
-    } catch (error) {
-      if (epoch !== this.searchEpoch) return newest(error);
-      this.report(error);
-      return false;
-    } finally {
-      if (epoch === this.searchEpoch) this.searchLoading.set(false);
-    }
   }
   async openMatch(match: Match) {
     const change = this.catalog()?.changes.find(

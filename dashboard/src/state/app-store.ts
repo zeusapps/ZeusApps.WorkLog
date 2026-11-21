@@ -7,6 +7,7 @@ import { withDaily } from "./with-daily";
 import { withDisplay } from "./with-display";
 import { withFeedback } from "./with-feedback";
 import { withHistory } from "./with-history";
+import { withSearch } from "./with-search";
 import { withViewState } from "./with-view-state";
 
 /**
@@ -24,6 +25,7 @@ export const AppStore = signalStore(
   withActivity(),
   withDaily(),
   withHistory(),
+  withSearch(),
 );
 export type AppStore = InstanceType<typeof AppStore>;
 

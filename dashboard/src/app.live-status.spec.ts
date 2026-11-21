@@ -47,7 +47,7 @@ function stubLoaders(app: App) {
   vi.spyOn(app, "loadHistory").mockResolvedValue(true);
   vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
   vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
-  vi.spyOn(app, "search").mockResolvedValue(true as never);
+  vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
   vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
 }
 function fakeLive(app: App) {
@@ -119,7 +119,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
     vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
-    vi.spyOn(app, "search").mockResolvedValue(true as never);
+    vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
     vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
 
     const activation = app["activateLiveScope"]();

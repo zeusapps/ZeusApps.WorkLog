@@ -518,33 +518,38 @@ describe("bounded preferences", () => {
   });
 });
 
+describe("shared Search shell teardown", () => {
+  it("cancels the debounce and prevents a delayed result from publishing after App destruction", async () => {
+    vi.useFakeTimers();
+    const { fixture } = setup();
+    const store = TestBed.inject(AppStore);
+    let finish!: (response: Response) => void;
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    store.setSearchText("needle");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+    finish(Response.json({ matches: [], limitReached: false, unavailable: [] }));
+    await vi.waitFor(() => expect(store.searchLoading()).toBe(false));
+    expect(store.searchResults()).toBeNull();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("revision-driven updates", () => {
   async function open(app: App, server: ReturnType<typeof setup>["server"], clock: { now: Date }) {
     app.ready.set(true);
     setNow(() => clock.now);
     app["evaluate"]();
     TestBed.inject(LiveSyncService).journalSnapshot = server.catalog.journalSnapshot;
-    app.searchText = "needle";
-    await app.search();
+    const store = TestBed.inject(AppStore);
+    store.setSearchText("needle");
+    await store.search();
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md" });
     primeLiveRevision(app);
     server.calls.length = 0;
   }
-
-  it("counts a search superseded by a newer search as complete so the live refresh is not paused", async () => {
-    const { app, fixture } = setup();
-    app.searchText = "needle";
-    const earlier = app.search();
-    const newer = app.search();
-    expect(await earlier).toBe(true);
-    expect(await newer).toBe(true);
-    app.searchText = "other";
-    const superseded = app.search();
-    app.searchText = "";
-    app["searchEpoch"]++;
-    expect(await superseded).toBe(true);
-    fixture.destroy();
-  });
 
   describe("a load superseded by a foreground call of the same loader (ANALYSIS-702)", () => {
     const stubLive = (app: App) => {
@@ -611,16 +616,18 @@ describe("revision-driven updates", () => {
       fixture.destroy();
     });
 
-    it("reports unauthorized for a superseded search when the newer search is refused", async () => {
+    it("sets App authorization state for a superseded search when the replacement is unauthorized", async () => {
       const { app, fixture } = setup();
       app.ready.set(true);
       stubLive(app);
-      app.searchText = "needle";
+      const store = TestBed.inject(AppStore);
+      store.setSearchText("needle");
       const held = holdFirst("/api/search", () => Response.json({ error: "Unauthorized." }, { status: 401 }));
 
-      const superseded = app.search();
+      const superseded = store.search();
       await vi.waitFor(() => expect(held.requests()).toBe(1));
-      const newer = app.search();
+      store.setSearchText("replacement");
+      const newer = store.search();
       held.release(Response.json({ matches: [], limitReached: false, unavailable: [] }));
 
       expect(await newer).toBe(false);
@@ -629,17 +636,17 @@ describe("revision-driven updates", () => {
       fixture.destroy();
     });
 
-    it("reports unauthorized for a search superseded by a cleared query (ANALYSIS-741)", async () => {
+    it("sets App authorization state for a search superseded by a cleared query", async () => {
       const { app, fixture } = setup();
       app.ready.set(true);
       stubLive(app);
-      app.searchText = "needle";
+      const store = TestBed.inject(AppStore);
+      store.setSearchText("needle");
       const held = holdFirst("/api/search");
 
-      const superseded = app.search();
+      const superseded = store.search();
       await vi.waitFor(() => expect(held.requests()).toBe(1));
-      app.searchText = "";
-      app["searchEpoch"]++;
+      store.clearSearch();
       held.release(Response.json({ error: "Unauthorized." }, { status: 401 }));
 
       expect(await superseded).toBe(false);

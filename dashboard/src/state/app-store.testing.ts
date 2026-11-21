@@ -44,18 +44,17 @@ export function setNow(now: () => Date) {
 
 /**
  * Registers no-op parts for the refresh slots the shell (`App`) still owns, so that a spec of a slice can run the declared jobs
- * without the shell. The slots the slices own (activity, daily-digest) are registered by the store itself. When the shell gives
+ * without the shell. The slots the slices own (activity, daily-digest, search) are registered by the store itself. When the shell gives
  * a slot up, remove it here.
  */
 export function registerShellParts() {
   const sync = TestBed.inject(LiveSyncService);
-  const slot = (name: "catalog-and-reader" | "reviews" | "read-summary" | "open-read-baseline" | "search" | "journal-view", part: string, scope?: () => string | null) =>
+  const slot = (name: "catalog-and-reader" | "reviews" | "read-summary" | "open-read-baseline" | "journal-view", part: string, scope?: () => string | null) =>
     sync.register({ name, part, ...(scope ? { scope } : {}), run: () => Promise.resolve(true) });
   slot("catalog-and-reader", "shell", () => "s");
   slot("reviews", "shell", () => "s");
   slot("read-summary", "shell", () => "s");
   slot("open-read-baseline", "shell", () => "s");
-  slot("search", "shell", () => "s");
   slot("journal-view", "view", () => "scope");
   slot("journal-view", "detail");
 }

@@ -208,25 +208,25 @@
         ><input
           aria-label="Search OpenSpec documents"
           placeholder="Search designs, decisions, tasks..."
-          [(ngModel)]="searchText"
-          (ngModelChange)="searchChanged()"
+          [ngModel]="store.searchText()"
+          (ngModelChange)="store.setSearchText($event)"
         /><select
           aria-label="Search scope"
-          [(ngModel)]="searchScope"
-          (ngModelChange)="searchChanged()"
+          [ngModel]="store.searchScope()"
+          (ngModelChange)="store.setSearchScope($event)"
         >
           <option value="active">Active changes</option>
           <option value="all">All changes</option>
           <option value="archived">Archived changes</option></select
-        >@if(searchText){<button
+        >@if(store.searchText()){<button
           class="icon-button"
           aria-label="Clear search"
-          (click)="searchText='';searchChanged()"
+          (click)="store.clearSearch()"
         >
           &times;</button
         >}<span class="search-hint">OPENSPEC</span>
       </div>
-      @if(searchText.trim()){
+      @if(store.searchText().trim()){
       <section class="panel search-panel">
         <div class="section-heading">
           <h2>Search results</h2>
@@ -234,11 +234,11 @@
             @for(p of editorPresets;track p.value){<option [value]="p.value">{{p.label}}</option>}
           </select>
           <span class="muted"
-            >{{searchLoading()?'Searching...':(searchResults()?.matches?.length??0)+'
+            >{{store.searchLoading()?'Searching...':(store.searchResults()?.matches?.length??0)+'
             matches'}}</span
           >
         </div>
-        @for(match of searchResults()?.matches??[];track $index){<div class="search-result-row"><button
+        @for(match of store.searchResults()?.matches??[];track $index){<div class="search-result-row"><button
           class="search-result"
           (click)="openMatch(match)"
         >
@@ -254,19 +254,19 @@
           </div>
           <p>{{match.excerpt}}</p>
           <span class="result-line">Line {{match.line+1}} &#8599;</span></button
-        ><button type="button" class="secondary-button row-action" aria-label="Open search result in editor" (click)="openInEditor(match,match.line)">Open in editor</button></div>} @if(!searchLoading()&&searchResults()?.matches?.length===0){
+        ><button type="button" class="secondary-button row-action" aria-label="Open search result in editor" (click)="openInEditor(match,match.line)">Open in editor</button></div>} @if(!store.searchLoading()&&store.searchResults()?.matches?.length===0){
         <div class="compact-empty">
           No passages match this search in the selected sources.
         </div>
-        } @if(searchResults()?.limitReached){
+        } @if(store.searchResults()?.limitReached){
         <div class="message">
           Showing the first 50 matches. Refine your search or repository
           selection to find more specific passages.
         </div>
-        } @if(searchResults()?.unavailable?.length){
+        } @if(store.searchResults()?.unavailable?.length){
         <details class="source-notices">
           <summary>Some sources could not be searched</summary>
-          @for(item of searchResults()!.unavailable;track $index){
+          @for(item of store.searchResults()!.unavailable;track $index){
           <p>{{item}}</p>
           }
         </details>

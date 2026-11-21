@@ -2,8 +2,8 @@
 
 ## 1. Baseline and acceptance evidence
 
-- [ ] 1.1 Record the implementation baseline and scoped review identity before editing. Run `npm test --prefix dashboard`, `npm run build --prefix dashboard`, `dotnet build -c Release --no-restore` after locked restore if needed, and `npm run test:e2e --prefix dashboard` against the Release build. Verify by saving outcomes, initial bundle sizes and any pre-existing failures under this change's evidence paths; do not treat an unexplained failure as a pass.
-- [ ] 1.2 Capture deterministic History screenshots in dark/light themes at 1440px and 600px, covering the default timeline, a focused day and an active ticket filter; include the shared search surface. Verify that the fixtures and states are repeatable and save the baseline screenshots under this change, without personal data or authorization material.
+- [x] 1.1 Record the implementation baseline and scoped review identity before editing. Run `npm test --prefix dashboard`, `npm run build --prefix dashboard`, `dotnet build -c Release --no-restore` after locked restore if needed, and `npm run test:e2e --prefix dashboard` against the Release build. Verify by saving outcomes, initial bundle sizes and any pre-existing failures under this change's evidence paths; do not treat an unexplained failure as a pass.
+- [x] 1.2 Capture deterministic History screenshots in dark/light themes at 1440px and 600px, covering the default timeline, a focused day and an active ticket filter; include the shared search surface. Verify that the fixtures and states are repeatable and save the baseline screenshots under this change, without personal data or authorization material.
 
 ## 2. History state and shell integration
 
@@ -18,11 +18,11 @@
 
 ## 3. Shared search state
 
-- [ ] 3.1 Add `state/with-search.ts` to `AppStore`, owning typed text, scope, results, loading, the 300ms debounce and search epoch. Move search methods with the existing `NewestLoads` behavior, including query clearing and unauthorized responses. Verify retargeted supersession, replacement-failure and cleared-query authorization cases from `app.reliability.spec.ts`, with timer cleanup in isolated store specs.
-- [ ] 3.2 Register `search/shell` from the slice through `withLiveRefresh`; remove the shell registration and its no-op in `registerShellParts()`. Keep refresh declarations, domains, scope content and ordering unchanged. Verify exactly one registration, correct query/scope/repository scope changes, no fetch for an empty query and truthful live-reconcile completion when a newer search replaces an older one.
-- [ ] 3.3 Bind the existing shell search markup to store state/intents, retaining `openMatch`, editor actions and routing in the shell. Adapt repository-selection clearing/reload to the slice. Verify search still replaces every selected view while nonblank, survives view navigation, clears back to that view and opens the exact source-qualified result without changing its accessible markup or global styles.
-- [ ] 3.4 Connect search debounce and in-flight invalidation to application/store teardown. Verify a view switch does not cancel shared search, clearing text cannot publish an old result, and shell destruction cancels the pending debounce and prevents delayed results from publishing.
-- [ ] 3.5 Run the dashboard unit suite and production build, then obtain both milestone reviews on this stable target. Verify matching identities and no unresolved acceptance blockers; checkpoint scoped changes after the required reviews and hygiene check pass.
+- [x] 3.1 Add `state/with-search.ts` to `AppStore`, owning typed text, scope, results, loading, the 300ms debounce and search epoch. Move search methods with the existing `NewestLoads` behavior, including query clearing and unauthorized responses. Verify retargeted supersession, replacement-failure and cleared-query authorization cases from `app.reliability.spec.ts`, with timer cleanup in isolated store specs.
+- [x] 3.2 Register `search/shell` from the slice through `withLiveRefresh`; remove the shell registration and its no-op in `registerShellParts()`. Keep refresh declarations, domains, scope content and ordering unchanged. Verify exactly one registration, correct query/scope/repository scope changes, no fetch for an empty query and truthful live-reconcile completion when a newer search replaces an older one.
+- [x] 3.3 Bind the existing shell search markup to store state/intents, retaining `openMatch`, editor actions and routing in the shell. Adapt repository-selection clearing/reload to the slice. Verify search still replaces every selected view while nonblank, survives view navigation, clears back to that view and opens the exact source-qualified result without changing its accessible markup or global styles.
+- [x] 3.4 Connect search debounce and in-flight invalidation to application/store teardown. Verify a view switch does not cancel shared search, clearing text cannot publish an old result, and shell destruction cancels the pending debounce and prevents delayed results from publishing.
+- [x] 3.5 Run the dashboard unit suite and production build, then obtain both milestone reviews on this stable target. Verify matching identities and no unresolved acceptance blockers; checkpoint scoped changes after the required reviews and hygiene check pass.
 
 ## 4. History view and styles
 
