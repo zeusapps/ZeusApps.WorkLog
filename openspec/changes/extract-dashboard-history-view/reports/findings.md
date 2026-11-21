@@ -9,8 +9,8 @@
 
 ## Current state
 
-- 23/23 tasks complete; both final reports accepted and all required evidence reconciled. Scoped completion commit follows this record.
-- Branch `change/extract-dashboard-history-view`; latest checkpoint `f80a3b9`.
+- 23/23 tasks complete; both final reports accepted and all required evidence reconciled. Implementation completion commit: `f9ee1cc7929734e257266b930c32c21a0fa91ebe`.
+- Branch `change/extract-dashboard-history-view`; implementation completion commit `f9ee1cc`.
 - Frozen product accepted by QA-006 / analysis-004; all findings are resolved, including ORCH-002 and QA-101.
 - Final validation: 471 dashboard units, 500 .NET tests, warning-free Release build, unchanged browser suites 61/61 and realtime repeat 10/10.
 - Initial bundle 689.46 kB raw / 181.71 kB transfer, within unchanged budgets.
@@ -77,5 +77,7 @@ No open findings.
 - No evidence gap or hard provider restriction remains. No installed build, real journal, user dashboard or client configuration was used.
 - History checkpoint: `36504c877e7e75cffc4959695e3388a6fc42a8ba`.
 - Search/baseline checkpoint: `f80a3b998d6a151fe7e2543d1c8f97265c865f9b`.
-- Task reconciliation: 23/23 checked. Required baseline, runtime, visual, documentation and hygiene evidence is accepted; final scoped commit is the next operation.
+- Task reconciliation: 23/23 checked. Required baseline, runtime, visual, documentation and hygiene evidence is accepted and committed.
 - Archive, installation and publication were not requested; the completed change remains active for a later archive request.
+- Implementation completion commit: `f9ee1cc7929734e257266b930c32c21a0fa91ebe`; this closing ledger record is a separate tracking-only commit.
+- Staged patch checking identified whitespace on six copied SCSS blank lines and extra EOF blank lines in two reports. These are nonsemantic formatting notes, not content-hygiene or acceptance failures; reviewed implementation bytes were preserved.
