@@ -84,8 +84,7 @@ function setup(options: { daily?: DailyDigest; query?: Record<string, string>; f
   app.ready.set(true);
   seed({ activityScope: "[]" });
   seed({ activity: [activity("add-work-dashboard", daysAgo(1)), activity("quiet-one", daysAgo(20))] });
-  app.ongoing.set([row("exp-identity", "DEP-1240", [dep1240], hoursAgo(2))]);
-  app["ongoingScope"].set("[]");
+  seed({ ongoing: [row("exp-identity", "DEP-1240", [dep1240], hoursAgo(2))], ongoingScope: "[]" });
   app["dataLoaded"] = true;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input);
@@ -126,7 +125,7 @@ describe("Daily view rendering and loading", () => {
 
   it("shows a loading state and does not copy until the Ongoing rows for the selection have loaded", async () => {
     const { app, fixture, element } = setup();
-    app["ongoingScope"].set(null);
+    seed({ ongoingScope: null });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -220,10 +219,10 @@ describe("Daily view rendering and loading", () => {
     const { app, fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
-    app.boardOrder.set(["change:" + repo + "/add-work-dashboard", "ticket:exp-identity"]);
+    seed({ boardOrder: ["change:" + repo + "/add-work-dashboard", "ticket:exp-identity"] });
     fixture.detectChanges();
     expect(lines(element, "daily-today")).toEqual(["Add work dashboard", "DEP-1240"]);
-    app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
+    seed({ boardOrder: ["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"] });
     fixture.detectChanges();
     expect(lines(element, "daily-today")).toEqual(["DEP-1240", "Add work dashboard"]);
     fixture.destroy();
@@ -402,7 +401,7 @@ describe("Copy for daily", () => {
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     // Both Today cards carry the same priority here, so pin the order the fixture is written in.
-    harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
+    seed({ boardOrder: ["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"] });
     configure(TestBed.inject(AppStore));
     harness.fixture.detectChanges();
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -456,7 +455,7 @@ describe("Copy for daily", () => {
     const harness = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
-    harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
+    seed({ boardOrder: ["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"] });
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
     harness.fixture.detectChanges();
     await dailyView(harness.fixture).copyDaily();
@@ -483,7 +482,7 @@ describe("Daily agent digests", () => {
     const harness = setup({ daily });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
-    harness.app.boardOrder.set(["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"]);
+    seed({ boardOrder: ["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"] });
     harness.fixture.detectChanges();
     return harness;
   };

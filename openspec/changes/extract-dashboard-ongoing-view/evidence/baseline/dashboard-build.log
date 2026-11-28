@@ -1,0 +1,16 @@
+
+> worklog-dashboard@0.4.1 build
+> ng build && node scripts/stamp.mjs
+
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-54KW44JF.js    | main          | 645.90 kB |               173.72 kB
+styles-3SV3HWEE.css | styles        |  43.55 kB |                 7.99 kB
+
+                    | Initial total | 689.46 kB |               181.71 kB
+
+Application bundle generation complete. [5.052 seconds] - 2026-11-28T18:09:13.803Z
+
+Output location: <repo>\dashboard\dist\dashboard
+

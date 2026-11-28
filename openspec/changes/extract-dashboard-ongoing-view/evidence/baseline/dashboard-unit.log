@@ -1,0 +1,78 @@
+
+> worklog-dashboard@0.4.1 test
+> ng test --watch=false
+
+❯ Building...
+✔ Building...
+Initial chunk files         | Names                    |  Raw size
+chunk-HIC7HXID.js           | -                        | 437.01 kB | 
+spec-app.reliability.js     | spec-app.reliability     |  89.06 kB | 
+styles.css                  | styles                   |  53.73 kB | 
+chunk-J222PYOK.js           | -                        |  47.98 kB | 
+spec-app.reviews.js         | spec-app.reviews         |  39.92 kB | 
+spec-app.daily.js           | spec-app.daily           |  35.88 kB | 
+spec-app.board.js           | spec-app.board           |  28.05 kB | 
+spec-daily.js               | spec-daily               |  26.89 kB | 
+spec-board.js               | spec-board               |  22.86 kB | 
+spec-app.live-status.js     | spec-app.live-status     |  21.34 kB | 
+spec-state-live-sync.js     | spec-state-live-sync     |  17.49 kB | 
+chunk-V4BFSAIX.js           | -                        |  15.55 kB | 
+spec-app.links.js           | spec-app.links           |  11.28 kB | 
+spec-live-connection.js     | spec-live-connection     |  11.27 kB | 
+chunk-ANB4NCHH.js           | -                        |  10.50 kB | 
+chunk-UKWRQVHS.js           | -                        |   9.78 kB | 
+spec-app.js                 | spec-app                 |   9.27 kB | 
+spec-app.archive.js         | spec-app.archive         |   9.18 kB | 
+spec-diff.js                | spec-diff                |   9.13 kB | 
+spec-state-with-daily.js    | spec-state-with-daily    |   7.62 kB | 
+spec-state-with-search.js   | spec-state-with-search   |   6.96 kB | 
+spec-app.history.js         | spec-app.history         |   6.79 kB | 
+spec-reviews.js             | spec-reviews             |   6.33 kB | 
+chunk-IU26MX7X.js           | -                        |   5.80 kB | 
+spec-app.reader-position.js | spec-app.reader-position |   5.63 kB | 
+spec-links.js               | spec-links               |   5.59 kB | 
+spec-state-with-history.js  | spec-state-with-history  |   5.50 kB | 
+spec-live-updates.js        | spec-live-updates        |   5.34 kB | 
+spec-state-with-activity.js | spec-state-with-activity |   5.30 kB | 
+chunk-RSTWSNOR.js           | -                        |   4.75 kB | 
+spec-range.js               | spec-range               |   4.41 kB | 
+spec-archive.js             | spec-archive             |   4.33 kB | 
+spec-markdown.js            | spec-markdown            |   4.27 kB | 
+spec-workitem-markdown.js   | spec-workitem-markdown   |   4.06 kB | 
+spec-state-app-store.js     | spec-state-app-store     |   3.78 kB | 
+spec-state-newest-loads.js  | spec-state-newest-loads  |   3.75 kB | 
+chunk-7PXNVEQG.js           | -                        |   3.41 kB | 
+spec-state-with-feedback.js | spec-state-with-feedback |   3.22 kB | 
+chunk-ELAIWU3D.js           | -                        |   2.97 kB | 
+spec-state-with-catalog.js  | spec-state-with-catalog  |   2.73 kB | 
+chunk-NW3NW5OD.js           | -                        |   2.52 kB | 
+chunk-QE37RSET.js           | -                        |   2.44 kB | 
+chunk-BO35TGCI.js           | -                        |   2.28 kB | 
+chunk-LONWIFQP.js           | -                        |   1.84 kB | 
+spec-state-with-display.js  | spec-state-with-display  |   1.83 kB | 
+chunk-FHMPH6GJ.js           | -                        |   1.83 kB | 
+spec-document-navigation.js | spec-document-navigation |   1.57 kB | 
+chunk-JGPRKQMA.js           | -                        |   1.46 kB | 
+chunk-CLIJRTAW.js           | -                        |   1.38 kB | 
+spec-repository-colors.js   | spec-repository-colors   |   1.31 kB | 
+spec-quiet.js               | spec-quiet               |   1.22 kB | 
+init-testbed.js             | init-testbed             |   1.21 kB | 
+spec-diff.timeout.js        | spec-diff.timeout        |   1.16 kB | 
+vitest-mock-patch.js        | vitest-mock-patch        | 974 bytes | 
+chunk-T47X3TIK.js           | -                        | 948 bytes | 
+chunk-3U3L3JAG.js           | -                        | 603 bytes | 
+chunk-PCQWKWVJ.js           | -                        | 542 bytes | 
+
+                            | Initial total            |   1.03 MB
+
+Application bundle generation complete. [7.275 seconds] - 2026-11-28T18:08:38.733Z
+
+
+ RUN  v4.1.12 D:/Code/ZeusApps.WorkLog/dashboard
+
+
+ Test Files  35 passed (35)
+      Tests  471 passed (471)
+   Start at  19:08:39
+   Duration  15.92s (transform 13.86s, setup 66.70s, import 31.45s, tests 12.58s, environment 256.42s)
+

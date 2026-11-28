@@ -43,7 +43,7 @@ afterEach(() => {
 describe("ticket and repository links", () => {
   it("renders a link for a linkable ticket and no anchor for an unlinkable one, with a copy action for both", () => {
     const { app, fixture, element } = setup();
-    app.ongoing.set([row("a", [linked, unlinked])]);
+    seed({ ongoing: [row("a", [linked, unlinked])] });
     fixture.detectChanges();
     const refs = Array.from(element.querySelectorAll(".board .ticket-ref"));
     expect(refs).toHaveLength(2);
@@ -57,7 +57,7 @@ describe("ticket and repository links", () => {
   it("opens a ticket link only through the explicit external navigation handler", () => {
     const { app, fixture, element } = setup();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    app.ongoing.set([row("a", [linked])]);
+    seed({ ongoing: [row("a", [linked])] });
     fixture.detectChanges();
     expect(open).not.toHaveBeenCalled();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -91,7 +91,7 @@ describe("ticket and repository links", () => {
 
   it("copies a ticket ID and falls back to a manual copy field when the clipboard is unavailable", async () => {
     const { app, fixture, element } = setup();
-    app.ongoing.set([row("a", [linked, unlinked])]);
+    seed({ ongoing: [row("a", [linked, unlinked])] });
     fixture.detectChanges();
     const copy = element.querySelectorAll<HTMLButtonElement>(".board .ticket-copy");
     const write = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));

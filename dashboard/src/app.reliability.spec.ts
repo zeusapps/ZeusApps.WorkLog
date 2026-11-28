@@ -801,7 +801,7 @@ describe("revision-driven updates", () => {
     setNow(() => clock.now);
     seed({ view: "daily" });
     app["evaluate"]();
-    vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -863,7 +863,7 @@ describe("revision-driven updates", () => {
     app.ready.set(true);
     seed({ view: "daily" });
     app["evaluate"]();
-    vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -903,7 +903,7 @@ describe("revision-driven updates", () => {
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
-    vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -958,8 +958,8 @@ describe("revision-driven updates", () => {
       seed({ view: "daily" });
       seed({ dailyDay: "2026-03-25" });
       app["evaluate"]();
-      vi.spyOn(app, "loadHistory").mockResolvedValue(true);
-      vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+      vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
+      vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
       vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
       TestBed.inject(LiveSyncService).liveConnection = {
         stop: async () => {},
@@ -1027,7 +1027,7 @@ describe("revision-driven updates", () => {
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
-    vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -1078,8 +1078,8 @@ describe("revision-driven updates", () => {
     app.ready.set(true);
     seed({ view: "history" });
     app["evaluate"]();
-    vi.spyOn(app, "loadHistory").mockResolvedValue(true);
-    vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -1415,6 +1415,58 @@ describe("revision-driven updates", () => {
     fixture.destroy();
   });
 
+  it("does not start or publish Ongoing work when startup resumes after shell destruction", async () => {
+    const { app, server, fixture } = setup();
+    const store = TestBed.inject(AppStore);
+    let releaseState!: (response: Response) => void;
+    const lateReads: { path: string; resolve: (response: Response) => void }[] = [];
+    let stateHeld = false;
+    let deferLateReads = false;
+    let startupFinished = false;
+    const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
+      const path = String(input);
+      const method = options?.method ?? "GET";
+      const body = options?.body ? JSON.parse(options.body as string) : undefined;
+      if (path === "/api/state" && method === "GET" && !stateHeld) {
+        stateHeld = true;
+        return new Promise<Response>((resolve) => { releaseState = resolve; });
+      }
+      if (deferLateReads && (path === "/api/timeline" || path === "/api/ongoing/unlinked")) {
+        server.calls.push({ path, method, body });
+        return new Promise<Response>((resolve) => lateReads.push({ path, resolve }));
+      }
+      return realFetch(input, options);
+    });
+    const lateRow: Row = {
+      id: "after-destroy", repository: "r", title: "Late work", status: "in_progress", firstAt: "2026-10-27T10:00:00Z", startedAt: null,
+      lastAt: "2026-10-27T10:00:00Z", elapsedSeconds: 0, activityDates: [], completionDates: [], resumedDates: [], changes: [], tickets: [],
+      observationCount: 1, visibleCount: 1, clippedStart: false,
+    };
+
+    const starting = app["start"]().finally(() => { startupFinished = true; });
+    await vi.waitFor(() => expect(releaseState).toBeTypeOf("function"));
+    fixture.destroy();
+    deferLateReads = true;
+    releaseState(Response.json(server.state));
+    while (!startupFinished || lateReads.length > 0) {
+      await vi.waitFor(() => startupFinished || lateReads.length > 0);
+      const pending = lateReads.splice(0);
+      for (const request of pending) request.resolve(Response.json(
+        request.path === "/api/timeline" ? { ...timeline, rows: [lateRow] } : { snapshot: 1, entries: [], truncated: false },
+      ));
+    }
+    await starting;
+
+    expect(store.ongoing()).toEqual([]);
+    expect(store.ongoingQuery()).toBeNull();
+    expect(store.ongoingReady()).toBe(false);
+    expect(store.ongoingLoading()).toBe(false);
+    const requestsBeforeDisposedCall = server.count("/api/timeline") + server.count("/api/ongoing/unlinked");
+    expect(await store.loadOngoing()).toBe(false);
+    expect(server.count("/api/timeline") + server.count("/api/ongoing/unlinked")).toBe(requestsBeforeDisposedCall);
+  });
+
   it("does not request an Ongoing next page or unlinked entries after destruction during page one", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
@@ -1658,7 +1710,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     setNow(() => new Date());
     app.ready.set(true);
-    app.unlinked.set([{
+    seed({ unlinked: [{
       id: "entry",
       repository: "r",
       change: null,
@@ -1668,8 +1720,7 @@ describe("revision-driven updates", () => {
       agent: null,
       branch: null,
       tickets: [],
-    }]);
-    app["ongoingScope"].set("[]");
+    }] , ongoingScope: "[]" });
     app["evaluate"]();
     expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
     app["armClockTimer"]();
@@ -1701,7 +1752,7 @@ describe("revision-driven updates", () => {
     TestBed.inject(AppStore).setHistoryToInput("2026-10-03");
     expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
     app["evaluate"]();
-    const loadHistory = vi.spyOn(app, "loadHistory").mockResolvedValue(true);
+    const loadHistory = vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
     const fixed = [TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()];
     vi.setSystemTime(new Date("2026-11-07T00:10:00Z"));
     app["timeChanged"]();
@@ -1839,7 +1890,7 @@ describe("revision-driven updates", () => {
       lastAt: "2026-03-15T10:00:00.000Z",
       lastStatus: "in_progress",
     }] });
-    app.unlinked.set([{
+    seed({ unlinked: [{
       id: "stale-entry",
       repository: "r",
       change: null,
@@ -1849,8 +1900,7 @@ describe("revision-driven updates", () => {
       agent: null,
       branch: null,
       tickets: [],
-    }]);
-    app["ongoingScope"].set("[]");
+    }], ongoingScope: "[]" });
     seed({ activityScope: "[]" });
     seed({ activityKey: "1|[]" });
     app["evaluate"]();

@@ -42,9 +42,9 @@ function setup() {
   return { app, fixture };
 }
 function stubLoaders(app: App) {
-  vi.spyOn(app, "loadOngoing").mockResolvedValue(true);
+  vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
   vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
-  vi.spyOn(app, "loadHistory").mockResolvedValue(true);
+  vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
   vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
   vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
   vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
@@ -86,7 +86,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
       const markReconciled = vi.fn();
       TestBed.inject(LiveSyncService).liveConnection = { stop: async () => {}, markReconciled, markPaused: vi.fn() } as never;
       const spies = (["loadOngoing", "loadActivity", "loadHistory", "loadDaily"] as const).map(
-        (name) => [name, (name === "loadActivity" || name === "loadDaily" ? vi.spyOn(TestBed.inject(AppStore), name) : vi.spyOn(app, name)).mockResolvedValue(true)] as const,
+        (name) => [name, vi.spyOn(TestBed.inject(AppStore), name).mockResolvedValue(true)] as const,
       );
       expect(TestBed.inject(LiveSyncService).revisionTracker.desired()).toBeNull();
 
@@ -114,7 +114,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
     } as never;
     let finishOngoing!: (value: boolean) => void;
     const ongoing = vi
-      .spyOn(app, "loadOngoing")
+      .spyOn(TestBed.inject(AppStore), "loadOngoing")
       .mockImplementation(() => new Promise<boolean>((resolve) => { finishOngoing = resolve; }));
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
@@ -303,7 +303,7 @@ describe("presented status details", () => {
     stubLoaders(app);
     TestBed.inject(LiveSyncService).liveConnection = fakeLive(app);
     let fail = true;
-    vi.spyOn(app, "loadOngoing").mockImplementation(async () => !fail);
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockImplementation(async () => !fail);
     const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
     expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);

@@ -309,7 +309,7 @@
                 type="button"
                 [class.selected]="inboxScope()===scope.value"
                 [attr.aria-pressed]="inboxScope()===scope.value"
-                (click)="inboxScope.set(scope.value)"
+                (click)="store.setInboxScope(scope.value)"
               >{{scope.label}}</button>}
             </div>
             <select class="editor-select" aria-label="Editor for Open in editor" [ngModel]="editor()" (ngModelChange)="setEditor($event)">
@@ -368,9 +368,9 @@
               aria-label="Filter board cards"
               placeholder="Filter by change, ticket, or title..."
               [ngModel]="boardFilter()"
-              (ngModelChange)="boardFilter.set($event)"
+              (ngModelChange)="store.setBoardFilter($event)"
             />
-            @if(boardFilter().trim()){<span class="chip board-filter-active" role="status">Filtering by &ldquo;{{boardFilter().trim()}}&rdquo; &middot; {{boardShown()}} of {{boardTotal()}} cards<button type="button" class="ticket-copy" aria-label="Clear board filter" (click)="boardFilter.set('')">Clear</button></span>}
+            @if(boardFilter().trim()){<span class="chip board-filter-active" role="status">Filtering by &ldquo;{{boardFilter().trim()}}&rdquo; &middot; {{boardShown()}} of {{boardTotal()}} cards<button type="button" class="ticket-copy" aria-label="Clear board filter" (click)="store.setBoardFilter('')">Clear</button></span>}
           </div>
         </div>
         <div class="visually-hidden" role="status" aria-live="polite" data-testid="board-announcement">{{boardAnnouncement()}}</div>

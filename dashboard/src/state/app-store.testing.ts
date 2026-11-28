@@ -19,6 +19,18 @@ export function seed(patch: {
   activity?: ChangeActivity[];
   activityScope?: string | null;
   activityKey?: string;
+  ongoing?: import("../models").Row[];
+  unlinked?: import("../models").Entry[];
+  unlinkedTruncated?: boolean;
+  ongoingQuery?: import("../models").TimelineQuery | null;
+  ongoingScope?: string | null;
+  boardFilter?: string;
+  boardOrder?: string[];
+  boardAnnouncement?: string;
+  dragged?: { key: string; stage: import("../board").Stage } | null;
+  dropMark?: { key: string; after: boolean } | null;
+  expandedCards?: ReadonlySet<string>;
+  inboxScope?: import("../reviews").ReviewScope;
   timezone?: string;
   dailyDay?: string | null;
   historyTimeline?: import("../models").Timeline | null;
@@ -55,7 +67,6 @@ export function registerShellParts() {
   slot("reviews", "shell", () => "s");
   slot("read-summary", "shell", () => "s");
   slot("open-read-baseline", "shell", () => "s");
-  slot("journal-view", "view", () => "scope");
   slot("journal-view", "detail");
 }
 

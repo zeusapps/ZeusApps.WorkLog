@@ -560,13 +560,13 @@ describe("open review comments panel", () => {
     expect(panel.querySelectorAll(".review-entry")).toHaveLength(3);
     expect(panel.querySelector(".source-notices")!.textContent).toContain("could not be read");
     // The switch is local: archived comments were already loaded and are listed read-only.
-    app.inboxScope.set("archived");
+    app["store"].setInboxScope("archived");
     fixture.detectChanges();
     expect(panel.querySelectorAll(".review-group")).toHaveLength(1);
     expect(panel.querySelector(".review-group .badge")!.textContent).toContain("Archived");
     expect(panel.querySelector(".review-group")!.textContent).toContain("Left behind");
     expect(server.count("/api/reviews")).toBe(1);
-    app.inboxScope.set("all");
+    app["store"].setInboxScope("all");
     fixture.detectChanges();
     expect(panel.querySelectorAll(".review-group")).toHaveLength(3);
     fixture.destroy();

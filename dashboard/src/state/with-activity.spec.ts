@@ -115,6 +115,8 @@ describe("withActivity", () => {
   it("registers its part of the journal-view refresh at creation and skips it while History is open", async () => {
     const { store, requests } = setup();
     const sync = TestBed.inject(LiveSyncService);
+    vi.spyOn(store, "loadOngoing").mockResolvedValue(true);
+    vi.spyOn(store, "loadHistory").mockResolvedValue(true);
     // The other slots of the declared table belong to the shell: fill them so the job set is complete.
     registerShellParts();
     expect(await sync.runNow("journal-view")).toBe(true);

@@ -33,21 +33,11 @@ import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEdi
 import { branchUrl, repositoryUrl } from "./links";
 import { quietDays } from "./quiet";
 import {
-  Board,
   BoardCard,
   MoveAction,
   Stage,
   boardWindowDays,
-  buildBoard,
-  changeKey as boardChangeKey,
-  dropWithin,
-  isQuiet,
-  filterBoard,
   fitOrder,
-  moveWithin,
-  pruneOrder,
-  rankColumn,
-  stages,
 } from "./board";
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
@@ -90,9 +80,7 @@ import {
   ReviewList,
   Row,
   Selection,
-  Timeline,
   TimelineQuery,
-  UnlinkedPage,
 } from "./models";
 
 export type { ViewName };
@@ -157,20 +145,19 @@ export class App implements OnDestroy, AfterViewInit {
   notice = this.store.notice;
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
-  ongoing = signal<Row[]>([]);
-  /** Observations of the last 7 days with neither a ticket nor a change, and whether more exist than were returned. */
-  unlinked = signal<Entry[]>([]);
-  unlinkedTruncated = signal(false);
+  ongoing = this.store.ongoing;
+  unlinked = this.store.unlinked;
+  unlinkedTruncated = this.store.unlinkedTruncated;
   private dataLoaded = false;
   /** The board filter as typed. It is never remembered. */
-  boardFilter = signal("");
+  boardFilter = this.store.boardFilter;
   /** The saved priority order of board cards, by card key. */
-  boardOrder = signal<string[]>([]);
+  boardOrder = this.store.boardOrder;
   /** A spoken description of the last card move, for the board's live region. */
-  boardAnnouncement = signal("");
+  boardAnnouncement = this.store.boardAnnouncement;
   /** The card being dragged and the card edge it would land next to. */
-  dragged = signal<{ key: string; stage: Stage } | null>(null);
-  dropMark = signal<{ key: string; after: boolean } | null>(null);
+  dragged = this.store.dragged;
+  dropMark = this.store.dropMark;
   readonly boardStages: { stage: Stage; label: string; empty: string }[] = [
     { stage: "proposed", label: "Proposed", empty: "Nothing proposed" },
     { stage: "in_progress", label: "In progress", empty: "Nothing in progress" },
@@ -178,7 +165,7 @@ export class App implements OnDestroy, AfterViewInit {
   ];
   readonly boardWindowDays = boardWindowDays;
   get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
-  ongoingQuery: TimelineQuery | null = null;
+  get ongoingQuery(): TimelineQuery | null { return this.store.ongoingQuery(); }
   selectedChange = signal<Change | null>(null);
   documentFilter = signal("");
   mobileDocumentNavigationOpen = signal(false);
@@ -191,7 +178,7 @@ export class App implements OnDestroy, AfterViewInit {
   reviews = signal<Review[]>([]);
   /** Open review comments across the selected repositories, active and archived. The overview's scope switch filters them. */
   inbox = signal<ReviewList | null>(null);
-  inboxScope = signal<ReviewScope>("active");
+  inboxScope = this.store.inboxScope;
   /** The fingerprint (length and write time) each document had when the user last read it, by baseline key. */
   readSummary = signal<ReadSummary["entries"]>({});
   /** The open document as the user last read it. */
@@ -211,8 +198,6 @@ export class App implements OnDestroy, AfterViewInit {
   sourceView = signal(false);
   /** First and latest recorded observation of every change name in the selected repositories. */
   activity = this.store.activity;
-  /** The repository selection (as JSON) the loaded Ongoing rows and unlinked entries cover; null until the first load. */
-  private ongoingScope = signal<string | null>(null);
   /** The remembered editor preset for Open in editor. */
   editor = signal<EditorPreset>("vscode");
   readonly editorPresets = editorPresets;
@@ -284,29 +269,12 @@ export class App implements OnDestroy, AfterViewInit {
   private navigating = false;
   readonly humanize = humanize;
   readonly elapsed = elapsed;
-  readonly activeChanges = computed(() =>
-    this.filteredChanges().filter((c) => !c.archived),
-  );
-  readonly filteredChanges = computed(
-    () =>
-      this.catalog()?.changes.filter((c) => this.store.inScope(c.repositories)) ?? [],
-  );
-  /** Every card in priority order, before the filter. Reordering works on this. */
-  readonly fullBoard = computed<Board>(() =>
-    (this.store.tick(), buildBoard(
-      {
-        changes: this.filteredChanges(),
-        activity: this.store.activityReady() ? this.activity() : null,
-        rows: this.ongoing(),
-        unlinked: this.unlinked(),
-        order: this.boardOrder(),
-      },
-      this.now(),
-    )),
-  );
-  readonly board = computed<Board>(() => filterBoard(this.fullBoard(), this.boardFilter()));
-  readonly boardTotal = computed(() => stages.reduce((total, stage) => total + this.fullBoard()[stage].length, 0));
-  readonly boardShown = computed(() => stages.reduce((total, stage) => total + this.board()[stage].length, 0));
+  readonly activeChanges = this.store.activeChanges;
+  readonly filteredChanges = this.store.filteredChanges;
+  readonly fullBoard = this.store.fullBoard;
+  readonly board = this.store.board;
+  readonly boardTotal = this.store.boardTotal;
+  readonly boardShown = this.store.boardShown;
   readonly reviewGroups = computed<ReviewGroup[]>(() =>
     groupReviews(this.inbox()?.items ?? [], this.inboxScope()),
   );
@@ -401,12 +369,6 @@ export class App implements OnDestroy, AfterViewInit {
         return this.refreshOpenBaseline(this.selectionEpoch);
       },
     });
-    sync.register({
-      name: "journal-view",
-      part: "view",
-      scope: () => this.journalScope(),
-      run: () => this.view() === "history" ? this.loadHistory() : this.view() === "archive" ? Promise.resolve(true) : this.loadOngoing(),
-    });
     sync.register({ name: "journal-view", part: "detail", run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
   }
   ngAfterViewInit() {
@@ -417,13 +379,13 @@ export class App implements OnDestroy, AfterViewInit {
     this.destroyed = true;
     this.store.invalidateNavigation();
     this.store.invalidateHistoryLoads();
+    this.store.disposeOngoing();
     this.store.invalidateSearch();
     this.catalogEpoch++;
     this.documentEpoch++;
     this.reviewEpoch++;
     this.summaryEpoch++;
     this.detailEpoch++;
-    this.ongoingEpoch++;
     this.releaseForegroundWaiters();
     clearTimeout(this.clockTimer);
     clearTimeout(this.saveTimer);
@@ -481,9 +443,7 @@ export class App implements OnDestroy, AfterViewInit {
       this.store.catalogLoaded(catalog);
       this.versionLabel.set(info.version ?? "");
       this.preferences = state;
-      this.boardOrder.set(
-        Array.isArray(state.board?.order) ? state.board.order.filter((key) => typeof key === "string") : [],
-      );
+      this.store.restoreBoardOrder(Array.isArray(state.board?.order) ? state.board.order.filter((key) => typeof key === "string") : []);
       this.editor.set(validEditor(state.editor));
       this.store.restoreDaily(state.daily);
       this.applyTheme(state.theme === "light" ? "light" : "dark");
@@ -564,9 +524,6 @@ export class App implements OnDestroy, AfterViewInit {
     const value = this.lastSuccessfulRefresh();
     if (!value) return "No successful live refresh yet";
     return "Last successful refresh " + this.store.formatDateTime(value);
-  }
-  private journalScope() {
-    return this.view() + ":" + JSON.stringify(this.selectedRepos()) + ":" + this.store.historyRangeKey();
   }
   private async activateLiveScope() {
     await this.liveSync.activate(
@@ -878,13 +835,11 @@ export class App implements OnDestroy, AfterViewInit {
   }
   /** Whether the loaded ticket rows and unlinked entries cover the current repository selection. */
   protected ongoingReady() {
-    const scope = this.ongoingScope();
-    return scope !== null && scope === JSON.stringify(this.selectedRepos() ?? []);
+    return this.store.ongoingReady();
   }
   /** Whether the card shows the quiet indication (an In-progress change idle for more than 14 days). */
   quiet(card: BoardCard) {
-    this.store.tick();
-    return isQuiet(card, this.now(), this.timezone);
+    return this.store.quiet(card);
   }
   /** Opens a change card's document; a change present in several sources opens the copy chooser instead. */
   openCard(card: BoardCard, path?: string) {
@@ -950,85 +905,27 @@ export class App implements OnDestroy, AfterViewInit {
   async loadHistory(more = false): Promise<boolean> {
     return this.store.loadHistory(more);
   }
-  private ongoingEpoch = 0;
   async loadOngoing(): Promise<boolean> {
-    return this.newestLoads.run("ongoing", (newest) => this.loadOngoingNow(newest));
-  }
-  private async loadOngoingNow(newest: (error?: unknown) => Promise<boolean>): Promise<boolean> {
-    const epoch = ++this.ongoingEpoch;
-    try {
-      const now = this.now();
-      const query: TimelineQuery = {
-        from: new Date(now.getTime() - boardWindowDays * 86400000).toISOString(),
-        to: now.toISOString(),
-        timezone: this.timezone,
-        groupBy: "ticket",
-        repositories: this.selectedRepos() ?? [],
-      };
-      let page = await api<Timeline>("timeline", query);
-      if (this.destroyed || epoch !== this.ongoingEpoch) return newest();
-      const rows = [...page.rows];
-      query.snapshot = page.snapshot;
-      while (page.nextOffset !== null) {
-        if (this.destroyed || epoch !== this.ongoingEpoch) return newest();
-        page = await api<Timeline>("timeline", {
-          ...query,
-          offset: page.nextOffset,
-        });
-        if (this.destroyed || epoch !== this.ongoingEpoch) return newest();
-        rows.push(...page.rows);
-      }
-      if (this.destroyed || epoch !== this.ongoingEpoch) return newest();
-      // The same snapshot keeps both reads consistent while agents keep logging.
-      const unlinked = await api<UnlinkedPage>("ongoing/unlinked", {
-        repositories: query.repositories,
-        from: query.from,
-        to: query.to,
-        snapshot: query.snapshot,
-      });
-      if (!this.destroyed && epoch === this.ongoingEpoch) {
-        this.ongoing.set(rows);
-        this.unlinked.set(unlinked.entries);
-        this.unlinkedTruncated.set(unlinked.truncated);
-        this.ongoingQuery = query;
-        this.ongoingScope.set(JSON.stringify(query.repositories));
-        this.armClockTimer();
-        return true;
-      }
-      return newest();
-    } catch (error) {
-      if (epoch !== this.ongoingEpoch) return newest(error);
-      this.report(error);
-      return false;
-    }
+    return this.store.loadOngoing();
   }
   /** Moves a card within its column by a keyboard-accessible action and saves the order. */
   moveCard(card: BoardCard, action: MoveAction) {
-    const column = this.fullBoard()[card.stage].map((c) => c.key);
-    const visible = new Set(this.board()[card.stage].map((c) => c.key));
-    const next = moveWithin(column, visible, card.key, action);
-    if (!next) {
-      this.boardAnnouncement.set(
-        humanize(card.title) + " is already " + (action === "down" ? "last" : "first") + " in " + this.stageLabel(card.stage) + ".",
-      );
-    } else this.applyColumn(card, next);
+    const order = this.store.moveBoardCard(card.key, action);
+    if (order) this.rememberBoardOrder(order);
     this.focusCard(card.key, action);
   }
   /** Ad-hoc cards expand in place; the expansion is not remembered. */
-  private expandedCards = signal<ReadonlySet<string>>(new Set());
   isExpanded(card: BoardCard) {
-    return this.expandedCards().has(card.key);
+    return this.store.isExpanded(card.key);
   }
   toggleCard(card: BoardCard) {
-    const next = new Set(this.expandedCards());
-    if (!next.delete(card.key)) next.add(card.key);
-    this.expandedCards.set(next);
+    this.store.toggleExpanded(card.key);
   }
   stageLabel(stage: Stage) {
     return this.boardStages.find((s) => s.stage === stage)!.label;
   }
   dragStart(card: BoardCard, event: DragEvent) {
-    this.dragged.set({ key: card.key, stage: card.stage });
+    this.store.startBoardDrag(card.key, card.stage);
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/plain", card.key);
@@ -1037,8 +934,7 @@ export class App implements OnDestroy, AfterViewInit {
     }
   }
   dragEnd() {
-    this.dragged.set(null);
-    this.dropMark.set(null);
+    this.store.endBoardDrag();
   }
   /** Accepts a drag only over a card of the column it started in, and marks the edge the card would land next to. */
   dragOver(card: BoardCard, event: DragEvent) {
@@ -1050,35 +946,24 @@ export class App implements OnDestroy, AfterViewInit {
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     const box = (event.currentTarget as Element).getBoundingClientRect();
-    this.dropMark.set({ key: card.key, after: event.clientY > box.top + box.height / 2 });
+    this.store.setDropMark({ key: card.key, after: event.clientY > box.top + box.height / 2 });
   }
   /** Drops the dragged card next to the card under the pointer; a drop from another column is ignored. */
   dropOn(card: BoardCard, event: DragEvent): boolean {
     const dragged = this.dragged();
-    const mark = this.dropMark();
-    this.dragEnd();
-    if (!dragged || dragged.stage !== card.stage) return false;
+    if (!dragged || dragged.stage !== card.stage) {
+      this.dragEnd();
+      return false;
+    }
     event.preventDefault();
-    const column = this.fullBoard()[card.stage];
-    const moved = column.find((c) => c.key === dragged.key);
-    const next = moved && dropWithin(column.map((c) => c.key), dragged.key, card.key, mark?.key === card.key && mark.after);
-    if (!moved || !next) return false;
-    this.applyColumn(moved, next);
+    const order = this.store.dropBoardCard(card.key);
+    if (!order) return false;
+    this.rememberBoardOrder(order);
     return true;
   }
-  private applyColumn(card: BoardCard, column: string[]) {
-    // Ranks of active changes outside the current repository selection stay; any other card that is not on the board loses its rank.
-    const live = new Set<string>();
-    for (const stage of stages) for (const c of this.fullBoard()[stage]) live.add(c.key);
-    for (const change of this.catalog()?.changes ?? []) if (!change.archived) live.add(boardChangeKey(change));
-    const order = pruneOrder(rankColumn(this.boardOrder(), column), live);
-    this.boardOrder.set(order);
+  private rememberBoardOrder(order: string[]) {
     this.preferences = { ...this.preferences, board: { ...this.preferences.board, order } };
     this.remember();
-    const shown = this.board()[card.stage];
-    this.boardAnnouncement.set(
-      humanize(card.title) + " moved to position " + (shown.findIndex((c) => c.key === card.key) + 1) + " of " + shown.length + " in " + this.stageLabel(card.stage) + ".",
-    );
   }
   private focusCard(key: string, action: MoveAction) {
     setTimeout(() => {
@@ -2017,14 +1902,14 @@ export class App implements OnDestroy, AfterViewInit {
       lastRoute: this.routeToSave(),
     };
     // The server rejects more than 64 KiB: drop the lowest board ranks until the whole document fits, whatever the key lengths.
-    const order = this.preferences.board?.order;
+    const order = this.store.boardOrder();
     if (order?.length) {
       const bytes = (value: readonly string[]) =>
         new TextEncoder().encode(JSON.stringify({ ...this.preferences, board: { ...this.preferences.board, order: value } })).length;
       const fitted = fitOrder(order, bytes, preferencesByteLimit);
       if (fitted.length !== order.length) {
         this.preferences = { ...this.preferences, board: { ...this.preferences.board, order: fitted } };
-        this.boardOrder.set(fitted);
+        this.store.fitBoardOrder(fitted);
       }
     }
     const body = JSON.stringify(this.preferences);
