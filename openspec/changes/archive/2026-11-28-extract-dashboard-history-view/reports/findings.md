@@ -3,12 +3,14 @@
 ## Current orchestrator
 
 - Client / version: Codex CLI 0.169.0
-- Session identity: codex-history-20261121
-- Since (UTC): 2026-11-21T12:14:08Z
-- Previous owner: none
+- Session identity: codex-history-archive-20261128
+- Since (UTC): 2026-11-28T17:51:20Z
+- Previous owner: codex-history-20261121; implementation finished
 
 ## Current state
 
+- Archived on 2026-11-28 at `openspec/changes/archive/2026-11-28-extract-dashboard-history-view` after the user requested archival. No incomplete tasks, review markers or delta specs.
+- Archive link housekeeping complete: DEV-009 updated the roadmap link; light QA-009 passed archive preservation, link correctness and content hygiene. Product acceptance remains unchanged.
 - 23/23 tasks complete; both final reports accepted and all required evidence reconciled. Implementation completion commit: `f9ee1cc7929734e257266b930c32c21a0fa91ebe`.
 - Branch `change/extract-dashboard-history-view`; implementation completion commit `f9ee1cc`.
 - Frozen product accepted by QA-006 / analysis-004; all findings are resolved, including ORCH-002 and QA-101.
@@ -45,6 +47,8 @@
 | QA-REV-007 | QA | Codex / gpt-6-luna | none: role default | QA-101 corrected capture/matched matrix recheck | reports/qa-007.md, evidence/qa-007/, screenshots/qa-007/ | QA-121 through QA-140 | returned; QA-101 verified |
 | ANALYSIS-REV-005 | code-analyzer | Codex / gpt-6.1-sol | none: role default | capture-only delta and unchanged product mapping | reports/analysis-005.md, evidence/analysis-005/ | ANALYSIS-081 through ANALYSIS-100 | returned; no findings |
 | DEV-008 | developer | Codex / gpt-6-luna | none: role default | 5.3 roadmap status/link after acceptance | docs/roadmaps/dashboard-modernization.md | none | returned |
+| DEV-009 | developer | Codex / gpt-6-luna | none: role default | archive housekeeping; roadmap link | docs/roadmaps/dashboard-modernization.md | none | returned |
+| QA-REV-009 | QA | Codex / gpt-6-luna | none: role default | archive housekeeping; docs-only links and hygiene | reports/qa-009.md | QA-161 through QA-180 | returned; no findings |
 | QA-REV-008 | QA | Codex / gpt-6-luna | none: role default | 5.3-5.4 final documentation delta and coverage mapping | reports/qa-008.md, evidence/qa-008/ | QA-141 through QA-160 | returned; no findings |
 | ANALYSIS-REV-006 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 5.3-5.4 final documentation delta and coverage mapping | reports/analysis-006.md, evidence/analysis-006/ | ANALYSIS-101 through ANALYSIS-120 | returned; no findings |
 
@@ -78,6 +82,7 @@ No open findings.
 - History checkpoint: `36504c877e7e75cffc4959695e3388a6fc42a8ba`.
 - Search/baseline checkpoint: `f80a3b998d6a151fe7e2543d1c8f97265c865f9b`.
 - Task reconciliation: 23/23 checked. Required baseline, runtime, visual, documentation and hygiene evidence is accepted and committed.
-- Archive, installation and publication were not requested; the completed change remains active for a later archive request.
+- Archive requested and performed on 2026-11-28; installation and publication were not requested.
+- Archive housekeeping accepted by QA-009: all 229 baseline paths retained, unchanged files byte-identical, metadata preserved and three adjusted links resolve. Unchanged product and evidence retain their prior acceptance; no runtime rerun required.
 - Implementation completion commit: `f9ee1cc7929734e257266b930c32c21a0fa91ebe`; this closing ledger record is a separate tracking-only commit.
 - Staged patch checking identified whitespace on six copied SCSS blank lines and extra EOF blank lines in two reports. These are nonsemantic formatting notes, not content-hygiene or acceptance failures; reviewed implementation bytes were preserved.

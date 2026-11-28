@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for motivation and scope, and the [roadmap](../../../docs/roadmaps/dashboard-modernization.md) for the shared decisions. A design is needed because History loading, shared search, live refresh, preferences and the reader cross several ownership boundaries.
+See [proposal.md](proposal.md) for motivation and scope, and the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md) for the shared decisions. A design is needed because History loading, shared search, live refresh, preferences and the reader cross several ownership boundaries.
 
 Observed implementation:
 

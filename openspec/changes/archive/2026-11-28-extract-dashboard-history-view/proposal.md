@@ -4,7 +4,7 @@
 
 History still keeps its controls, timeline loading and presentation inside `App`, alongside the reader and Ongoing board. Roadmap step 3 moves it onto the app store pattern established by Daily, so History changes can be made and tested at their own boundary.
 
-This follows [dashboard modernization](../../../docs/roadmaps/dashboard-modernization.md), after `extract-dashboard-daily-view`.
+This follows [dashboard modernization](../../../../docs/roadmaps/dashboard-modernization.md), after `extract-dashboard-daily-view`.
 
 ## What Changes
 
