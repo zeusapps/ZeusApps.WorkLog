@@ -21,3 +21,17 @@
 - Terminal disposal now blocks new loads and pending publication, called by shell and root teardown; view switches and supersession remain active, including stale/pending 401 reporting. Final developer checks: 480 units and production build pass.
 - QA-004 independently reran 480 units and production compilation on the unchanged corrected target, verified startup/query/readiness, post-root-stop and pending disposal, navigation and 401 cases, and passed hygiene. Canonical finding verified; duplicate retained.
 - Initial QA-002 / analysis-001 structural and behavior coverage is carried only for unchanged areas; QA-004 covers the four changed lifecycle source/spec paths. This is the functional-fix tier, not a claim that historical report identities equal the corrected target.
+
+## Groups 3-4 scheduler correction
+
+### ANALYSIS-041
+- 2026-11-29: reported by analysis-003 and independently source-confirmed by QA-006; blocking task 4.4. Delayed startup can restart timer after shell teardown.
+- Assigned DEV-007: regression-first terminal shell disposal, with startup retry/navigation/root cleanup retained.
+
+### ANALYSIS-042
+- 2026-11-29: analysis-003 demonstrated final-instance spies bypassed and startup boolean assertion weakened; blocks required task 4.2 assertion preservation.
+- QA regards current guards as correct; gate is retained coverage and shared self-routing contract, not a claimed wrong request today.
+- Assigned DEV-007: store-self cross-feature routing, positive/negative History and Daily interception, startup true. QA-103 duplicates startup subcase.
+
+- QA-007 independently verified functional correction at 483 units and production build; analysis-004 verified routing and assertions. No blocker remains.
+

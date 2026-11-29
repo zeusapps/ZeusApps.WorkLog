@@ -4,6 +4,8 @@ import { api, humanize } from "../api";
 import { Board, BoardCard, buildBoard, boardWindowDays, dropWithin, filterBoard, isQuiet, MoveAction, moveWithin, orderLimit, pruneOrder, rankColumn, Stage, stages } from "../board";
 import { Catalog, ChangeActivity, Entry, Row, Timeline, TimelineQuery, UnlinkedPage } from "../models";
 import { ReviewScope } from "../reviews";
+import { RepositoryPaletteKey } from "../repository-colors";
+import { RepositoryPresentation } from "./with-catalog";
 import { NewestLoads } from "./newest-loads";
 import { withLiveRefresh } from "./with-live-refresh";
 import { ViewName } from "./with-view-state";
@@ -14,6 +16,13 @@ const stageLabels: Record<Stage, string> = {
   done: "Done",
 };
 
+export interface BoardCardPresentation {
+  repositories: RepositoryPresentation[];
+  footerColor: RepositoryPaletteKey | null;
+}
+
+const emptyCardPresentation: BoardCardPresentation = { repositories: [], footerColor: null };
+
 /** Ongoing rows, board projections and user controls that survive view recreation. */
 export function withOngoingData() {
   return signalStoreFeature(
@@ -22,10 +31,10 @@ export function withOngoingData() {
       props: type<{ activityReady: Signal<boolean> }>(),
       methods: type<{
         now(): Date;
-        arm(): void;
         inScope(repositories: string[]): boolean;
         historyRangeKey(): string;
         loadHistory(more?: boolean): Promise<boolean>;
+        repositoryPresentation(id: string): RepositoryPresentation;
       }>(),
     },
     withState({
@@ -57,6 +66,15 @@ export function withOngoingData() {
         }, store.now())
       ));
       const board = computed(() => filterBoard(fullBoard(), store.boardFilter()));
+      const boardCardPresentations = computed(() => {
+        const result = new Map<string, BoardCardPresentation>();
+        for (const stage of stages) for (const card of fullBoard()[stage]) {
+          const repositories = [...new Set(card.repositories.filter((id) => store.repositoryPresentation(id).color !== null))]
+            .map((id) => store.repositoryPresentation(id));
+          result.set(card.key, { repositories, footerColor: repositories.length === 1 ? repositories[0].color : null });
+        }
+        return result;
+      });
       return {
       filteredChanges,
       activeChanges: computed(() => filteredChanges().filter((change) => !change.archived)),
@@ -66,6 +84,7 @@ export function withOngoingData() {
       }),
       fullBoard,
       board,
+      boardCardPresentations,
       boardTotal: computed(() => stages.reduce((total, stage) => total + fullBoard()[stage].length, 0)),
       boardShown: computed(() => stages.reduce((total, stage) => total + board()[stage].length, 0)),
       };
@@ -114,7 +133,6 @@ export function withOngoingData() {
             ongoingScope: JSON.stringify(query.repositories),
             ongoingLoading: false,
           });
-          store.arm();
           return true;
         } catch (error) {
           if (disposed || mine !== epoch) return newest(error);
@@ -205,6 +223,9 @@ export function withOngoingData() {
         quiet(card: BoardCard) {
           store.tick();
           return isQuiet(card, store.now(), store.timezone());
+        },
+        boardCardPresentation(key: string): BoardCardPresentation {
+          return store.boardCardPresentations().get(key) ?? emptyCardPresentation;
         },
       };
     }),

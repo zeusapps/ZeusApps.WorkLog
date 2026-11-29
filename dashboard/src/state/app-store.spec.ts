@@ -80,21 +80,13 @@ describe("withClock", () => {
     expect(store.now()).toBe(second);
   });
 
-  it("delegates arm to the installed timer function and ignores it before one is installed", () => {
+  it("starts and stops the shared time refresh", () => {
     const store = TestBed.inject(AppStore);
-    expect(() => store.arm()).not.toThrow();
-    const timer = vi.fn();
-    store.installArm(timer);
-    store.arm();
-    expect(timer).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuses a second timer function: the shell installs it once", () => {
-    const store = TestBed.inject(AppStore);
-    const timer = vi.fn();
-    store.installArm(timer);
-    expect(() => store.installArm(vi.fn())).toThrow("The clock arm is already installed.");
-    store.arm();
-    expect(timer).toHaveBeenCalledTimes(1);
+    store.startTimeRefresh();
+    expect(store.timeRefreshRunning()).toBe(true);
+    store.startTimeRefresh();
+    expect(store.timeRefreshRunning()).toBe(true);
+    store.stopTimeRefresh();
+    expect(store.timeRefreshRunning()).toBe(false);
   });
 });

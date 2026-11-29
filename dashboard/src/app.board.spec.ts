@@ -260,7 +260,12 @@ describe("board rendering", () => {
       ],
     }));
     seed({ activity: [activity("shared", 1), activity("single", 1)] });
-    seed({ ongoing: [row("DEP-12"), row("REC-5", { repository: "github.com/acme/other", tickets: [{ provider: "jira", scope: "company", id: "REC-5" }] })], unlinked: [entry("adhoc", 1)] });
+    const unknownRepository = "catalog-removed/repository";
+    seed({ ongoing: [
+      row("DEP-12"),
+      row("REC-5", { repository: "github.com/acme/other", tickets: [{ provider: "jira", scope: "company", id: "REC-5" }] }),
+      row("OPS-77", { repository: unknownRepository, tickets: [{ provider: "jira", scope: "company", id: "OPS-77" }] }),
+    ], unlinked: [entry("adhoc", 1)] });
     fixture.detectChanges();
 
     const sidebarColors = new Map(Array.from(element.querySelectorAll<HTMLButtonElement>(".repo-link"))
@@ -292,6 +297,10 @@ describe("board rendering", () => {
     expect(ticket.querySelector(".card-repository-item .repo-dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(adhoc.querySelector(".card-repository-item .repo-dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(sharedCard.querySelector(".card-footer")!.getAttribute("data-repository-color")).toBeNull();
+    const unknownTicket = Array.from(element.querySelectorAll<HTMLElement>('[data-kind="ticket"]'))
+      .find((card) => card.textContent?.includes("OPS-77"))!;
+    expect(unknownTicket.querySelector(".card-repository-item")!.textContent).toContain(unknownRepository);
+    expect(unknownTicket.querySelector(".repo-dot")!.getAttribute("data-repository-color")).toBe(app.repositoryColor(unknownRepository));
 
     seed({ selectedRepos: [repo] });
     updateCatalog((catalog) => ({ ...catalog!, repositories: [...catalog!.repositories].reverse() }));

@@ -1,17 +1,16 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, computed, inject, input, output, untracked } from "@angular/core";
+import { Component, inject, output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { humanize } from "../api";
-import { Board } from "../board";
 import { TicketList } from "../components/ticket-list";
-import { dailyBlockers, dailyText, dailyToday, dayLabel, digestFor, digestIndex, LinePresentation, linePresentation, noBlockers, noSummary } from "../daily";
+import { dailyText, dayLabel, noBlockers, noSummary } from "../daily";
 import { DailyItem } from "../models";
 import { AppStore } from "../state/app-store";
 
 /**
- * The Daily view: the last recorded day and the work in motion today, with the copy controls. The data is the store's (`withDaily`);
- * the lines of Today are derived here from the board, which the shell owns until the board moves into the store.
+ * The Daily view: the last recorded day and the work in motion today, with the copy controls. Its data and shared projections come
+ * directly from `AppStore`; navigation, copy and preference-change actions remain view interactions.
  */
 @Component({
   selector: "daily-view",
@@ -24,10 +23,6 @@ export class DailyView {
   protected readonly store = inject(AppStore);
   private readonly router = inject(Router);
 
-  /** The unfiltered board, or null until the Ongoing rows for the selection have loaded; the view also waits for the activity. */
-  readonly board = input.required<Board | null>();
-  /** The saved priority order of board cards, by card key. */
-  readonly boardOrder = input<readonly string[]>([]);
   /** The copy format or the links choice changed: the shell saves the preference. */
   readonly remember = output<void>();
 
@@ -40,27 +35,10 @@ export class DailyView {
   readonly noBlockers = noBlockers;
 
   /** What Today lists: the board, the current day's lines, and the saved priority order. */
-  readonly todayView = computed(() => {
-    const data = this.data();
-    const board = this.board();
-    return data && board && this.store.activityReady()
-      ? dailyToday(board, data.before, data.digest.today, { zone: untracked(() => this.store.timezone()), order: this.boardOrder() })
-      : null;
-  });
-  /** The agent digests of the loaded view, indexed by the observations they cover. */
-  readonly digests = computed(() => digestIndex(this.data()?.digest.digests));
-  /** The bullets each line shows, by line object: its matched digest's lists, or its latest summary as one Done bullet. */
-  readonly presentations = computed(() => {
-    const index = this.digests();
-    const data = this.data();
-    const lines = [...(data?.digest.items ?? []), ...(this.todayView()?.items.flatMap((entry) => (entry.line ? [entry.line] : [])) ?? [])];
-    return new Map<DailyItem, LinePresentation>(lines.map((line) => [line, linePresentation(digestFor(index, line), line.primary.summary)]));
-  });
-  /** The blockers recorded in the digests shown on Today lines, in Today's order. */
-  readonly blockerGroups = computed(() => {
-    const today = this.todayView();
-    return today ? dailyBlockers(today.items, this.digests()) : null;
-  });
+  readonly todayView = this.store.todayView;
+  readonly digests = this.store.digests;
+  readonly presentations = this.store.presentations;
+  readonly blockerGroups = this.store.blockerGroups;
 
   /** Moves to another recorded day through the URL, so back and forward work. */
   async stepDaily(day: string | null) {

@@ -454,7 +454,7 @@ describe("history range", () => {
     server.state = { schemaVersion: 1, history: { timezone: "Europe/Warsaw" } };
     await app["start"]();
     expect(app.ready()).toBe(true);
-    expect(app["clockTimer"]).toBeDefined();
+    expect(TestBed.inject(AppStore).timeRefreshRunning()).toBe(true);
     expect(app.timezone).toBe("Europe/Warsaw");
     await app["persist"]();
     expect(puts(server)[0].body.history.timezone).toBe("Europe/Warsaw");
@@ -996,7 +996,7 @@ describe("revision-driven updates", () => {
         contextRefresh = app.refreshData();
       } else {
         clock.now = new Date("2026-03-29T00:00:01.000Z");
-        app["timeChanged"]();
+        TestBed.inject(AppStore).reevaluateTime();
       }
       expect(app["selectionEpoch"]).toBe(selectionEpoch);
       if (scopeChange === "timezone") await vi.waitFor(() => expect(app.timezone).toBe("Europe/Warsaw"));
@@ -1416,6 +1416,8 @@ describe("revision-driven updates", () => {
   });
 
   it("does not start or publish Ongoing work when startup resumes after shell destruction", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-28T12:00:00.000Z"));
     const { app, server, fixture } = setup();
     const store = TestBed.inject(AppStore);
     let releaseState!: (response: Response) => void;
@@ -1457,6 +1459,19 @@ describe("revision-driven updates", () => {
       ));
     }
     await starting;
+
+    expect(store.timeRefreshRunning()).toBe(false);
+    const tickBeforeAdvance = store.tick();
+    const callsBeforeAdvance = server.calls.length;
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(store.tick()).toBe(tickBeforeAdvance);
+    expect(server.calls.length).toBe(callsBeforeAdvance);
+    store.setTimezone("Europe/Warsaw");
+    seed({ activity: [...store.activity()] });
+    expect(store.timeRefreshRunning()).toBe(false);
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(store.tick()).toBe(tickBeforeAdvance);
+    expect(server.calls.length).toBe(callsBeforeAdvance);
 
     expect(store.ongoing()).toEqual([]);
     expect(store.ongoingQuery()).toBeNull();
@@ -1723,7 +1738,7 @@ describe("revision-driven updates", () => {
     }] , ongoingScope: "[]" });
     app["evaluate"]();
     expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
-    app["armClockTimer"]();
+    TestBed.inject(AppStore).startTimeRefresh();
     await vi.advanceTimersByTimeAsync(1);
     expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
     expect(server.calls).toEqual([]);
@@ -1742,7 +1757,7 @@ describe("revision-driven updates", () => {
     app["evaluate"]();
     const card = app.fullBoard().in_progress.find((item) => item.kind === "change")!;
     expect(app.quiet(card)).toBe(false);
-    app["armClockTimer"]();
+    TestBed.inject(AppStore).startTimeRefresh();
     await vi.advanceTimersByTimeAsync(1);
     expect(app.quiet(card)).toBe(true);
     expect(server.calls).toEqual([]);
@@ -1755,7 +1770,7 @@ describe("revision-driven updates", () => {
     const loadHistory = vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
     const fixed = [TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()];
     vi.setSystemTime(new Date("2026-11-07T00:10:00Z"));
-    app["timeChanged"]();
+    TestBed.inject(AppStore).reevaluateTime();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(fixed);
     expect(loadHistory).not.toHaveBeenCalled();
     fixture.destroy();
@@ -1772,9 +1787,9 @@ describe("revision-driven updates", () => {
     app.ready.set(true);
     app["evaluate"]();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-23", "2026-03-29"]);
-    expect(app["temporalBoundaries"]()[0] - Date.now()).toBe(23 * 60 * 60 * 1000);
+    expect(TestBed.inject(AppStore).nextTimeBoundary() - Date.now()).toBe(23 * 60 * 60 * 1000);
     await app.loadHistory();
-    app["armClockTimer"]();
+    TestBed.inject(AppStore).startTimeRefresh();
     server.calls.length = 0;
 
     vi.setSystemTime(new Date("2026-03-29T22:00:00.000Z"));
@@ -1789,12 +1804,63 @@ describe("revision-driven updates", () => {
     TestBed.inject(AppStore).setHistoryToInput("2026-03-10");
     expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
     app["evaluate"]();
-    app["armClockTimer"]();
+    TestBed.inject(AppStore).startTimeRefresh();
     server.calls.length = 0;
     vi.setSystemTime(new Date("2026-03-30T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
     await Promise.resolve();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-01", "2026-03-10"]);
+    expect(server.calls).toEqual([]);
+
+    TestBed.inject(AppStore).focusHistoryDay("2026-03-12");
+    app["evaluate"]();
+    TestBed.inject(AppStore).startTimeRefresh();
+    vi.setSystemTime(new Date("2026-03-31T22:00:00.000Z"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await Promise.resolve();
+    expect(TestBed.inject(AppStore).historyFocusedDay()).toBe("2026-03-12");
+    expect(server.calls).toEqual([]);
+    fixture.destroy();
+  });
+
+  it("routes History rollovers through the final loader instance and keeps custom and focused ranges guarded", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
+    const { app, server, fixture } = setup();
+    setNow(() => new Date());
+    app.timezone = "Europe/Warsaw";
+    seed({ view: "history" });
+    const store = TestBed.inject(AppStore);
+    store.selectHistoryPreset(7);
+    app.ready.set(true);
+    app["evaluate"]();
+    const loadHistory = vi.spyOn(store, "loadHistory").mockResolvedValue(true);
+    store.startTimeRefresh();
+    server.calls.length = 0;
+
+    vi.setSystemTime(new Date("2026-03-29T22:00:00.000Z"));
+    store.reevaluateTime();
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+    expect(server.calls).toEqual([]);
+    expect([store.historyFrom(), store.historyTo()]).toEqual(["2026-03-24", "2026-03-30"]);
+
+    store.setHistoryFromInput("2026-03-01");
+    store.setHistoryToInput("2026-03-10");
+    expect(store.acceptHistoryDates()).toBe(true);
+    app["evaluate"]();
+    store.startTimeRefresh();
+    vi.setSystemTime(new Date("2026-03-30T22:00:00.000Z"));
+    store.reevaluateTime();
+    expect(loadHistory).toHaveBeenCalledTimes(1);
+    expect(server.calls).toEqual([]);
+
+    store.focusHistoryDay("2026-03-12");
+    app["evaluate"]();
+    store.startTimeRefresh();
+    vi.setSystemTime(new Date("2026-03-31T22:00:00.000Z"));
+    store.reevaluateTime();
+    expect(store.historyFocusedDay()).toBe("2026-03-12");
+    expect(loadHistory).toHaveBeenCalledTimes(1);
     expect(server.calls).toEqual([]);
     fixture.destroy();
   });
@@ -1846,7 +1912,10 @@ describe("revision-driven updates", () => {
     expect(await TestBed.inject(AppStore).refreshDaily()).toBe(true);
     expect(TestBed.inject(AppStore).dailyData()?.before).toBe("2026-03-28T23:00:00.000Z");
     expect(TestBed.inject(AppStore).dailyData()?.digest.today[0]?.primary.summary).toBe("Before rollover");
-    app["armClockTimer"]();
+    const store = TestBed.inject(AppStore);
+    const reloadDaily = store.refreshDaily.bind(store);
+    const refreshDaily = vi.spyOn(store, "refreshDaily").mockImplementation((retryFailed) => reloadDaily(retryFailed));
+    store.startTimeRefresh();
     server.calls.length = 0;
 
     server.daily = {
@@ -1855,6 +1924,7 @@ describe("revision-driven updates", () => {
     };
     vi.setSystemTime(new Date("2026-03-29T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
+    expect(refreshDaily).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(TestBed.inject(AppStore).dailyData()?.digest.today[0]?.id).toBe("today-after"));
     expect(server.count("/api/daily")).toBe(1);
     expect(TestBed.inject(AppStore).dailyLoading()).toBe(false);
@@ -1941,7 +2011,7 @@ describe("revision-driven updates", () => {
     };
     TestBed.inject(LiveSyncService).liveConnection = live as any;
     server.calls.length = 0;
-    app["armClockTimer"]();
+    TestBed.inject(AppStore).startTimeRefresh();
     hidden.mockReturnValue(true);
     await app.visibilityChanged();
     expect(live.resume).not.toHaveBeenCalled();
@@ -1966,5 +2036,6 @@ describe("revision-driven updates", () => {
     expect(server.calls.some((call) => call.path.includes("observations"))).toBe(false);
     expect(app.observations()).toEqual([]);
     fixture.destroy();
+    expect(TestBed.inject(AppStore).timeRefreshRunning()).toBe(false);
   });
 });

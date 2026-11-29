@@ -14,7 +14,6 @@ export function withActivity() {
     {
       state: type<{ selectedRepos: string[] | null; view: ViewName }>(),
       props: type<{ historyOpen: Signal<boolean> }>(),
-      methods: type<{ arm(): void }>(),
     },
     withState({
       activity: [] as ChangeActivity[],
@@ -39,7 +38,6 @@ export function withActivity() {
           const list = await api<ChangeActivity[]>("activity/changes", { repositories });
           if (mine !== epoch) return newest();
           patchState(store, { activity: list, activityScope: JSON.stringify(repositories), activityKey: key });
-          store.arm();
           return true;
         } catch (error) {
           if (mine !== epoch) return newest(error);

@@ -15,23 +15,18 @@ import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import {
   api,
   ApiError,
-  addDays,
-  boundary,
   elapsed,
   humanize,
-  localDate,
 } from "./api";
 import { LiveConnectionStatus } from "./live-connection";
 import { AppStore } from "./state/app-store";
 import { NewestLoads } from "./state/newest-loads";
-import { DASHBOARD_CLOCK } from "./state/with-clock";
 import type { ViewName } from "./state/with-view-state";
 import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
 import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
 import { branchUrl, repositoryUrl } from "./links";
-import { quietDays } from "./quiet";
 import {
   BoardCard,
   MoveAction,
@@ -41,8 +36,8 @@ import {
 } from "./board";
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
-import { repositoryColorKey } from "./repository-colors";
 import { openExternal } from "./external-link";
+import { quietDays } from "./quiet";
 import { TicketList } from "./components/ticket-list";
 import { ArchiveView } from "./views/archive-view";
 import { DailyView } from "./views/daily-view";
@@ -124,7 +119,6 @@ export class App implements OnDestroy, AfterViewInit {
   readonly router = inject(Router);
   private sanitizer = inject(DomSanitizer);
   protected readonly store = inject(AppStore);
-  private readonly clock = inject(DASHBOARD_CLOCK);
   private readonly newestLoads = inject(NewestLoads);
   private readonly liveSync = inject(LiveSyncService);
   /** Transition aliases: the same signal instances the store keeps. They are read-only; every write goes through a store intent. */
@@ -218,7 +212,6 @@ export class App implements OnDestroy, AfterViewInit {
   preferencesNotice = signal("");
   private preferencesNoticeShown = false;
   private lastSaved = "";
-  protected now = () => this.clock.now();
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
   readonly quietDays = quietDays;
@@ -237,7 +230,6 @@ export class App implements OnDestroy, AfterViewInit {
   detailDay = signal<string | null>(null);
   detailLoading = signal(false);
   detailQuery: TimelineQuery | null = null;
-  private clockTimer?: ReturnType<typeof setTimeout>;
   /** Counts navigations; the view-state slice owns it. */
   private get selectionEpoch() {
     return this.store.navigationEpoch();
@@ -336,7 +328,6 @@ export class App implements OnDestroy, AfterViewInit {
       },
     });
     this.newestLoads.configure({ report: (error) => this.report(error), clearError: () => this.error.set(""), isDisposed: () => this.destroyed });
-    this.store.installArm(() => this.armClockTimer());
     this.registerRefreshes();
   }
   /**
@@ -387,7 +378,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.summaryEpoch++;
     this.detailEpoch++;
     this.releaseForegroundWaiters();
-    clearTimeout(this.clockTimer);
+    this.store.destroyTimeRefresh();
     clearTimeout(this.saveTimer);
     this.liveSync.destroy();
   }
@@ -475,7 +466,7 @@ export class App implements OnDestroy, AfterViewInit {
       await this.refreshData();
       await this.refreshOverview();
       if (this.autoStartLive) this.liveSync.start();
-      this.armClockTimer();
+      this.store.startTimeRefresh();
     } catch (error) {
       this.report(error);
     }
@@ -685,14 +676,10 @@ export class App implements OnDestroy, AfterViewInit {
   repositoryLabel(id: string) {
     return this.store.repositoryLabel(id);
   }
-
-  repositoryColor(id: string | null | undefined) {
-    return repositoryColorKey(id);
+  repositoryColor(id: string) {
+    return this.store.repositoryPresentation(id).color;
   }
 
-  distinctRepositories(ids: string[]) {
-    return [...new Set(ids.filter((id) => repositoryColorKey(id) !== null))];
-  }
   sourceLabel(id: string) {
     return this.store.sourceLabel(id);
   }
@@ -976,7 +963,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.store.evaluateHistory();
   }
   async acceptedHistoryTimezone() {
-    this.armClockTimer();
+    this.store.rearmTimeRefresh();
     this.remember();
     await this.refreshData();
   }
@@ -1948,62 +1935,20 @@ export class App implements OnDestroy, AfterViewInit {
         ". Your current view is unaffected.",
     );
   }
-  private temporalBoundaries(): number[] {
-    const boundaries: number[] = [];
-    const now = this.now();
-    const dayMs = 86400000;
-    const expiry = (lastAt: string) => {
-      const instant = Date.parse(lastAt);
-      if (Number.isFinite(instant)) boundaries.push(instant + boardWindowDays * dayMs);
-    };
-    for (const row of this.ongoing()) expiry(row.lastAt);
-    for (const entry of this.unlinked()) expiry(entry.occurredAt);
-    for (const item of this.activity()) {
-      const instant = Date.parse(item.lastAt);
-      if (!Number.isFinite(instant)) continue;
-      const date = localDate(new Date(instant), this.timezone);
-      boundaries.push(Date.parse(boundary(addDays(date, quietDays + 1), this.timezone)));
-    }
-    const today = localDate(now, this.timezone);
-    boundaries.push(Date.parse(boundary(addDays(today, 1), this.timezone)));
-    return boundaries.filter((instant) => Number.isFinite(instant) && instant > now.getTime());
-  }
-  private armClockTimer() {
-    clearTimeout(this.clockTimer);
-    if (this.destroyed || document.hidden || !this.ready()) return;
-    const next = Math.min(...this.temporalBoundaries(), Infinity);
-    const untilBoundary = Number.isFinite(next) ? Math.max(1, next - this.now().getTime()) : 60_000;
-    this.clockTimer = setTimeout(() => this.timeChanged(), Math.min(60_000, untilBoundary));
-  }
-  private timeChanged() {
-    if (this.destroyed) return;
-    if (document.hidden) {
-      clearTimeout(this.clockTimer);
-      return;
-    }
-    const today = localDate(this.now(), this.timezone);
-    if (today !== this.store.historyEvaluatedDate()) {
-      this.evaluate();
-      if (this.view() === "history" && this.store.historyRange().kind === "relative" && !this.store.historyFocusedDay()) void this.loadHistory();
-      if (this.view() === "daily") void this.store.refreshDaily();
-    }
-    this.store.ticked();
-    this.armClockTimer();
-  }
   @HostListener("document:visibilitychange")
   async visibilityChanged() {
     if (document.hidden) {
-      clearTimeout(this.clockTimer);
+      this.store.pauseTimeRefresh();
       return;
     }
-    this.timeChanged();
+    this.store.resumeTimeRefresh();
     this.liveSync.forceNextSnapshot = true;
     await this.liveSync.liveConnection?.resume();
     await this.activateLiveScope();
   }
   @HostListener("window:focus")
   windowFocused() {
-    this.timeChanged();
+    this.store.reevaluateTime();
     void this.liveSync.liveConnection?.resume();
   }
   @HostListener("document:keydown", ["$event"])

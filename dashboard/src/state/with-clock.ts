@@ -20,20 +20,11 @@ export function withClock() {
   return signalStoreFeature(
     withState({ tick: 0 }),
     withMethods((store, clock = inject(DASHBOARD_CLOCK)) => {
-      let armer: (() => void) | null = null;
       return {
         now: () => clock.now(),
         /** A boundary passed or the tab came back: selectors that read the time recompute. */
         ticked() {
           patchState(store, { tick: store.tick() + 1 });
-        },
-        /** Re-arms the boundary timer. The shell installs the function until the timer moves into the store (roadmap step 4). */
-        arm() {
-          armer?.();
-        },
-        installArm(fn: () => void) {
-          if (armer) throw new Error("The clock arm is already installed.");
-          armer = fn;
         },
       };
     }),

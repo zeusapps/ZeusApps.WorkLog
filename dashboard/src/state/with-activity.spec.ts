@@ -25,13 +25,10 @@ function setup() {
   const report = vi.fn();
   TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   const store = TestBed.inject(AppStore);
-  const arm = vi.fn();
-  store.installArm(arm);
   TestBed.inject(LiveSyncService).journalSnapshot = 1;
   return {
     store,
     report,
-    arm,
     requests,
     fail: (message: string) => { reply = new Error(message); },
     serve: (list: ChangeActivity[]) => { reply = list; },
@@ -45,14 +42,13 @@ afterEach(() => {
 
 describe("withActivity", () => {
   it("loads the activity of the selected repositories once per journal snapshot and selection", async () => {
-    const { store, arm, requests } = setup();
+    const { store, requests } = setup();
     expect(store.activityReady()).toBe(false);
     expect(await store.loadActivity()).toBe(true);
     expect(requests).toEqual([{ repositories: [] }]);
     expect(store.activity().map((a) => a.change)).toEqual(["a"]);
     expect(store.activityScope()).toBe("[]");
     expect(store.activityReady()).toBe(true);
-    expect(arm).toHaveBeenCalledTimes(1);
 
     await store.loadActivity();
     expect(requests).toHaveLength(1);
@@ -95,12 +91,11 @@ describe("withActivity", () => {
   });
 
   it("yields to the newest call when a newer load superseded this one", async () => {
-    const { store, arm } = setup();
+    const { store } = setup();
     const first = store.loadActivity();
     TestBed.inject(LiveSyncService).journalSnapshot = 2;
     const second = store.loadActivity();
     expect(await Promise.all([first, second])).toEqual([true, true]);
-    expect(arm).toHaveBeenCalledTimes(1);
   });
 
   it("finds the latest activity of a change in its repositories", async () => {
