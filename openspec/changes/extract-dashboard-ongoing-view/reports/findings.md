@@ -6,17 +6,18 @@
 - Session identity: codex-ongoing-resume-20261130
 - Since (UTC): 2026-11-30T11:09:56Z
 - Previous owner: codex-ongoing-resume-20261129; explicit user handoff confirmed.
+- Status: finished; implementation and all required acceptance are complete.
 
 ## Current state
 
-- All implementation, runtime, visual and final documentation gates pass: 26 of 27 tasks complete. Only the scoped commit and completion record remain.
+- Complete: all 27 tasks and all implementation, runtime, visual and final documentation gates pass. No active assignments or remaining acceptance work.
 - Passed: 486 dashboard units, production build, zero-warning Release build, 500 .NET tests, full61 browser suite and standalone10 realtime repeat.
 - QA-013, QA-015 and QA-016 plus analysis-006 accept source target; groups1-4 remain covered by unchanged checkpoint44b26d8 and earlier accepted reports.
 - Full36 visual matrix: all dimensions match,17 pixel-identical; remaining changes are fixture-relative date glyphs and tiny antialias differences. Expanded desktop card364x245 matches baseline.
 - Actual application styles pass both themes at1440/1100/850/600: interactions, hidden announcer, shared History/Archive/Daily primitives. Overview/History statistics have4/2 columns; board captures retain3 desktop/1 narrow.
 - All17 findings triaged:10 verified,7 duplicates, no open blockers or unapproved deferrals. Resolved histories are in findings-archive.md.
 - DEV-010 changes only roadmap completion status. Final documentation reviews QA-010 and analysis-007 pass; unchanged source identity 59decf624302 / a227afec2a97 carries all runtime evidence.
-- Full final docs target:a91aa07c36e6 / a227afec2a97, baseline44b26d8. Final scoped commit pending.
+- Final reviewed documentation target: a91aa07c36e6 / a227afec2a97, baseline 44b26d8. Scoped implementation/checkpoint commit: a6df5729d8390388102e083196d86910bc190571. Subsequent completion metadata does not change the implementation.
 - No installation, publication, archive, migration or live-agent evaluation is planned or authorized.
 
 ## Assignments and reservations
@@ -94,6 +95,6 @@ No open findings. Resolved histories and failed attempts are preserved in [findi
 - Earlier groups1-4 remain the accepted checkpoint44b26d8: QA-006/analysis-003 and QA-007/analysis-004 correction coverage. No earlier assertion or algorithm changed.
 - All17 findings are accounted for:10 verified and7 retained duplicates. No unresolved blocker, provider restriction, scope deferral, migration or missing runtime acceptance remains.
 - QA-016's four/two-column measurements refer to overview/History stat grids; Ongoing board captures retain three desktop columns and one narrow column.
-- All final role reports pass; QA-010 also passes whole-change committable hygiene. Only the scoped commit remains, so task 6.4 stays open until that commit exists. No push or archive authorized.
+- All final role reports pass; QA-010 also passes whole-change committable hygiene. The scoped implementation commit exists and task 6.4 is complete. No push or archive authorized.
 - Final staged whitespace inspection finds only an existing trailing blank line in historical QA-008; it is preserved under report immutability. Implementation and current artifacts pass the scoped whitespace check.
-- Shared projection/timer checkpoint:44b26d8. Final implementation commit:pending.
+- Shared projection/timer checkpoint: 44b26d8. Final implementation/checkpoint commit: a6df5729d8390388102e083196d86910bc190571. This completion metadata records that accepted implementation without changing any reviewed source or implementation documentation.
