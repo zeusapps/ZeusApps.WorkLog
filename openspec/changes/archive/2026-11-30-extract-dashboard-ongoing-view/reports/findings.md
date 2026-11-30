@@ -18,7 +18,7 @@
 - All17 findings triaged:10 verified,7 duplicates, no open blockers or unapproved deferrals. Resolved histories are in findings-archive.md.
 - DEV-010 changes only roadmap completion status. Final documentation reviews QA-010 and analysis-007 pass; unchanged source identity 59decf624302 / a227afec2a97 carries all runtime evidence.
 - Final reviewed documentation target: a91aa07c36e6 / a227afec2a97, baseline 44b26d8. Scoped implementation/checkpoint commit: a6df5729d8390388102e083196d86910bc190571. Subsequent completion metadata does not change the implementation.
-- No installation, publication, archive, migration or live-agent evaluation is planned or authorized.
+- Archived to `openspec/changes/archive/2026-11-30-extract-dashboard-ongoing-view` on 2026-11-30. The user explicitly authorized archiving, committing and merging this branch into local `main`; no push, installation, migration or live-agent evaluation is authorized.
 
 ## Assignments and reservations
 
@@ -95,6 +95,6 @@ No open findings. Resolved histories and failed attempts are preserved in [findi
 - Earlier groups1-4 remain the accepted checkpoint44b26d8: QA-006/analysis-003 and QA-007/analysis-004 correction coverage. No earlier assertion or algorithm changed.
 - All17 findings are accounted for:10 verified and7 retained duplicates. No unresolved blocker, provider restriction, scope deferral, migration or missing runtime acceptance remains.
 - QA-016's four/two-column measurements refer to overview/History stat grids; Ongoing board captures retain three desktop columns and one narrow column.
-- All final role reports pass; QA-010 also passes whole-change committable hygiene. The scoped implementation commit exists and task 6.4 is complete. No push or archive authorized.
+- All final role reports pass; QA-010 also passes whole-change committable hygiene. The scoped implementation commit exists and task 6.4 is complete. Archive checks confirmed all artifacts/tasks complete, no delta specs and no remaining review markers. The user authorized archive, commit and local merge to `main` on 2026-11-30; no push is authorized.
 - Final staged whitespace inspection finds only an existing trailing blank line in historical QA-008; it is preserved under report immutability. Implementation and current artifacts pass the scoped whitespace check.
 - Shared projection/timer checkpoint: 44b26d8. Final implementation/checkpoint commit: a6df5729d8390388102e083196d86910bc190571. This completion metadata records that accepted implementation without changing any reviewed source or implementation documentation.

@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for motivation and scope, and the [roadmap](../../../docs/roadmaps/dashboard-modernization.md) for shared decisions. This design is needed because Ongoing data also drives Daily, the mixed journal refresh and the application timer.
+See [proposal.md](proposal.md) for motivation and scope, and the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md) for shared decisions. This design is needed because Ongoing data also drives Daily, the mixed journal refresh and the application timer.
 
 `AppStore` already composes display, catalog, clock, navigation, feedback, activity, Daily, History and search features. `App` still owns Ongoing rows, board controls, review/read data and preference persistence. `board.ts`, `daily.ts`, `quiet.ts`, `reviews.ts` and `repository-colors.ts` already contain the domain calculations; preserve those algorithms.
 

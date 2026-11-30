@@ -4,7 +4,7 @@
 
 Ongoing still keeps its loading, board state, interactions and presentation inside `App`, and Daily depends on that shell-owned board. Roadmap step 4 gives these behaviors store and view owners, including the shared time-driven coordination left by the History extraction.
 
-This follows [dashboard modernization](../../../docs/roadmaps/dashboard-modernization.md), after [History extraction](../archive/2026-11-28-extract-dashboard-history-view/proposal.md).
+This follows [dashboard modernization](../../../../docs/roadmaps/dashboard-modernization.md), after [History extraction](../2026-11-28-extract-dashboard-history-view/proposal.md).
 
 ## What Changes
 
