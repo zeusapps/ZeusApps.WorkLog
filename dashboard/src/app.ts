@@ -27,21 +27,15 @@ import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
 import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
 import { branchUrl, repositoryUrl } from "./links";
-import {
-  BoardCard,
-  MoveAction,
-  Stage,
-  boardWindowDays,
-  fitOrder,
-} from "./board";
+import { fitOrder } from "./board";
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
 import { openExternal } from "./external-link";
-import { quietDays } from "./quiet";
 import { TicketList } from "./components/ticket-list";
 import { ArchiveView } from "./views/archive-view";
 import { DailyView } from "./views/daily-view";
 import { HistoryView } from "./views/history-view";
+import { OngoingView } from "./views/ongoing-view";
 import { groupDocuments } from "./document-navigation";
 import {
   baselineKey,
@@ -49,10 +43,7 @@ import {
   countByChange,
   countByDocument,
   documentKey,
-  groupReviews,
   removedReviews,
-  ReviewGroup,
-  ReviewScope,
   updatedDocuments,
 } from "./reviews";
 import { touchRecent, validDate } from "./range";
@@ -112,7 +103,7 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 @Component({
   selector: "worklog-app",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, HistoryView, TicketList],
+  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, HistoryView, OngoingView, TicketList],
   templateUrl: "./app.html",
 })
 export class App implements OnDestroy, AfterViewInit {
@@ -139,25 +130,7 @@ export class App implements OnDestroy, AfterViewInit {
   notice = this.store.notice;
   documentLoading = signal(false);
   theme = signal<"dark" | "light">("dark");
-  ongoing = this.store.ongoing;
-  unlinked = this.store.unlinked;
-  unlinkedTruncated = this.store.unlinkedTruncated;
   private dataLoaded = false;
-  /** The board filter as typed. It is never remembered. */
-  boardFilter = this.store.boardFilter;
-  /** The saved priority order of board cards, by card key. */
-  boardOrder = this.store.boardOrder;
-  /** A spoken description of the last card move, for the board's live region. */
-  boardAnnouncement = this.store.boardAnnouncement;
-  /** The card being dragged and the card edge it would land next to. */
-  dragged = this.store.dragged;
-  dropMark = this.store.dropMark;
-  readonly boardStages: { stage: Stage; label: string; empty: string }[] = [
-    { stage: "proposed", label: "Proposed", empty: "Nothing proposed" },
-    { stage: "in_progress", label: "In progress", empty: "Nothing in progress" },
-    { stage: "done", label: "Done", empty: "Nothing done yet" },
-  ];
-  readonly boardWindowDays = boardWindowDays;
   get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
   get ongoingQuery(): TimelineQuery | null { return this.store.ongoingQuery(); }
   selectedChange = signal<Change | null>(null);
@@ -172,7 +145,6 @@ export class App implements OnDestroy, AfterViewInit {
   reviews = signal<Review[]>([]);
   /** Open review comments across the selected repositories, active and archived. The overview's scope switch filters them. */
   inbox = signal<ReviewList | null>(null);
-  inboxScope = this.store.inboxScope;
   /** The fingerprint (length and write time) each document had when the user last read it, by baseline key. */
   readSummary = signal<ReadSummary["entries"]>({});
   /** The open document as the user last read it. */
@@ -182,11 +154,6 @@ export class App implements OnDestroy, AfterViewInit {
   removedComments = signal<Review[]>([]);
   changeCount = signal(0);
   changePosition = signal(0);
-  readonly inboxScopes: { value: ReviewScope; label: string }[] = [
-    { value: "active", label: "Active" },
-    { value: "archived", label: "Archived" },
-    { value: "all", label: "All" },
-  ];
   editingReview = signal<(Review & { revision: string }) | null>(null);
   deletingReview = signal<(Review & { revision: string }) | null>(null);
   sourceView = signal(false);
@@ -214,7 +181,6 @@ export class App implements OnDestroy, AfterViewInit {
   private lastSaved = "";
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
-  readonly quietDays = quietDays;
   readonly authorizationLostMessage = "Authorization was lost; run `worklog dashboard` again to authorize this browser.";
   /** A short confirmation after a copy action, and the text to copy by hand when the clipboard is unavailable. */
   copyToast = this.store.copyToast;
@@ -261,18 +227,7 @@ export class App implements OnDestroy, AfterViewInit {
   private navigating = false;
   readonly humanize = humanize;
   readonly elapsed = elapsed;
-  readonly activeChanges = this.store.activeChanges;
   readonly filteredChanges = this.store.filteredChanges;
-  readonly fullBoard = this.store.fullBoard;
-  readonly board = this.store.board;
-  readonly boardTotal = this.store.boardTotal;
-  readonly boardShown = this.store.boardShown;
-  readonly reviewGroups = computed<ReviewGroup[]>(() =>
-    groupReviews(this.inbox()?.items ?? [], this.inboxScope()),
-  );
-  readonly reviewTotal = computed(() =>
-    this.reviewGroups().reduce((total, group) => total + group.count, 0),
-  );
   readonly changeComments = computed(() => countByChange(this.inbox()?.items ?? []));
   readonly documentComments = computed(() => countByDocument(this.inbox()?.items ?? []));
   /** Open comments of the change the reader shows, in document order. */
@@ -739,14 +694,8 @@ export class App implements OnDestroy, AfterViewInit {
       return epoch !== this.summaryEpoch ? newest() : false;
     }
   }
-  commentCount(change: Change) {
-    return this.changeComments().get(changeKey(change.sourceId, change.variant)) ?? 0;
-  }
   documentCommentCount(change: Change, path: string) {
     return this.documentComments().get(documentKey(change.sourceId, change.variant, path)) ?? 0;
-  }
-  updatedDocs(change: Change) {
-    return updatedDocuments(change, this.readSummary());
   }
   setEditor(value: unknown) {
     this.editor.set(validEditor(value));
@@ -820,33 +769,6 @@ export class App implements OnDestroy, AfterViewInit {
     }
     await this.openChange(change, item.path, "note:" + item.line);
   }
-  /** Whether the loaded ticket rows and unlinked entries cover the current repository selection. */
-  protected ongoingReady() {
-    return this.store.ongoingReady();
-  }
-  /** Whether the card shows the quiet indication (an In-progress change idle for more than 14 days). */
-  quiet(card: BoardCard) {
-    return this.store.quiet(card);
-  }
-  /** Opens a change card's document; a change present in several sources opens the copy chooser instead. */
-  openCard(card: BoardCard, path?: string) {
-    // Only the copies that contain the requested document are offered.
-    const copies = path ? card.copies.filter((copy) => copy.documents.some((d) => d.path === path)) : card.copies;
-    if (copies.length > 1) {
-      this.copyPath = path;
-      this.copies.set(copies);
-    } else {
-      this.copyPath = undefined;
-      this.copies.set([]);
-      void this.openChange(copies[0] ?? card.change!, path);
-    }
-  }
-  cardComments(card: BoardCard) {
-    return card.copies.reduce((total, copy) => total + this.commentCount(copy), 0);
-  }
-  cardUpdated(card: BoardCard) {
-    return card.copies.flatMap((copy) => this.updatedDocs(copy));
-  }
   trackChange(_index: number, c: Change) {
     return changeKey(c.sourceId, c.variant);
   }
@@ -895,68 +817,9 @@ export class App implements OnDestroy, AfterViewInit {
   async loadOngoing(): Promise<boolean> {
     return this.store.loadOngoing();
   }
-  /** Moves a card within its column by a keyboard-accessible action and saves the order. */
-  moveCard(card: BoardCard, action: MoveAction) {
-    const order = this.store.moveBoardCard(card.key, action);
-    if (order) this.rememberBoardOrder(order);
-    this.focusCard(card.key, action);
-  }
-  /** Ad-hoc cards expand in place; the expansion is not remembered. */
-  isExpanded(card: BoardCard) {
-    return this.store.isExpanded(card.key);
-  }
-  toggleCard(card: BoardCard) {
-    this.store.toggleExpanded(card.key);
-  }
-  stageLabel(stage: Stage) {
-    return this.boardStages.find((s) => s.stage === stage)!.label;
-  }
-  dragStart(card: BoardCard, event: DragEvent) {
-    this.store.startBoardDrag(card.key, card.stage);
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", card.key);
-      const element = (event.target as Element | null)?.closest?.("[data-card-key]");
-      if (element) event.dataTransfer.setDragImage(element, 12, 12);
-    }
-  }
-  dragEnd() {
-    this.store.endBoardDrag();
-  }
-  /** Accepts a drag only over a card of the column it started in, and marks the edge the card would land next to. */
-  dragOver(card: BoardCard, event: DragEvent) {
-    const dragged = this.dragged();
-    if (!dragged || dragged.stage !== card.stage) {
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
-      return;
-    }
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    const box = (event.currentTarget as Element).getBoundingClientRect();
-    this.store.setDropMark({ key: card.key, after: event.clientY > box.top + box.height / 2 });
-  }
-  /** Drops the dragged card next to the card under the pointer; a drop from another column is ignored. */
-  dropOn(card: BoardCard, event: DragEvent): boolean {
-    const dragged = this.dragged();
-    if (!dragged || dragged.stage !== card.stage) {
-      this.dragEnd();
-      return false;
-    }
-    event.preventDefault();
-    const order = this.store.dropBoardCard(card.key);
-    if (!order) return false;
-    this.rememberBoardOrder(order);
-    return true;
-  }
-  private rememberBoardOrder(order: string[]) {
+  rememberBoardOrder(order: string[]) {
     this.preferences = { ...this.preferences, board: { ...this.preferences.board, order } };
     this.remember();
-  }
-  private focusCard(key: string, action: MoveAction) {
-    setTimeout(() => {
-      const card = Array.from(document.querySelectorAll<HTMLElement>("[data-card-key]")).find((e) => e.dataset["cardKey"] === key);
-      (card?.querySelector<HTMLElement>(`[data-move="${action}"]`) ?? card)?.focus();
-    });
   }
   /** Computes the effective bounds from the focused day or the remembered range, as of now. */
   private evaluate() {
@@ -1001,6 +864,10 @@ export class App implements OnDestroy, AfterViewInit {
         variant: same.length > 1 ? change.variant : null,
       },
     });
+  }
+  selectCopies(copies: Change[], path?: string) {
+    this.copyPath = path;
+    this.copies.set(copies);
   }
   async openDocument(path: string) {
     const d = this.document();

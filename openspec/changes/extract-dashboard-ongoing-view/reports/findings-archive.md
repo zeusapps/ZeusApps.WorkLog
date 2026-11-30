@@ -35,3 +35,32 @@
 
 - QA-007 independently verified functional correction at 483 units and production build; analysis-004 verified routing and assertions. No blocker remains.
 
+
+## Final view/style correction history
+
+### ORCH-002
+- 2026-11-29: first executed browser acceptance failed light shared footer contrast at dashboard.spec.ts:1880; 43 passed, 17 unrun.
+- Captured artifacts/evidence/dev-008/browser-full-escalated.log; failure attachments to be preserved before rerun. DEV-008 owns CSS correction within task 5.4.
+- First correction rerun failed neutral dark footer background at unchanged test line 1873; browser-contrast-corrected.log retained. Second correction restores shared footer base globally and preserves palette precedence; no third fix cycle if it fails.
+- Required: unchanged browser contrast assertion and 36-state visual acceptance independently verified on corrected target.
+
+### ORCH-003
+- 2026-11-29: all36 capture comparison found desktop board stacked rather than three columns; narrow captures include exact matches.
+- Initial screenshots/dev-008 preserved. Corrected set dev-008-corrected has three-column desktop board; root direct inspection and PNG dimensions match baseline for empty/filter/inbox.
+- Comparison path audit confirmed old set was read. Corrected36: 35 matching dimensions, 19 exact pixels; one expanded dark desktop card differs1px. Probe confirms three columns1440/one600 and correct responsive controls.
+- Final QA must explain date/glyph differences and1px capture height; no product edits authorized during final handoff.
+- Required: desktop/narrow cascade, all36 matching visual states and unchanged browser checks on corrected target.
+
+### ANALYSIS-081 / ANALYSIS-082 / ANALYSIS-083
+- 2026-11-29: analysis-005 executed compiled CSS probe; base specificity defeats interaction/responsive states, shared rules no longer reach other views, neutral light contrast4.3729.
+- QA-008 independently confirms source scope/precedence and token contrast. All three break task5.4; gated for correction after frozen reports.
+- Next: restore shared families globally, preserve Ongoing overrides and neutral/palette precedence; rerun probe and full remaining runtime/visual acceptance.
+- 2026-11-30: explicit continuation after token exhaustion; DEV-009 assigned first correction of these three findings. QA-141/142/143 retained as duplicates; independent QA-009 / analysis-006 reserved.
+- 2026-11-30: DEV-009 frozen; 486 units, production build and compiled cascade probe pass. Independent rechecks assigned; one-pixel capture difference remains unexplained. Target identity is in dev-009.md and reviewer assignments.
+
+- 2026-11-30 closure: DEV-009 restored shared global families, coherent scoped interaction states and neutral-only footer foreground. Analysis-006 independently reproduced exact baseline computed styles across four widths, both themes and all palettes.
+- QA-013 independently passed486 dashboard units, production build, zero-warning Release,500 .NET tests and unchanged61 browser tests, including both-theme palette/shared/missing footer contrast. ORCH-002 and ANALYSIS-083 are verified; QA-143 retained as duplicate.
+- QA-015 independently accepted all36 fresh baseline pairs:36 matching dimensions,17 pixel-identical; remaining pixels are date/time glyphs and negligible antialiasing. Expanded dark/light desktop cards364x245 match baseline; ORCH-003 verified without inventing a cause for the historical one-pixel capture.
+- QA-016 independently reviewed parent-executed actual Angular style results on frozen DLL110DFC6359DC37D790A19C78A6D3FB59F15391ECA7CF8452F1764FF06B0C3605. Both themes/four widths and open/hover/focus/shared styles pass. ANALYSIS-081/082 verified; QA-141/142 remain duplicates. Earlier probe failures were selector/lifecycle harness errors, not product changes.
+- Standalone realtime repeat passed10/10 in50.6sec under its ten-minute bound; source remained20e130770898 / a227afec2a97. Raw logs remain ignored. Source-only identity59decf624302 / a227afec2a97 carries into the final docs-only status change.
+

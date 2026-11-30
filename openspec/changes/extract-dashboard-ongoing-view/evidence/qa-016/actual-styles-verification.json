@@ -1,0 +1,66 @@
+{
+  "appSha256": "110DFC6359DC37D790A19C78A6D3FB59F15391ECA7CF8452F1764FF06B0C3605",
+  "actualViewThemeWidthCases": 8,
+  "checks": [
+    {
+      "viewport": "dark-1440",
+      "columns": 4,
+      "gridGap": "16px",
+      "status": "passed"
+    },
+    {
+      "viewport": "dark-1100",
+      "columns": 4,
+      "gridGap": "12px",
+      "status": "passed"
+    },
+    {
+      "viewport": "dark-850",
+      "columns": 2,
+      "gridGap": "12px",
+      "status": "passed"
+    },
+    {
+      "viewport": "dark-600",
+      "columns": 2,
+      "gridGap": "10px",
+      "status": "passed"
+    },
+    {
+      "viewport": "light-1440",
+      "columns": 4,
+      "gridGap": "16px",
+      "status": "passed"
+    },
+    {
+      "viewport": "light-1100",
+      "columns": 4,
+      "gridGap": "12px",
+      "status": "passed"
+    },
+    {
+      "viewport": "light-850",
+      "columns": 2,
+      "gridGap": "12px",
+      "status": "passed"
+    },
+    {
+      "viewport": "light-600",
+      "columns": 2,
+      "gridGap": "10px",
+      "status": "passed"
+    },
+    {
+      "theme": "dark",
+      "moveSummary": "open/hover feedback passed",
+      "cardHover": "passed",
+      "actionFocusHover": "passed"
+    },
+    {
+      "theme": "light",
+      "moveSummary": "open/hover feedback passed",
+      "cardHover": "passed",
+      "actionFocusHover": "passed"
+    }
+  ]
+}

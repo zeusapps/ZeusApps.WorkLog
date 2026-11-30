@@ -1,0 +1,457 @@
+[
+  {
+    "name": "ongoing-board-default-dark-1440.png",
+    "width": 1126,
+    "height": 901,
+    "dimensionMatch": true,
+    "differentPixels": 244,
+    "differentPercent": 0.0241,
+    "maxChannelDelta": 205,
+    "differenceBounds": [
+      682,
+      245,
+      1068,
+      811
+    ]
+  },
+  {
+    "name": "ongoing-board-default-dark-600.png",
+    "width": 505,
+    "height": 901,
+    "dimensionMatch": true,
+    "differentPixels": 29,
+    "differentPercent": 0.0064,
+    "maxChannelDelta": 178,
+    "differenceBounds": [
+      447,
+      823,
+      451,
+      828
+    ]
+  },
+  {
+    "name": "ongoing-board-default-light-1440.png",
+    "width": 1126,
+    "height": 901,
+    "dimensionMatch": true,
+    "differentPixels": 244,
+    "differentPercent": 0.0241,
+    "maxChannelDelta": 209,
+    "differenceBounds": [
+      682,
+      245,
+      1068,
+      811
+    ]
+  },
+  {
+    "name": "ongoing-board-default-light-600.png",
+    "width": 505,
+    "height": 901,
+    "dimensionMatch": true,
+    "differentPixels": 29,
+    "differentPercent": 0.0064,
+    "maxChannelDelta": 138,
+    "differenceBounds": [
+      447,
+      823,
+      451,
+      828
+    ]
+  },
+  {
+    "name": "ongoing-board-empty-filter-dark-1440.png",
+    "width": 1126,
+    "height": 175,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-empty-filter-dark-600.png",
+    "width": 505,
+    "height": 454,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-empty-filter-light-1440.png",
+    "width": 1126,
+    "height": 175,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-empty-filter-light-600.png",
+    "width": 505,
+    "height": 454,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-expanded-adhoc-dark-1440.png",
+    "width": 364,
+    "height": 245,
+    "dimensionMatch": true,
+    "differentPixels": 187,
+    "differentPercent": 0.2097,
+    "maxChannelDelta": 205,
+    "differenceBounds": [
+      79,
+      147,
+      306,
+      229
+    ]
+  },
+  {
+    "name": "ongoing-board-expanded-adhoc-dark-600.png",
+    "width": 505,
+    "height": 243,
+    "dimensionMatch": true,
+    "differentPixels": 180,
+    "differentPercent": 0.1467,
+    "maxChannelDelta": 192,
+    "differenceBounds": [
+      78,
+      147,
+      451,
+      228
+    ]
+  },
+  {
+    "name": "ongoing-board-expanded-adhoc-light-1440.png",
+    "width": 364,
+    "height": 245,
+    "dimensionMatch": true,
+    "differentPixels": 187,
+    "differentPercent": 0.2097,
+    "maxChannelDelta": 217,
+    "differenceBounds": [
+      79,
+      147,
+      306,
+      229
+    ]
+  },
+  {
+    "name": "ongoing-board-expanded-adhoc-light-600.png",
+    "width": 505,
+    "height": 243,
+    "dimensionMatch": true,
+    "differentPixels": 179,
+    "differentPercent": 0.1459,
+    "maxChannelDelta": 217,
+    "differenceBounds": [
+      78,
+      147,
+      451,
+      228
+    ]
+  },
+  {
+    "name": "ongoing-board-filtered-dark-1440.png",
+    "width": 1126,
+    "height": 290,
+    "dimensionMatch": true,
+    "differentPixels": 32,
+    "differentPercent": 0.0098,
+    "maxChannelDelta": 205,
+    "differenceBounds": [
+      682,
+      268,
+      687,
+      274
+    ]
+  },
+  {
+    "name": "ongoing-board-filtered-dark-600.png",
+    "width": 505,
+    "height": 567,
+    "dimensionMatch": true,
+    "differentPixels": 29,
+    "differentPercent": 0.0101,
+    "maxChannelDelta": 178,
+    "differenceBounds": [
+      447,
+      436,
+      451,
+      441
+    ]
+  },
+  {
+    "name": "ongoing-board-filtered-light-1440.png",
+    "width": 1126,
+    "height": 290,
+    "dimensionMatch": true,
+    "differentPixels": 32,
+    "differentPercent": 0.0098,
+    "maxChannelDelta": 191,
+    "differenceBounds": [
+      682,
+      268,
+      687,
+      274
+    ]
+  },
+  {
+    "name": "ongoing-board-filtered-light-600.png",
+    "width": 505,
+    "height": 567,
+    "dimensionMatch": true,
+    "differentPixels": 29,
+    "differentPercent": 0.0101,
+    "maxChannelDelta": 138,
+    "differenceBounds": [
+      447,
+      436,
+      451,
+      441
+    ]
+  },
+  {
+    "name": "ongoing-board-truncated-filtered-dark-1440.png",
+    "width": 1126,
+    "height": 224,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-truncated-filtered-dark-600.png",
+    "width": 505,
+    "height": 503,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-truncated-filtered-light-1440.png",
+    "width": 1126,
+    "height": 224,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-board-truncated-filtered-light-600.png",
+    "width": 505,
+    "height": 503,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-daily-today-blockers-dark-1440.png",
+    "width": 1126,
+    "height": 1376,
+    "dimensionMatch": true,
+    "differentPixels": 814,
+    "differentPercent": 0.0525,
+    "maxChannelDelta": 167,
+    "differenceBounds": [
+      673,
+      78,
+      816,
+      99
+    ]
+  },
+  {
+    "name": "ongoing-daily-today-blockers-dark-600.png",
+    "width": 505,
+    "height": 2355,
+    "dimensionMatch": true,
+    "differentPixels": 814,
+    "differentPercent": 0.0684,
+    "maxChannelDelta": 167,
+    "differenceBounds": [
+      114,
+      1360,
+      257,
+      1381
+    ]
+  },
+  {
+    "name": "ongoing-daily-today-blockers-light-1440.png",
+    "width": 1126,
+    "height": 1376,
+    "dimensionMatch": true,
+    "differentPixels": 812,
+    "differentPercent": 0.0524,
+    "maxChannelDelta": 168,
+    "differenceBounds": [
+      673,
+      78,
+      816,
+      99
+    ]
+  },
+  {
+    "name": "ongoing-daily-today-blockers-light-600.png",
+    "width": 505,
+    "height": 2355,
+    "dimensionMatch": true,
+    "differentPixels": 812,
+    "differentPercent": 0.0683,
+    "maxChannelDelta": 168,
+    "differenceBounds": [
+      114,
+      1360,
+      257,
+      1381
+    ]
+  },
+  {
+    "name": "ongoing-inbox-active-dark-1440.png",
+    "width": 1126,
+    "height": 300,
+    "dimensionMatch": true,
+    "differentPixels": 3,
+    "differentPercent": 0.0009,
+    "maxChannelDelta": 1,
+    "differenceBounds": [
+      767,
+      31,
+      769,
+      33
+    ]
+  },
+  {
+    "name": "ongoing-inbox-active-dark-600.png",
+    "width": 505,
+    "height": 332,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-active-light-1440.png",
+    "width": 1126,
+    "height": 300,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-active-light-600.png",
+    "width": 505,
+    "height": 332,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-all-dark-1440.png",
+    "width": 1126,
+    "height": 300,
+    "dimensionMatch": true,
+    "differentPixels": 3,
+    "differentPercent": 0.0009,
+    "maxChannelDelta": 1,
+    "differenceBounds": [
+      767,
+      31,
+      769,
+      33
+    ]
+  },
+  {
+    "name": "ongoing-inbox-all-dark-600.png",
+    "width": 505,
+    "height": 332,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-all-light-1440.png",
+    "width": 1126,
+    "height": 300,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-all-light-600.png",
+    "width": 505,
+    "height": 332,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-archived-dark-1440.png",
+    "width": 1126,
+    "height": 256,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-archived-dark-600.png",
+    "width": 505,
+    "height": 287,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  },
+  {
+    "name": "ongoing-inbox-archived-light-1440.png",
+    "width": 1126,
+    "height": 256,
+    "dimensionMatch": true,
+    "differentPixels": 2,
+    "differentPercent": 0.0007,
+    "maxChannelDelta": 1,
+    "differenceBounds": [
+      768,
+      32,
+      768,
+      57
+    ]
+  },
+  {
+    "name": "ongoing-inbox-archived-light-600.png",
+    "width": 505,
+    "height": 287,
+    "dimensionMatch": true,
+    "differentPixels": 0,
+    "differentPercent": 0,
+    "maxChannelDelta": 0,
+    "differenceBounds": null
+  }
+]

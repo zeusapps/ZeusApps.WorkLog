@@ -186,9 +186,9 @@ describe("Angular workspace behavior", () => {
   });
   it("scopes active changes without manufacturing journal activity", () => {
     const { app, fixture } = setup();
-    expect(app.activeChanges()).toHaveLength(1);
+    expect(app["store"].activeChanges()).toHaveLength(1);
     seed({ selectedRepos: ["other"] });
-    expect(app.activeChanges()).toHaveLength(0);
+    expect(app["store"].activeChanges()).toHaveLength(0);
     fixture.destroy();
   });
 });

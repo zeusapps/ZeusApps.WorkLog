@@ -1,0 +1,457 @@
+{
+  "appSha256": "110DFC6359DC37D790A19C78A6D3FB59F15391ECA7CF8452F1764FF06B0C3605",
+  "views": {
+    "dark-1440": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "269.5px 269.5px 269.5px 269.5px",
+        "gap": "16px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "269.5px 269.5px 269.5px 269.5px",
+          "gap": "16px"
+        },
+        "card": {
+          "padding": "19px 21px",
+          "minHeight": "130px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "dark-1100": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "204.25px 204.25px 204.25px 204.25px",
+        "gap": "12px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "204.25px 204.25px 204.25px 204.25px",
+          "gap": "12px"
+        },
+        "card": {
+          "padding": "16px",
+          "minHeight": "120px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "dark-850": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "360.5px 360.5px",
+        "gap": "12px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "360.5px 360.5px",
+          "gap": "12px"
+        },
+        "card": {
+          "padding": "16px",
+          "minHeight": "120px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "dark-600": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "247.5px 247.5px",
+        "gap": "10px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "247.5px 247.5px",
+          "gap": "10px"
+        },
+        "card": {
+          "padding": "14px",
+          "minHeight": "115px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "light-1440": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "269.5px 269.5px 269.5px 269.5px",
+        "gap": "16px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "269.5px 269.5px 269.5px 269.5px",
+          "gap": "16px"
+        },
+        "card": {
+          "padding": "19px 21px",
+          "minHeight": "130px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "light-1100": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "204.25px 204.25px 204.25px 204.25px",
+        "gap": "12px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "204.25px 204.25px 204.25px 204.25px",
+          "gap": "12px"
+        },
+        "card": {
+          "padding": "16px",
+          "minHeight": "120px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "light-850": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "360.5px 360.5px",
+        "gap": "12px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "360.5px 360.5px",
+          "gap": "12px"
+        },
+        "card": {
+          "padding": "16px",
+          "minHeight": "120px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    },
+    "light-600": {
+      "announcer": {
+        "position": "absolute",
+        "width": "1px",
+        "height": "1px",
+        "clipPath": "inset(50%)"
+      },
+      "ongoing": {
+        "display": "grid",
+        "gridTemplateColumns": "247.5px 247.5px",
+        "gap": "10px"
+      },
+      "history": {
+        "stats": {
+          "display": "grid",
+          "gridTemplateColumns": "247.5px 247.5px",
+          "gap": "10px"
+        },
+        "card": {
+          "padding": "14px",
+          "minHeight": "115px"
+        },
+        "dot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      },
+      "archive": {
+        "title": {
+          "fontSize": "17px",
+          "lineHeight": "25.5px"
+        },
+        "repository": {
+          "fontSize": "10px",
+          "lineHeight": "15px"
+        },
+        "documents": {
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      "daily": {
+        "statusDot": {
+          "width": "5px",
+          "height": "5px",
+          "display": "block"
+        }
+      }
+    }
+  },
+  "interactions": {
+    "dark": {
+      "summaryBase": {
+        "color": "rgb(164, 179, 193)",
+        "borderTopColor": "rgb(48, 65, 79)"
+      },
+      "summaryOpenHover": {
+        "color": "rgb(122, 205, 187)",
+        "borderTopColor": "rgb(54, 93, 80)"
+      },
+      "cardHover": {
+        "borderTopColor": "rgb(53, 87, 80)",
+        "boxShadow": "rgba(24, 63, 58, 0.027) 0px 5.0982px 15.0691px 0px"
+      },
+      "actionFocus": {
+        "color": "rgb(122, 205, 187)",
+        "backgroundColor": "rgb(29, 44, 56)"
+      },
+      "actionHover": {
+        "color": "rgb(122, 205, 187)",
+        "backgroundColor": "rgb(29, 44, 56)"
+      }
+    },
+    "light": {
+      "summaryBase": {
+        "color": "rgb(101, 121, 135)",
+        "borderTopColor": "rgb(223, 230, 235)"
+      },
+      "summaryOpenHover": {
+        "color": "rgb(25, 126, 118)",
+        "borderTopColor": "rgb(196, 218, 207)"
+      },
+      "cardHover": {
+        "borderTopColor": "rgb(209, 224, 220)",
+        "boxShadow": "rgba(25, 62, 61, 0.024) 0px 4.10013px 11.8254px 0px"
+      },
+      "actionFocus": {
+        "color": "rgb(25, 126, 118)",
+        "backgroundColor": "rgb(238, 243, 245)"
+      },
+      "actionHover": {
+        "color": "rgb(25, 126, 118)",
+        "backgroundColor": "rgb(238, 243, 245)"
+      }
+    }
+  },
+  "checks": [
+    "actual Angular app with frozen Release DLL",
+    "Ongoing, Shell, History, Archive and Daily",
+    "1440/1100/850/600 px in dark and light themes",
+    "move summary open/hover, card hover and action focus/hover"
+  ]
+}

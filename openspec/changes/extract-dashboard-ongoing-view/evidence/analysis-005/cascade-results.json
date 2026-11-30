@@ -1,0 +1,54 @@
+{
+  "evidenceType": "isolated representative DOM using baseline global source and current compiled global/component CSS",
+  "viewportWidth": 1100,
+  "baseline-source": {
+    "openSummaryColor": "rgb(0, 128, 128)",
+    "openSummaryBorder": "rgb(0, 150, 0)",
+    "statSmallFontSize": "8px",
+    "shared": {
+      "announcerPosition": "absolute",
+      "announcerClipPath": "inset(50%)",
+      "historyStatsDisplay": "grid",
+      "historyStatPadding": "16px",
+      "archiveTitleFontSize": "17px",
+      "archiveRepositoryFontSize": "10px",
+      "archiveDocumentsDisplay": "flex",
+      "statusDotWidth": "5px",
+      "statusDotBackground": "rgb(168, 185, 195)"
+    },
+    "focusedButton": {
+      "color": "rgb(0, 128, 128)",
+      "background": "rgb(220, 220, 220)"
+    },
+    "hoveredCardBorder": "rgb(0, 150, 0)",
+    "neutralFooter": {
+      "dark": { "color": "rgb(192, 206, 217)", "background": "rgb(26, 39, 50)", "ratio": 9.471005467033022 },
+      "light": { "color": "rgb(82, 108, 123)", "background": "rgb(250, 251, 253)", "ratio": 5.351737838111875 }
+    }
+  },
+  "current-compiled": {
+    "openSummaryColor": "rgb(100, 100, 100)",
+    "openSummaryBorder": "rgb(90, 90, 90)",
+    "statSmallFontSize": "9px",
+    "shared": {
+      "announcerPosition": "static",
+      "announcerClipPath": "none",
+      "historyStatsDisplay": "block",
+      "historyStatPadding": "0px",
+      "archiveTitleFontSize": "14px",
+      "archiveRepositoryFontSize": "14px",
+      "archiveDocumentsDisplay": "block",
+      "statusDotWidth": "auto",
+      "statusDotBackground": "rgba(0, 0, 0, 0)"
+    },
+    "focusedButton": {
+      "color": "rgb(20, 20, 20)",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "hoveredCardBorder": "rgb(90, 90, 90)",
+    "neutralFooter": {
+      "dark": { "color": "rgb(164, 179, 193)", "background": "rgb(26, 39, 50)", "ratio": 7.098014471246568 },
+      "light": { "color": "rgb(101, 121, 135)", "background": "rgb(250, 251, 253)", "ratio": 4.372879426762946 }
+    }
+  }
+}

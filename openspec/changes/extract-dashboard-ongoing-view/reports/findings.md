@@ -3,20 +3,21 @@
 ## Current orchestrator
 
 - Client / version: Codex CLI 0.172.0
-- Session identity: codex-ongoing-resume-20261129
-- Since (UTC): 2026-11-29T18:19:48Z
-- Previous owner: codex-ongoing-20261128; token exhaustion, resumed at user request.
+- Session identity: codex-ongoing-resume-20261130
+- Since (UTC): 2026-11-30T11:09:56Z
+- Previous owner: codex-ongoing-resume-20261129; explicit user handoff confirmed.
 
 ## Current state
 
-- Groups 1-4 accepted: 18/27 tasks. Shared projections/timer target has 483 passing units and production build.
-- QA-006 / analysis-003 cover unchanged projection/timer behavior; QA-007 verifies four-file lifecycle/routing correction; analysis-004 verifies final-instance routing and assertions.
-- ANALYSIS-041/042 verified; QA-101/102/103 retained as duplicates. No open blockers.
-- Earlier state/capture milestone c70f1bb remains historical coverage, including QA-004 Ongoing disposal and QA-003 isolated capture replay.
-- Groups 5-6 next: view/styles/DOM extraction, 36-state comparison, unchanged browser suites, full Release checks and documentation.
-- Browser first baseline attempt failed, fresh full retry passed 61/61; original failure attachments unavailable, log retained (ORCH-001).
-- Original algorithms, browser assertions, APIs and preference schema remain unchanged.
-- Required validation authorized. No installation, publication, archive or live-agent evaluation authorized.
+- All implementation, runtime, visual and final documentation gates pass: 26 of 27 tasks complete. Only the scoped commit and completion record remain.
+- Passed: 486 dashboard units, production build, zero-warning Release build, 500 .NET tests, full61 browser suite and standalone10 realtime repeat.
+- QA-013, QA-015 and QA-016 plus analysis-006 accept source target; groups1-4 remain covered by unchanged checkpoint44b26d8 and earlier accepted reports.
+- Full36 visual matrix: all dimensions match,17 pixel-identical; remaining changes are fixture-relative date glyphs and tiny antialias differences. Expanded desktop card364x245 matches baseline.
+- Actual application styles pass both themes at1440/1100/850/600: interactions, hidden announcer, shared History/Archive/Daily primitives. Overview/History statistics have4/2 columns; board captures retain3 desktop/1 narrow.
+- All17 findings triaged:10 verified,7 duplicates, no open blockers or unapproved deferrals. Resolved histories are in findings-archive.md.
+- DEV-010 changes only roadmap completion status. Final documentation reviews QA-010 and analysis-007 pass; unchanged source identity 59decf624302 / a227afec2a97 carries all runtime evidence.
+- Full final docs target:a91aa07c36e6 / a227afec2a97, baseline44b26d8. Final scoped commit pending.
+- No installation, publication, archive, migration or live-agent evaluation is planned or authorized.
 
 ## Assignments and reservations
 
@@ -40,6 +41,22 @@
 | DEV-007 | developer | Codex / gpt-6-luna | none: role default | ANALYSIS-041/042; duplicates QA-101/102/103 | scheduler/shell/reliability specs; evidence/dev-007.md | none | returned; frozen |
 | QA-REV-007 | QA | Codex / gpt-6-luna | none: role default | functional recheck ANALYSIS-041/042 and QA duplicates | reports/qa-007.md, evidence/qa-007/ | QA-121 through QA-140 | assigned |
 | ANALYSIS-REV-004 | code-analyzer | Codex / gpt-6.1-sol | none: role default | narrowed self-routing recheck ANALYSIS-042 | reports/analysis-004.md, evidence/analysis-004/ | ANALYSIS-061 through ANALYSIS-080 | assigned |
+| DEV-008 | developer | Codex / gpt-6-luna | none: role default | 5.1-5.5 implementation, 6.1-6.3 acceptance/docs; baseline 44b26d8 | dashboard/src/, roadmap/architecture, evidence/dev-008.md, screenshots/dev-008/ | none; return concerns | returned; frozen |
+| QA-REV-008 | QA | Codex / gpt-6-luna | none: role default | final groups 5-6, runtime/visual acceptance | reports/qa-008.md, evidence/qa-008/, screenshots/qa-008/ | QA-141 through QA-160 | returned; CSS blockers |
+| ANALYSIS-REV-005 | code-analyzer | Codex / gpt-6.1-sol | none: role default | final groups 5-6 ownership/styles/assertion review | reports/analysis-005.md, evidence/analysis-005/ | ANALYSIS-081 through ANALYSIS-100 | returned; CSS blockers |
+
+| DEV-009 | developer | Codex / gpt-6-luna | none: role default | ANALYSIS-081/082/083 correction and 6.3 ownership documentation | styles.scss, ongoing-view.scss, roadmap; evidence/dev-009.md, screenshots/dev-009/ | none | returned; frozen |
+| QA-REV-009 | QA | Codex / gpt-6-luna | none: role default | final CSS correction and remaining runtime/visual acceptance | reports/qa-009.md, evidence/qa-009/, screenshots/qa-009/ | QA-161 through QA-180 | interrupted; allocation retired; executed npm/Release checks retained |
+| ANALYSIS-REV-006 | code-analyzer | Codex / gpt-6.1-sol | none: role default | ANALYSIS-081/082/083 recheck and final coherence | reports/analysis-006.md, evidence/analysis-006/ | ANALYSIS-101 through ANALYSIS-120 | returned; all rechecks pass |
+| DEV-010 | developer | Codex / gpt-6-luna | none: role default | 6.3 final roadmap status after runtime/visual acceptance | docs/roadmaps/dashboard-modernization.md; evidence/dev-010.md | none | returned; docs-only final status complete |
+| QA-REV-010 | QA | Codex / gpt-6-luna | none: role default | 6.3-6.4 final documentation and completion hygiene | reports/qa-010.md, evidence/qa-010/ | QA-181 through QA-200 | returned; documentation and whole-change hygiene pass |
+| ANALYSIS-REV-007 | code-analyzer | Codex / gpt-6.1-sol | none: role default | 6.3-6.4 final documentation coherence | reports/analysis-007.md, evidence/analysis-007/ | ANALYSIS-121 through ANALYSIS-140 | returned; final documentation coherence passes |
+| QA-REV-011 | QA | Codex / gpt-6-luna | none: role default | resume browser fixture, actual-view and full36 acceptance | reports/qa-011.md, evidence/qa-011/, screenshots/qa-011/ | QA-201 through QA-220 | interrupted after full61 pass; allocation retired |
+| QA-REV-012 | QA | Codex / gpt-6-luna | none: role default | independent full36 capture and one-pixel geometry investigation | reports/qa-012.md, evidence/qa-012/, screenshots/qa-012/ | QA-221 through QA-240 | interrupted after seeder launch failure; allocation retired |
+| QA-REV-013 | QA | Codex / gpt-6-luna | none: role default | preserve executed functional evidence and recover pending realtime run | reports/qa-013.md, evidence/qa-013/ | QA-241 through QA-260 | returned; executed checks pass, explicit visual/realtime gaps |
+| QA-REV-014 | QA | Codex / gpt-6-luna | none: role default | independent visual/geometry review and actual-style checks; orchestrator may execute required fixture commands | reports/qa-014.md, evidence/qa-014/, screenshots/qa-014/ | QA-261 through QA-280 | returned partial before successful parent capture |
+| QA-REV-015 | QA | Codex / gpt-6-luna | none: role default | superseding full36 review, one-pixel analysis and actual application shared-style checks | reports/qa-015.md, evidence/qa-015/, screenshots/qa-015/ | QA-281 through QA-300 | returned; visual36 pass, actual styles pending |
+| QA-REV-016 | QA | Codex / gpt-6-luna | none: role default | focused actual application styles and ANALYSIS-081/082 recheck | reports/qa-016.md, evidence/qa-016/; ignored actual-style probe | QA-301 through QA-320 | returned; all assigned actual/visual checks pass |
 
 ## Summary
 
@@ -51,18 +68,32 @@
 | QA-021 | reports/qa-002.md, reports/qa-004.md | 2.6, teardown publication | warning | canonical ANALYSIS-001 resolved | duplicate | orchestrator | QA-004 verifies canonical and duplicate |
 | ANALYSIS-041 | reports/analysis-003.md, reports/qa-006.md | 4.4 teardown | warning | blocks required lifecycle | verified | orchestrator | QA-007 / analysis-004 |
 | ANALYSIS-042 | reports/analysis-003.md | 4.2 assertion preservation | warning | blocks required coverage | verified | orchestrator | QA-007 / analysis-004 |
-| QA-101 | reports/qa-006.md | 4.4 | warning | canonical ANALYSIS-041 blocks | duplicate | developer | DEV-007 |
-| QA-102 | reports/qa-006.md | 4.2 | warning | canonical ANALYSIS-042 blocks | duplicate | developer | DEV-007 |
+| QA-101 | reports/qa-006.md | 4.4 | warning | canonical ANALYSIS-041 resolved | duplicate | developer | DEV-007 |
+| QA-102 | reports/qa-006.md | 4.2 | warning | canonical ANALYSIS-042 resolved | duplicate | developer | DEV-007 |
 | QA-103 | reports/qa-006.md | 4.1 startup assertion | warning | canonical ANALYSIS-042 covers startup assertion | duplicate | developer | DEV-007 |
+
+| ORCH-002 | DEV-008 browser-full-escalated.log, reports/qa-013.md | 5.4 footer contrast | warning | resolved | verified | orchestrator | QA-013 unchanged both-theme palette/shared/missing contrast passes |
+
+| ORCH-003 | DEV-008 baseline/final screenshot comparison, reports/qa-015.md | 5.4 desktop responsive cascade | warning | resolved | verified | orchestrator | QA-015 all36 dimensions match; fresh expanded card364x245 |
+
+| ANALYSIS-081 | reports/analysis-005.md, reports/analysis-006.md, reports/qa-016.md | 5.4 interactive/responsive cascade | warning | resolved | verified | orchestrator | independent compiled baseline and actual theme/width/focus checks pass |
+| ANALYSIS-082 | reports/analysis-005.md, reports/analysis-006.md, reports/qa-016.md | 5.4 shared style scope | warning | resolved | verified | orchestrator | independent shared-consumer inventory and actual view measurements pass |
+| ANALYSIS-083 | reports/analysis-005.md, reports/analysis-006.md, reports/qa-013.md | 5.4 neutral footer contrast | warning | resolved | verified | orchestrator | independent compiled colors and unchanged browser contrast pass |
+| QA-141 | reports/qa-008.md | 5.3-5.4 interaction cascade | warning | canonical ANALYSIS-081 resolved | duplicate | developer | QA-008 source inspection |
+| QA-142 | reports/qa-008.md | 5.4 shared style scope | warning | canonical ANALYSIS-082 resolved | duplicate | developer | QA-008 source inventory |
+| QA-143 | reports/qa-008.md | 5.4 neutral contrast | warning | canonical ANALYSIS-083 / ORCH-002 resolved | duplicate | developer | QA-008 token calculation |
 
 ## Finding details and history
 
-No open findings. Resolved history is in findings-archive.md.
+No open findings. Resolved histories and failed attempts are preserved in [findings-archive.md](findings-archive.md).
 
 ## Completion assessment
 
-- Groups 1-4 accepted; groups 5-6 remain.
-- Current evidence: QA-006 / analysis-003 plus QA-007 / analysis-004 correction coverage.
-- All reported findings triaged and resolved; no open blocker.
-- No provider restriction or scope deferral established.
-- Local checkpoint follows hygiene scan; no push.
+- Required implementation, build, runtime and visual acceptance passed. QA-013 covers486/500/full61; QA-015 all36 comparisons; QA-016 independently reviews actual-app styles and standalone10 repeat evidence; analysis-006 covers structural ownership and compiled cascade.
+- Reports map to unchanged source identity 59decf624302 / a227afec2a97. QA-010 and analysis-007 pass the subsequent roadmap status change on full target a91aa07c36e6 / a227afec2a97 and explicitly carry unaffected source coverage.
+- Earlier groups1-4 remain the accepted checkpoint44b26d8: QA-006/analysis-003 and QA-007/analysis-004 correction coverage. No earlier assertion or algorithm changed.
+- All17 findings are accounted for:10 verified and7 retained duplicates. No unresolved blocker, provider restriction, scope deferral, migration or missing runtime acceptance remains.
+- QA-016's four/two-column measurements refer to overview/History stat grids; Ongoing board captures retain three desktop columns and one narrow column.
+- All final role reports pass; QA-010 also passes whole-change committable hygiene. Only the scoped commit remains, so task 6.4 stays open until that commit exists. No push or archive authorized.
+- Final staged whitespace inspection finds only an existing trailing blank line in historical QA-008; it is preserved under report immutability. Implementation and current artifacts pass the scoped whitespace check.
+- Shared projection/timer checkpoint:44b26d8. Final implementation commit:pending.

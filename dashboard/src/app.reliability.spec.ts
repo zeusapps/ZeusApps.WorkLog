@@ -1737,10 +1737,10 @@ describe("revision-driven updates", () => {
       tickets: [],
     }] , ongoingScope: "[]" });
     app["evaluate"]();
-    expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
+    expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
     TestBed.inject(AppStore).startTimeRefresh();
     await vi.advanceTimersByTimeAsync(1);
-    expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
+    expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
     expect(server.calls).toEqual([]);
     fixture.destroy();
   });
@@ -1755,11 +1755,11 @@ describe("revision-driven updates", () => {
     seed({ activity: [{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }] });
     seed({ activityScope: "[]" });
     app["evaluate"]();
-    const card = app.fullBoard().in_progress.find((item) => item.kind === "change")!;
-    expect(app.quiet(card)).toBe(false);
+    const card = app["store"].fullBoard().in_progress.find((item) => item.kind === "change")!;
+    expect(app["store"].quiet(card)).toBe(false);
     TestBed.inject(AppStore).startTimeRefresh();
     await vi.advanceTimersByTimeAsync(1);
-    expect(app.quiet(card)).toBe(true);
+    expect(app["store"].quiet(card)).toBe(true);
     expect(server.calls).toEqual([]);
 
     seed({ view: "history" });
@@ -1974,16 +1974,16 @@ describe("revision-driven updates", () => {
     seed({ activityScope: "[]" });
     seed({ activityKey: "1|[]" });
     app["evaluate"]();
-    const changeCard = app.fullBoard().in_progress.find((card) => card.kind === "change")!;
-    expect(app.quiet(changeCard)).toBe(false);
-    expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
+    const changeCard = app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!;
+    expect(app["store"].quiet(changeCard)).toBe(false);
+    expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
     primeLiveRevision(app);
 
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
       if (String(input) !== "/api/ongoing/unlinked") return realFetch(input, options);
       server.calls.push({ path: "/api/ongoing/unlinked", method: options?.method ?? "GET", body: options?.body ? JSON.parse(options.body as string) : undefined });
-      return Promise.resolve(Response.json({ entries: app.unlinked(), truncated: false }));
+      return Promise.resolve(Response.json({ entries: app["store"].unlinked(), truncated: false }));
     });
     const liveStatesWereReconciled = [] as boolean[];
     const live = {
@@ -2000,8 +2000,8 @@ describe("revision-driven updates", () => {
         liveStatesWereReconciled.push(
           app.lastSuccessfulRefresh() !== null
           && TestBed.inject(AppStore).historyEvaluatedDate() === "2026-04-06"
-          && app.quiet(app.fullBoard().in_progress.find((card) => card.kind === "change")!)
-          && !app.fullBoard().in_progress.some((card) => card.kind === "adhoc"),
+          && app["store"].quiet(app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!)
+          && !app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc"),
         );
         TestBed.inject(LiveSyncService).setLiveStatus("live");
       }),
@@ -2029,8 +2029,8 @@ describe("revision-driven updates", () => {
     expect(app.view()).toBe("ongoing");
     expect(app.document()?.path).toBe("design.md");
     expect(app.comment()).toBe("Keep this draft");
-    expect(app.quiet(app.fullBoard().in_progress.find((card) => card.kind === "change")!)).toBe(true);
-    expect(app.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
+    expect(app["store"].quiet(app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!)).toBe(true);
+    expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
     expect(server.count("/api/catalog")).toBe(1);
     expect(server.count("/api/state", "PUT")).toBe(0);
     expect(server.calls.some((call) => call.path.includes("observations"))).toBe(false);

@@ -3,9 +3,11 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { App } from "./app";
+import { By } from "@angular/platform-browser";
+import { OngoingView } from "./views/ongoing-view";
 import { seed } from "./state/app-store.testing";
 import { LiveSyncService } from "./state/live-sync";
-import { baselineKey } from "./reviews";
+import { baselineKey, updatedDocuments } from "./reviews";
 import { Catalog, Change, DocumentContent, ReviewItem } from "./models";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
 
@@ -136,7 +138,11 @@ function setup() {
     await app["loadDocument"]({ sourceId: "s", change: "demo", path, variant: "v" });
     app.selectedChange.set(change);
   };
-  return { app, fixture, server, open, navigate, content };
+  const ongoing = () => {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(OngoingView)).componentInstance as OngoingView;
+  };
+  return { app, fixture, server, open, navigate, content, ongoing };
 }
 const changedStarts = (html: string) =>
   Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll<HTMLElement>(".changed-since-read")).map((e) => e.dataset["start"]);
@@ -493,12 +499,12 @@ describe("updated since read", () => {
     // The file was touched: the card sees a different write time, though the content is the same.
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999", [baselineKey("s", "demo", "tasks.md")]: "40:6000" };
     await app.loadReadSummary();
-    expect(app.updatedDocs(change)).toEqual(["design.md"]);
-    expect(app.updatedDocs(other)).toEqual([]);
+    expect(updatedDocuments(change, app.readSummary())).toEqual(["design.md"]);
+    expect(updatedDocuments(other, app.readSummary())).toEqual([]);
     server.calls.length = 0;
     await open("design.md");
     expect(server.marks()).toEqual([["design.md", stored.revision]]);
-    expect(app.updatedDocs(change)).toEqual([]);
+    expect(updatedDocuments(change, app.readSummary())).toEqual([]);
     expect(app.readMarks()).toBeNull();
     fixture.destroy();
   });
@@ -513,13 +519,13 @@ describe("updated since read", () => {
     server.calls.length = 0;
     await open("design.md");
     expect(server.marks()).toEqual([]);
-    expect(app.updatedDocs(change)).toEqual(["design.md"]);
+    expect(updatedDocuments(change, app.readSummary())).toEqual(["design.md"]);
     expect(changedStarts(html(app))).toEqual(["2"]);
     fixture.destroy();
   });
 
   it("shows the chips on change cards", async () => {
-    const { app, server, fixture } = setup();
+    const { app, server, fixture, ongoing } = setup();
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "tasks.md", 2, "Two"), item(archived, "design.md", 3, "Old")], unavailable: [] };
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
     app.ready.set(true);
@@ -539,7 +545,7 @@ describe("updated since read", () => {
 
 describe("open review comments panel", () => {
   it("requests every scope for the selected repositories and groups the active ones by change", async () => {
-    const { app, server, fixture } = setup();
+    const { app, server, fixture, ongoing } = setup();
     server.reviews = {
       items: [item(change, "design.md", 4, "First"), item(change, "design.md", 9, "Second"), item(other, "design.md", 2, "Third"), item(archived, "design.md", 3, "Left behind")],
       unavailable: ["demo/large.md: Document exceeds the 2 MiB read limit."],
@@ -548,9 +554,9 @@ describe("open review comments panel", () => {
     app.ready.set(true);
     await app.loadReviews();
     expect(server.calls.find((c) => c.path === "/api/reviews")!.body).toEqual({ repositories: ["r"], scope: "all" });
-    expect(app.reviewTotal()).toBe(3);
-    expect(app.reviewGroups().map((g) => [g.change, g.count])).toEqual([["demo", 2], ["other", 1]]);
-    expect(app.commentCount(change)).toBe(2);
+    expect(ongoing().reviewTotal()).toBe(3);
+    expect(ongoing().reviewGroups().map((g) => [g.change, g.count])).toEqual([["demo", 2], ["other", 1]]);
+    expect(ongoing().commentCount(change)).toBe(2);
     expect(app.documentCommentCount(change, "design.md")).toBe(2);
     expect(app.documentCommentCount(change, "tasks.md")).toBe(0);
     fixture.detectChanges();
@@ -632,16 +638,16 @@ describe("open review comments panel", () => {
   });
 
   it("drops the comment from the overview after the agent removes its marker", async () => {
-    const { app, server, fixture } = setup();
+    const { app, server, fixture, ongoing } = setup();
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "design.md", 9, "Two")], unavailable: [] };
     app.ready.set(true);
     await app.loadReviews();
     primeLiveRevision(app);
-    expect(app.commentCount(change)).toBe(2);
+    expect(ongoing().commentCount(change)).toBe(2);
     server.reviews = { items: [item(change, "design.md", 9, "Two")], unavailable: [] };
     server.catalog = { ...server.catalog, revision: "2" };
     await sendRevision(app, { documents: 2, dirty: ["documents"] });
-    expect(app.reviewTotal()).toBe(1);
+    expect(ongoing().reviewTotal()).toBe(1);
     fixture.destroy();
   });
 

@@ -1,8 +1,10 @@
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { OngoingView } from "./views/ongoing-view";
 import { AppStore } from "./state/app-store";
 import { seed, updateCatalog, setNow, clockSource } from "./state/app-store.testing";
 import type { BoardCard } from "./board";
@@ -53,6 +55,10 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
   });
   const fixture = TestBed.createComponent(App);
   const app = fixture.componentInstance;
+  const view = TestBed.createComponent(OngoingView).componentInstance;
+  view.rememberBoard.subscribe((order) => app.rememberBoardOrder(order));
+  view.openChange.subscribe(({ change, path }) => void app.openChange(change, path));
+  view.selectCopies.subscribe(({ copies, path }) => app.selectCopies(copies, path));
   setNow(() => now);
   const catalog = {
     repositories: [{ id: repo, label: "api" }], sources: [{ id: "s", repositories: [repo], location: "project", error: null }], changes,
@@ -70,7 +76,7 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
     if (path === "/api/ongoing/unlinked") return Response.json({ snapshot: 7, entries: [], truncated: false });
     throw new Error("Unexpected request: " + path);
   });
-  return { app, fixture, calls, router, element: fixture.nativeElement as HTMLElement };
+  return { app, view, fixture, calls, router, element: fixture.nativeElement as HTMLElement };
 }
 afterEach(() => {
   vi.useRealTimers();
@@ -85,7 +91,7 @@ const saves = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.pat
 
 describe("loading and saving", () => {
   it("loads a 7-day window and the unlinked observations under the timeline's snapshot", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     vi.spyOn(clockSource(), "now");
     await app.loadOngoing();
     const timeline = calls.find((c) => c.path === "/api/timeline")!.body;
@@ -97,7 +103,7 @@ describe("loading and saving", () => {
 
   it("performs no preference save when the board renders, refreshes, or the journal moves", async () => {
     vi.useFakeTimers();
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     fixture.detectChanges();
     await app.loadOngoing();
     seed({ ongoing: [row("t1")], unlinked: [entry("a", 1)] });
@@ -110,17 +116,17 @@ describe("loading and saving", () => {
   });
 
   it("saves nothing about the board for preferences that never had one", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     app.preferences = { schemaVersion: 1, theme: "light" };
     await app["persist"]();
     expect(saves(calls)).toHaveLength(1);
     expect(saves(calls)[0].body).not.toHaveProperty("board");
-    expect(app.boardOrder()).toEqual([]);
+    expect(app["store"].boardOrder()).toEqual([]);
     fixture.destroy();
   });
 
   it("drops the lowest ranks before a save that would exceed 64 KiB", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     const repo2 = "github.com/some-organization/a-long-repository-name";
     const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
     app.preferences = { schemaVersion: 1, positions: { filler: 1 }, documents: { filler: "x".repeat(50000) }, board: { order } };
@@ -130,12 +136,12 @@ describe("loading and saving", () => {
     expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(65536);
     expect(body.board.order.length).toBeLessThan(200);
     expect(body.board.order).toEqual(order.slice(0, body.board.order.length));
-    expect(app.boardOrder()).toEqual(body.board.order);
+    expect(app["store"].boardOrder()).toEqual(body.board.order);
     fixture.destroy();
   });
 
   it("keeps the saved preferences within the server's byte count, which escapes some characters to 6 bytes", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     const repo2 = "github.com/some-organization/a-long-repository-name";
     const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
     app.preferences = {
@@ -160,15 +166,15 @@ describe("loading and saving", () => {
     const doc = (path: string) => ({ path, label: "design", fingerprint: "1:1" });
     const a = change("dup", 0, 9, { sourceId: "a", variant: "va", documents: [doc("design.md")] });
     const b = change("dup", 0, 9, { sourceId: "b", variant: "va", documents: [doc("design.md"), doc("tasks.md")] });
-    const { app, fixture } = setup([a, b]);
-    const dup = app.fullBoard().proposed[0];
-    app.openCard(dup, "tasks.md");
+    const { app, view, fixture } = setup([a, b]);
+    const dup = app["store"].fullBoard().proposed[0];
+    view.openCard(dup, "tasks.md");
     expect(app.copies()).toEqual([]);
-    app.openCard(dup, "design.md");
+    view.openCard(dup, "design.md");
     expect(app.copies().map((c) => c.sourceId)).toEqual(["a", "b"]);
     expect(new Set(app.copies().map((copy, index) => app.trackCopy(index, copy))).size).toBe(2);
     expect(app.copyPath).toBe("design.md");
-    app.openCard(dup, "tasks.md");
+    view.openCard(dup, "tasks.md");
     expect(app.copies()).toEqual([]);
     expect(app.copyPath).toBeUndefined();
     fixture.destroy();
@@ -178,7 +184,7 @@ describe("loading and saving", () => {
     const doc = (path: string) => ({ path, label: path, fingerprint: "1:1" });
     const first = change("dup", 0, 9, { sourceId: "a", variant: "one", documents: [doc("specs/nested.md")] });
     const second = change("dup", 0, 9, { sourceId: "a", variant: "two", documents: [doc("specs/nested.md")] });
-    const { app, fixture, router } = setup([first, second]);
+    const { app, view, fixture, router } = setup([first, second]);
     router.url = "/history?source=a&change=dup&doc=specs%2Fnested.md";
 
     await app["routeChanged"]();
@@ -192,7 +198,7 @@ describe("loading and saving", () => {
   });
 
   it("loads a saved order and keeps it in later saves", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     const order = ["change:github.com/acme/api/second"];
     app.preferences = { schemaVersion: 1, board: { order } };
     seed({ boardOrder: order });
@@ -204,7 +210,7 @@ describe("loading and saving", () => {
 
 describe("board rendering", () => {
   it("lays out columns with counts, change cards in their stage, and the latest activity of each card", () => {
-    const { app, fixture, element } = setup();
+    const { app, view, fixture, element } = setup();
     fixture.detectChanges();
     expect(Array.from(element.querySelectorAll(".board-column-heading h3")).map((h) => h.textContent)).toEqual(["Proposed", "In progress", "Done"]);
     expect(cardTitles(element, "proposed")).toEqual(["Proposal"]);
@@ -217,12 +223,12 @@ describe("board rendering", () => {
     expect(busy.querySelector("[data-testid=card-date]")!.textContent).toContain("27 Oct 2026");
     expect(element.querySelector('[data-card-key="change:github.com/acme/api/proposal"] [data-testid=card-date]')!.textContent).toContain("No activity recorded");
     expect(element.textContent).not.toContain("Pick up where you left off");
-    expect(app.boardTotal()).toBe(4);
+    expect(app["store"].boardTotal()).toBe(4);
     fixture.destroy();
   });
 
   it("shows both facts when task progress and recorded status disagree", () => {
-    const { app, fixture, element } = setup([change("mixed", 3, 9)]);
+    const { app, view, fixture, element } = setup([change("mixed", 3, 9)]);
     seed({ activity: [activity("mixed", 1, "done")] });
     fixture.detectChanges();
     const card = element.querySelector('[data-card-key="change:github.com/acme/api/mixed"]')!;
@@ -233,7 +239,7 @@ describe("board rendering", () => {
   });
 
   it("shows ticket, follow-up, and ad-hoc cards with their labels and dates", () => {
-    const { app, fixture, element } = setup([change("shipped", 3, 3, { archived: true, archivedOn: "2026-10-01" })]);
+    const { app, view, fixture, element } = setup([change("shipped", 3, 3, { archived: true, archivedOn: "2026-10-01" })]);
     seed({ ongoing: [row("DEP-12", { lastAt: daysAgo(2) }), row("follow", { changes: ["shipped"], lastAt: daysAgo(1), title: "DEP-30" })], unlinked: [entry("a", 6, { status: "done", summary: "Cleaned up flaky tests", extractedTicketId: "DEP-99" })] });
     fixture.detectChanges();
     const tickets = Array.from(element.querySelectorAll('[data-kind="ticket"]')) as HTMLElement[];
@@ -250,7 +256,7 @@ describe("board rendering", () => {
 
   it("uses stable shared palette cues for sidebar and distinct repository labels across card kinds", () => {
     const shared = change("shared", 0, 9, { repositories: [repo, "github.com/acme/other", repo] });
-    const { app, fixture, element } = setup([shared, change("single", 0, 9), change("unlinked", 0, 9, { repositories: [] })]);
+    const { app, view, fixture, element } = setup([shared, change("single", 0, 9), change("unlinked", 0, 9, { repositories: [] })]);
     updateCatalog((catalog) => ({
       ...catalog!,
       repositories: [
@@ -310,7 +316,7 @@ describe("board rendering", () => {
   });
 
   it("expands an ad-hoc card in place and opens the drill-down for a ticket card", () => {
-    const { app, fixture, element } = setup([]);
+    const { app, view, fixture, element } = setup([]);
     seed({ ongoing: [row("DEP-12")], unlinked: [entry("a", 1, { summary: "A longer summary of the work", agent: "codex", branch: "feature/x" })] });
     fixture.detectChanges();
     element.querySelector<HTMLButtonElement>('[data-kind="adhoc"] .change-title')!.click();
@@ -321,12 +327,12 @@ describe("board rendering", () => {
     expect(details.textContent).toContain("feature/x");
     const open = vi.spyOn(app, "openItem").mockResolvedValue();
     element.querySelector<HTMLButtonElement>('[data-kind="ticket"] .change-title')!.click();
-    expect(open).toHaveBeenCalledWith(app.ongoing()[0], undefined, true);
+    expect(open).toHaveBeenCalledWith(app["store"].ongoing()[0], undefined, true);
     fixture.destroy();
   });
 
   it("shows the quiet indication only on In-progress change cards, and the no-activity note on Proposed ones", () => {
-    const { app, fixture, element } = setup([change("quiet", 0, 9), change("finished", 9, 9), change("idea", 0, 9)]);
+    const { app, view, fixture, element } = setup([change("quiet", 0, 9), change("finished", 9, 9), change("idea", 0, 9)]);
     seed({ activity: [activity("quiet", 20), activity("finished", 20)] });
     fixture.detectChanges();
     const chips = (name: string) => Array.from(element.querySelector(`[data-card-key="change:github.com/acme/api/${name}"]`)!.querySelectorAll(".quiet-chip")).map((c) => c.textContent!.trim());
@@ -338,7 +344,7 @@ describe("board rendering", () => {
   });
 
   it("notes truncated unlinked work and hides the note otherwise", () => {
-    const { app, fixture, element } = setup();
+    const { app, view, fixture, element } = setup();
     fixture.detectChanges();
     expect(element.querySelector("[data-testid=board-truncated]")).toBeNull();
     seed({ unlinkedTruncated: true });
@@ -361,7 +367,7 @@ describe("board rendering", () => {
   });
 
   it("filters every column, shows that the filter is active, and clears it", () => {
-    const { app, fixture, element } = setup();
+    const { app, view, fixture, element } = setup();
     seed({ ongoing: [row("DEP-12"), row("REC-5", { tickets: [{ provider: "jira", scope: "company", id: "REC-5" }] })] });
     fixture.detectChanges();
     expect(element.querySelector(".board-filter-active")).toBeNull();
@@ -381,7 +387,7 @@ describe("board rendering", () => {
   });
 
   it("does not remember the filter in preferences", async () => {
-    const { app, calls, fixture } = setup();
+    const { app, view, calls, fixture } = setup();
     TestBed.inject(AppStore).setBoardFilter("busy");
     await app["persist"]();
     expect(JSON.stringify(saves(calls)[0].body)).not.toContain("busy");
@@ -389,7 +395,7 @@ describe("board rendering", () => {
   });
 
   it("shows no change cards until the activity of the selection is loaded", () => {
-    const { app, fixture, element } = setup();
+    const { app, view, fixture, element } = setup();
     seed({ activityScope: JSON.stringify(["other"]) });
     seed({ selectedRepos: [repo] });
     seed({ ongoing: [row("DEP-12")] });
@@ -407,11 +413,11 @@ describe("reordering", () => {
     target.getBoundingClientRect = () => ({ top: 0, height: 100 }) as DOMRect;
     return { preventDefault: vi.fn(), clientY, currentTarget: target, dataTransfer: { dropEffect: "", effectAllowed: "", setData: vi.fn(), setDragImage: vi.fn() } } as unknown as DragEvent;
   };
-  const card = (app: App, key: string) => Object.values(app.fullBoard()).flat().find((c: BoardCard) => c.key === key)!;
+  const card = (app: App, key: string) => Object.values(app["store"].fullBoard()).flat().find((c: BoardCard) => c.key === key)!;
 
   it("saves the whole column's order when a card moves with the keyboard actions", async () => {
     vi.useFakeTimers();
-    const { app, calls, fixture, element } = setup();
+    const { app, view, calls, fixture, element } = setup();
     fixture.detectChanges();
     expect(cardTitles(element, "in_progress")).toEqual(["Busy", "Second"]);
     element.querySelector<HTMLButtonElement>(`[data-card-key="${keyOf("second")}"] [data-move="up"]`)!.click();
@@ -421,17 +427,17 @@ describe("reordering", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(saves(calls)).toHaveLength(1);
     expect(saves(calls)[0].body.board.order).toEqual([keyOf("second"), keyOf("busy")]);
-    app.moveCard(card(app, keyOf("second")), "down");
+    view.moveCard(card(app, keyOf("second")), "down");
     await vi.advanceTimersByTimeAsync(500);
     expect(saves(calls).at(-1)!.body.board.order).toEqual([keyOf("busy"), keyOf("second")]);
-    app.moveCard(card(app, keyOf("second")), "top");
-    expect(app.boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
+    view.moveCard(card(app, keyOf("second")), "top");
+    expect(app["store"].boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
     fixture.destroy();
   });
 
   it("keeps the order across a reload of the saved preferences", async () => {
     const first = setup();
-    first.app.moveCard(card(first.app, keyOf("second")), "up");
+    first.view.moveCard(card(first.app, keyOf("second")), "up");
     const saved = first.app.preferences.board!.order!;
     first.fixture.destroy();
     TestBed.resetTestingModule();
@@ -445,90 +451,144 @@ describe("reordering", () => {
 
   it("keeps focus on the moved card's action and announces the new position", async () => {
     vi.useFakeTimers();
-    const { app, fixture, element } = setup();
+    const { app, view, fixture, element } = setup();
     fixture.detectChanges();
     const button = () => element.querySelector<HTMLButtonElement>(`[data-card-key="${keyOf("second")}"] [data-move="up"]`)!;
     button().focus();
     button().click();
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(10);
-    expect(document.activeElement).toBe(button());
-    expect(app.boardAnnouncement()).toBe("Second moved to position 1 of 2 in In progress.");
+    expect((document.activeElement as HTMLElement).closest("[data-card-key]")?.getAttribute("data-card-key")).toBe(keyOf("second"));
+    expect((document.activeElement as HTMLElement).getAttribute("data-move")).toBe("up");
+    expect(app["store"].boardAnnouncement()).toBe("Second moved to position 1 of 2 in In progress.");
     fixture.detectChanges();
     expect(element.querySelector("[data-testid=board-announcement]")!.textContent).toContain("Second moved to position 1 of 2");
     button().click();
-    expect(app.boardAnnouncement()).toBe("Second is already first in In progress.");
+    expect(app["store"].boardAnnouncement()).toBe("Second is already first in In progress.");
     fixture.destroy();
   });
 
   it("moves past cards hidden by the filter and ranks every card of the column", () => {
-    const { app, fixture } = setup([change("one-a", 0, 9), change("two-b", 0, 9), change("three-a", 0, 9)]);
+    const { app, view, fixture } = setup([change("one-a", 0, 9), change("two-b", 0, 9), change("three-a", 0, 9)]);
     seed({ activity: [activity("one-a", 1), activity("two-b", 2), activity("three-a", 3)] });
     TestBed.inject(AppStore).setBoardFilter("-a");
-    app.moveCard(card(app, keyOf("three-a")), "up");
-    expect(app.boardOrder()).toEqual([keyOf("three-a"), keyOf("one-a"), keyOf("two-b")]);
+    view.moveCard(card(app, keyOf("three-a")), "up");
+    expect(app["store"].boardOrder()).toEqual([keyOf("three-a"), keyOf("one-a"), keyOf("two-b")]);
+    fixture.destroy();
+  });
+
+  it("does not steal focus when navigation happens before the keyboard focus restore", async () => {
+    vi.useFakeTimers();
+    const { app, fixture, element } = setup();
+    fixture.detectChanges();
+    const button = element.querySelector<HTMLButtonElement>(`[data-card-key="${keyOf("second")}"] [data-move="up"]`)!;
+    button.focus();
+    button.click();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    app["store"].navigated("archive");
+    fixture.detectChanges();
+    outside.focus();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+    fixture.destroy();
+  });
+
+  it("drops queued focus restoration when the Ongoing view is destroyed", async () => {
+    vi.useFakeTimers();
+    const { app, fixture } = setup();
+    const doomed = TestBed.createComponent(OngoingView);
+    const card = app["store"].fullBoard().in_progress.find((item) => item.kind === "change")!;
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    doomed.componentInstance.moveCard(card, "up");
+    doomed.destroy();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+    fixture.destroy();
+  });
+
+  it("retains board and review scope controls when the routed view is recreated", () => {
+    const { app, fixture, element } = setup();
+    fixture.detectChanges();
+    const previous = fixture.debugElement.query(By.directive(OngoingView)).componentInstance as OngoingView;
+    app["store"].setBoardFilter("priority");
+    app["store"].setInboxScope("archived");
+    app["store"].navigated("archive");
+    fixture.detectChanges();
+    app["store"].navigated("ongoing");
+    fixture.detectChanges();
+    const recreated = fixture.debugElement.query(By.directive(OngoingView)).componentInstance as OngoingView;
+    expect(app["store"].boardFilter()).toBe("priority");
+    expect(recreated).not.toBe(previous);
+    expect(recreated.boardFilter()).toBe("priority");
+    expect(recreated.inboxScope()).toBe("archived");
+    expect(element.querySelector(".scope-switch button.selected")?.textContent?.trim()).toBe("Archived");
     fixture.destroy();
   });
 
   it("rejects a drop from another column and accepts one inside the column", () => {
-    const { app, fixture } = setup();
+    const { app, view, fixture } = setup();
     const done = card(app, keyOf("finished"));
     const second = card(app, keyOf("second"));
     const busy = card(app, keyOf("busy"));
-    app.dragStart(done, dragEvent());
+    view.dragStart(done, dragEvent());
     const over = dragEvent();
-    app.dragOver(busy, over);
+    view.dragOver(busy, over);
     expect(over.preventDefault).not.toHaveBeenCalled();
-    expect(app.dropMark()).toBeNull();
+    expect(app["store"].dropMark()).toBeNull();
     const rejected = dragEvent();
-    expect(app.dropOn(busy, rejected)).toBe(false);
+    expect(view.dropOn(busy, rejected)).toBe(false);
     expect(rejected.preventDefault).not.toHaveBeenCalled();
-    expect(app.boardOrder()).toEqual([]);
-    expect(app.dragged()).toBeNull();
+    expect(app["store"].boardOrder()).toEqual([]);
+    expect(app["store"].dragged()).toBeNull();
 
-    app.dragStart(second, dragEvent());
+    view.dragStart(second, dragEvent());
     const inside = dragEvent(10);
-    app.dragOver(busy, inside);
+    view.dragOver(busy, inside);
     expect(inside.preventDefault).toHaveBeenCalled();
-    expect(app.dropMark()).toEqual({ key: keyOf("busy"), after: false });
-    expect(app.dropOn(busy, dragEvent())).toBe(true);
-    expect(app.boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
-    expect(app.dropMark()).toBeNull();
+    expect(app["store"].dropMark()).toEqual({ key: keyOf("busy"), after: false });
+    expect(view.dropOn(busy, dragEvent())).toBe(true);
+    expect(app["store"].boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
+    expect(app["store"].dropMark()).toBeNull();
     fixture.destroy();
   });
 
   it("drops after a card when the pointer is in its lower half and ignores a drop onto itself", () => {
-    const { app, fixture } = setup();
+    const { app, view, fixture } = setup();
     const second = card(app, keyOf("second"));
     const busy = card(app, keyOf("busy"));
-    app.dragStart(busy, dragEvent());
-    app.dragOver(second, dragEvent(90));
-    expect(app.dropOn(second, dragEvent())).toBe(true);
-    expect(app.boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
-    app.dragStart(busy, dragEvent());
-    app.dragOver(busy, dragEvent());
-    expect(app.dropOn(busy, dragEvent())).toBe(false);
+    view.dragStart(busy, dragEvent());
+    view.dragOver(second, dragEvent(90));
+    expect(view.dropOn(second, dragEvent())).toBe(true);
+    expect(app["store"].boardOrder()).toEqual([keyOf("second"), keyOf("busy")]);
+    view.dragStart(busy, dragEvent());
+    view.dragOver(busy, dragEvent());
+    expect(view.dropOn(busy, dragEvent())).toBe(false);
     fixture.destroy();
   });
 
   it("drops ranks of archived changes and expired cards on the next save", () => {
-    const { app, fixture } = setup();
+    const { app, view, fixture } = setup();
     seed({ boardOrder: [keyOf("gone"), "adhoc:old", keyOf("busy")] });
-    app.moveCard(card(app, keyOf("second")), "down");
-    expect(app.boardOrder()).toEqual([keyOf("busy"), keyOf("second")]);
+    view.moveCard(card(app, keyOf("second")), "down");
+    expect(app["store"].boardOrder()).toEqual([keyOf("busy"), keyOf("second")]);
     fixture.destroy();
   });
 
   it("keeps the rank of an active change that the repository selection hides, also in the saved preferences", async () => {
     const hidden = change("hidden", 0, 9, { repositories: ["github.com/acme/web"] });
-    const { app, calls, fixture } = setup([change("busy", 0, 9), change("second", 0, 9), hidden]);
+    const { app, view, calls, fixture } = setup([change("busy", 0, 9), change("second", 0, 9), hidden]);
     seed({ selectedRepos: [repo] });
     seed({ activityScope: "[]" });
     seed({ activity: [activity("busy", 1), activity("second", 4)] });
     const hiddenKey = "change:github.com/acme/web/hidden";
     seed({ boardOrder: [hiddenKey] });
-    app.moveCard(card(app, keyOf("second")), "up");
-    expect(app.boardOrder()).toContain(hiddenKey);
+    view.moveCard(card(app, keyOf("second")), "up");
+    expect(app["store"].boardOrder()).toContain(hiddenKey);
     await app["persist"]();
     expect(saves(calls).at(-1)!.body.board.order).toContain(hiddenKey);
     fixture.destroy();

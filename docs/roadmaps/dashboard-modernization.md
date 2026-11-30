@@ -77,26 +77,28 @@ These apply to every step unless a change records a justified exception.
 | 1b | [`introduce-dashboard-app-store`](../../openspec/changes/archive/2026-11-15-introduce-dashboard-app-store/proposal.md) | `AppStore` with the `withDisplay`, `withCatalog`, `withClock`, `withViewState` and `withActivity` slices; declared refresh jobs; `NewestLoads`; live-sync `refresh`/`activate` intents | done (2026-11-15) |
 | 2 | [`extract-dashboard-daily-view`](../../openspec/changes/archive/2026-11-15-extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
 | 3 | [`extract-dashboard-history-view`](../../openspec/changes/archive/2026-11-28-extract-dashboard-history-view/proposal.md) | History range, timezone, timeline, search, `HistoryView` | done (2026-11-21) |
-| 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | planned |
+| 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | done (2026-11-30) |
 | 5 | `extract-dashboard-reader` | Reader, read marks, reviews, comments, detail drawer, `ReaderOverlay`, `DetailDrawer`; removes the remaining aliases | planned |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
 | 7 | `make-dashboard-installable` | Web app manifest, service worker, "WorkLog is not running" screen | planned |
 
-Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. The board becomes a cross-slice selector when `withOngoingData` arrives in step 4.
+Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. Step 4 now owns Ongoing board data, order, repository presentation, Daily projections and the root time-boundary scheduler through `AppStore`; `DailyView` and `OngoingView` consume those selectors directly.
 
 Steps 2-5 go in this order: from least to most coupled to live sync, with the reader last because it carries the most recently stabilized behavior (History paging and reader position across live refreshes). Step 7 doesn't depend on the split and can be moved earlier if needed.
 
-## Carried into steps 4 and 5
+## Step 4 outcome and remaining work
+
+Step 4 extracts `OngoingView` inside the existing `view()` switch and completes the Ongoing data, board, Daily projection and time-refresh ownership described above. The view owns its board interactions, drag/focus handling and scoped inbox groups. The shell still supplies the shared review inbox, read summary and editor preference through typed inputs, and receives typed navigation, reader, copy-selection and preference outputs. Shared inbox loading, reader state and mutations, debounced preference persistence, global error/authorization policy and the reader overlay remain shell-owned and are carried into step 5. Repository palette rules and shared `TicketList` internals remain global.
+
+## Carried into step 5
 
 Steps 2 and 3 keep the single root `AppStore`, the one `NewestLoads` host, explicit refresh slots, and the current job names, scope and order. `HistoryView` and shared search now read their state from their slices; the shell still coordinates data that has not moved. The remaining ownership boundaries are:
 
-- **Mixed journal dispatcher — step 4.** `App` owns `journal-view/view`, dispatching to History or Ongoing and retaining Archive's no-op. When Ongoing data moves, its feature takes over this shared slot with the same scope, part order and guards.
-- **Clock timer, board and Daily projections — step 4.** `armClockTimer` and `timeChanged` stay in `App` while their boundaries depend on Ongoing, History and board state. `withClock` keeps `tick`, `ticked()` and `now()`; step 4 moves the timer into a late feature composed after those data slices, then removes `arm()`, `installArm` and `withActivity`'s `arm` input. Daily's Today lines, presentations and blockers remain in `DailyView` with its board input until board state moves; step 4 lifts them into selectors and removes that input. The two `daily-digest` runs (`loadDaily` and guarded `guardedDaily`) remain distinct. `registerShellParts()` loses only the slots transferred by that step.
-- **Preferences and reader/reporting policy — step 5.** `App` still owns the debounced bounded preference save path (`rememberDaily`, `remember`) and History's preference projection crosses that boundary through an output. Step 5 adds `withPreferences` and moves the reader, read marks, reviews, comments, and detail drawer. The shell's global error and authorization policy stays with `App.report`, `authorizationLost` and `authorizationRestored` until the same step moves those intents and `LiveSyncHost`'s remaining `retry`/`resume`, `seed`, and authorization state.
+- **Mixed journal dispatcher — completed in step 4.** `withOngoingData` now participates in the shared journal refresh through the existing store and preserves its scope, part order and guards.
+- **Clock timer, board and Daily projections — completed in step 4.** `withTimeRefresh` owns the late root timer composed after clock and data slices. It removes the former armer/install-arm API and preserves elapsed-time, visibility, timezone and lifecycle guards. Daily Today lines, presentations and blockers are store selectors; `DailyView` reads the store directly. The two `daily-digest` runs (`loadDaily` and guarded `guardedDaily`) remain distinct.
+- **Preferences and reader/reporting policy — step 5.** `App` still owns the debounced bounded preference save path and editor selection persistence. Ongoing receives its editor value through an input and emits changes back to the shell. Step 5 adds `withPreferences` and moves the reader, read marks, shared inbox loading, reviews, comments and detail drawer. The shell's global error and authorization policy stays with `App.report`, `authorizationLost` and `authorizationRestored` until that step moves those intents and `LiveSyncHost`'s remaining `retry`/`resume`, `seed` and authorization state.
 - **Copy and shared components.** `TicketList` remains shared by every view; its copy calls use `withFeedback`, so views need no copy output. Reader copy-link fallback (`copyFallback` and its own box) remains separate from `withFeedback.copy` until step 5 resolves the reader boundary.
 - **Remaining aliases.** `catalog`, `selectedRepos`, `view`, `activity`, `timezone`, `selectionEpoch`, and feedback reads (`notice`, `copyToast`, `manualCopy`) stay on `App` only while its shell or later-moving views still consume them; step 4 and step 5 remove each with its final consumer. `day()` and last-refresh formatting already live in `withDisplay`.
-
-Later: in step 4, the board selector and the repository palette in one map (ANALYSIS-001, ANALYSIS-029).
 
 ## Open questions
 

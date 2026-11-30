@@ -1,0 +1,1 @@
+No secret, personal-data, or test-residue pattern hits in committable change files and target documentation.
