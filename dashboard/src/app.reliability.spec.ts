@@ -4,7 +4,7 @@ import { By } from "@angular/platform-browser";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
-import { seed, setNow, bumpNavigationEpoch } from "./state/app-store.testing";
+import { seed, seedLiveSnapshot, setNow, bumpNavigationEpoch } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
 import { localDate } from "./api";
@@ -550,7 +550,7 @@ describe("bounded preferences", () => {
     expect(puts(server)).toHaveLength(4);
     expect(app.preferencesNotice()).toBe(first);
     expect(app.error()).toBe("");
-    app.preferencesNotice.set("");
+    TestBed.inject(AppStore).dismissPreferencesNotice();
     app.preferences.theme = "light";
     await app["persist"]();
     expect(app.preferencesNotice()).toBe("");
@@ -584,7 +584,7 @@ describe("revision-driven updates", () => {
     app.ready.set(true);
     setNow(() => clock.now);
     app["evaluate"]();
-    TestBed.inject(LiveSyncService).journalSnapshot = server.catalog.journalSnapshot;
+    seedLiveSnapshot(server.catalog.journalSnapshot);
     const store = TestBed.inject(AppStore);
     store.setSearchText("needle");
     await store.search();

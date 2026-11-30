@@ -4,6 +4,7 @@ import { unprotected } from "@ngrx/signals/testing";
 import { ChangeActivity, Catalog } from "../models";
 import { AppStore } from "./app-store";
 import { LiveSyncService } from "./live-sync";
+import type { LiveDomain, RevisionSnapshot } from "../live-updates";
 import { DASHBOARD_CLOCK } from "./with-clock";
 import { ViewName } from "./with-view-state";
 
@@ -12,6 +13,9 @@ import { ViewName } from "./with-view-state";
  * time source here, and nowhere else.
  */
 export function seed(patch: {
+  preferences?: import("../models").Preferences;
+  theme?: "dark" | "light";
+  editor?: import("../models").EditorPreset;
   catalog?: Catalog | null;
   selectedRepos?: string[] | null;
   view?: ViewName;
@@ -52,6 +56,19 @@ export function bumpNavigationEpoch() {
 /** Replaces the time source for the rest of the test: the same instant reaches every reader. */
 export function setNow(now: () => Date) {
   TestBed.inject(DASHBOARD_CLOCK).now = now;
+}
+
+/** Seeds the live revision baseline for a test without exposing writable service fields to test cases. */
+export function seedLiveSnapshot(journal: number | undefined, digests?: number) {
+  TestBed.inject(LiveSyncService).seedSnapshot(journal, digests);
+}
+
+/** Seeds an already-applied service revision for tests of the transport/controller boundary. */
+export function seedLiveRevision(snapshot: RevisionSnapshot) {
+  const sync = TestBed.inject(LiveSyncService);
+  sync.revisionTracker.accept(snapshot);
+  sync.revisionTracker.markApplied(snapshot.instance, snapshot, ["catalog", "documents", "journal", "digests", "reads"] satisfies LiveDomain[]);
+  sync.seedSnapshot(snapshot.journal, snapshot.digests);
 }
 
 /**

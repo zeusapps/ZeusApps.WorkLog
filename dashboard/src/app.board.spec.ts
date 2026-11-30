@@ -117,7 +117,7 @@ describe("loading and saving", () => {
 
   it("saves nothing about the board for preferences that never had one", async () => {
     const { app, view, calls, fixture } = setup();
-    app.preferences = { schemaVersion: 1, theme: "light" };
+    seed({ preferences: { schemaVersion: 1, theme: "light" } });
     await app["persist"]();
     expect(saves(calls)).toHaveLength(1);
     expect(saves(calls)[0].body).not.toHaveProperty("board");
@@ -129,7 +129,7 @@ describe("loading and saving", () => {
     const { app, view, calls, fixture } = setup();
     const repo2 = "github.com/some-organization/a-long-repository-name";
     const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
-    app.preferences = { schemaVersion: 1, positions: { filler: 1 }, documents: { filler: "x".repeat(50000) }, board: { order } };
+    seed({ preferences: { schemaVersion: 1, positions: { filler: 1 }, documents: { filler: "x".repeat(50000) }, board: { order } } });
     seed({ boardOrder: order });
     await app["persist"]();
     const body = saves(calls)[0].body;
@@ -144,13 +144,13 @@ describe("loading and saving", () => {
     const { app, view, calls, fixture } = setup();
     const repo2 = "github.com/some-organization/a-long-repository-name";
     const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
-    app.preferences = {
+    seed({ preferences: {
       schemaVersion: 1,
       lastRoute: "/ongoing?" + "a=1&".repeat(40),
       positions: { "Ünï/spec&plan+x.md": 1 },
       documents: { filler: "x".repeat(46000) },
       board: { order },
-    };
+    } });
     seed({ boardOrder: order });
     await app["persist"]();
     const body = JSON.stringify(saves(calls)[0].body);
@@ -200,7 +200,7 @@ describe("loading and saving", () => {
   it("loads a saved order and keeps it in later saves", async () => {
     const { app, view, calls, fixture } = setup();
     const order = ["change:github.com/acme/api/second"];
-    app.preferences = { schemaVersion: 1, board: { order } };
+    seed({ preferences: { schemaVersion: 1, board: { order } } });
     seed({ boardOrder: order });
     await app["persist"]();
     expect(saves(calls)[0].body.board).toEqual({ order });

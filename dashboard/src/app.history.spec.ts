@@ -2,7 +2,6 @@ import { TestBed } from "@angular/core/testing";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { AppStore } from "./state/app-store";
 import { setNow, seed } from "./state/app-store.testing";
-import { NewestLoads } from "./state/newest-loads";
 import type { Catalog, Row, Timeline } from "./models";
 
 const pageSize = 50;
@@ -40,12 +39,11 @@ const hold = () => {
 };
 function setup() {
   TestBed.configureTestingModule({});
-  const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   setNow(() => new Date("2026-10-28T12:00:00Z"));
   seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
   seed({ view: "history" });
   const store = TestBed.inject(AppStore);
+  const report = vi.spyOn(store, "reportError");
   store.setHistoryFromInput("2026-10-01");
   store.setHistoryToInput("2026-10-28");
   expect(store.acceptHistoryDates()).toBe(true);

@@ -2,7 +2,6 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api";
 import { AppStore } from "./app-store";
-import { NewestLoads } from "./newest-loads";
 import { seed, setNow } from "./app-store.testing";
 
 const instant = new Date("2026-10-28T12:00:00.000Z");
@@ -14,8 +13,7 @@ const page = (snapshot: number, rows: unknown[] = [], nextOffset: number | null 
 function setup() {
   TestBed.configureTestingModule({});
   const store = TestBed.inject(AppStore);
-  const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
+  const report = vi.spyOn(store, "reportError");
   setNow(() => instant);
   return { store, report };
 }

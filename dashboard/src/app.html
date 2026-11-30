@@ -180,7 +180,7 @@
       }
       @if(error()){
       <div class="message error" role="alert">
-        {{error()}}<button aria-label="Dismiss error" (click)="error.set('')">
+        {{error()}}<button aria-label="Dismiss error" (click)="store.clearError()">
           &times;
         </button>
       </div>
@@ -188,7 +188,7 @@
       <div class="message" role="status">
         {{preferencesNotice()}}<button
           aria-label="Dismiss preferences notice"
-          (click)="preferencesNotice.set('')"
+          (click)="store.dismissPreferencesNotice()"
         >
           &times;
         </button>

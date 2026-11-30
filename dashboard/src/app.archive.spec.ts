@@ -3,6 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { AppStore } from "./state/app-store";
 import { ArchiveView } from "./views/archive-view";
 import type { Catalog, Change, DocumentContent } from "./models";
 import { seed } from "./state/app-store.testing";
@@ -127,7 +128,7 @@ describe("Archive view and Open in editor", () => {
       body: { document: { sourceId: "s", change: "old", path: "design.md", variant: "v-old" }, line: 11, editor: "vscode" },
     });
     expect(app.notice()).toBe("");
-    app.editor.set("cursor");
+    TestBed.inject(AppStore).setEditorPreference("cursor");
     await app.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 0);
     expect((calls[1].body as { editor: string }).editor).toBe("cursor");
     expect(app.notice()).toBe("Could not open Cursor. Choose another editor.");

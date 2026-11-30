@@ -2,9 +2,8 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Change, ChangeActivity } from "../models";
 import { AppStore } from "./app-store";
-import { registerShellParts, seed } from "./app-store.testing";
+import { registerShellParts, seed, seedLiveSnapshot } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
-import { NewestLoads } from "./newest-loads";
 
 const record = (change: string): ChangeActivity => ({
   repository: "r",
@@ -22,10 +21,9 @@ function setup() {
     if (reply instanceof Error) return Response.json({ error: reply.message }, { status: 500 });
     return Response.json(reply);
   });
-  const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   const store = TestBed.inject(AppStore);
-  TestBed.inject(LiveSyncService).journalSnapshot = 1;
+  const report = vi.spyOn(store, "reportError");
+  seedLiveSnapshot(1);
   return {
     store,
     report,
@@ -53,7 +51,7 @@ describe("withActivity", () => {
     await store.loadActivity();
     expect(requests).toHaveLength(1);
 
-    TestBed.inject(LiveSyncService).journalSnapshot = 2;
+    seedLiveSnapshot(2);
     await store.loadActivity();
     expect(requests).toHaveLength(2);
 
@@ -79,7 +77,7 @@ describe("withActivity", () => {
   it("reports a failed load, keeps the previous activity and retries the same key", async () => {
     const { store, report, requests, fail, serve } = setup();
     await store.loadActivity();
-    TestBed.inject(LiveSyncService).journalSnapshot = 2;
+    seedLiveSnapshot(2);
     fail("boom");
     expect(await store.loadActivity()).toBe(false);
     expect(report).toHaveBeenCalledTimes(1);
@@ -93,7 +91,7 @@ describe("withActivity", () => {
   it("yields to the newest call when a newer load superseded this one", async () => {
     const { store } = setup();
     const first = store.loadActivity();
-    TestBed.inject(LiveSyncService).journalSnapshot = 2;
+    seedLiveSnapshot(2);
     const second = store.loadActivity();
     expect(await Promise.all([first, second])).toEqual([true, true]);
   });
@@ -117,7 +115,7 @@ describe("withActivity", () => {
     expect(await sync.runNow("journal-view")).toBe(true);
     expect(requests).toHaveLength(1);
     store.navigated("history");
-    sync.journalSnapshot = 9;
+    seedLiveSnapshot(9);
     expect(await sync.runNow("journal-view")).toBe(true);
     expect(requests).toHaveLength(1);
   });

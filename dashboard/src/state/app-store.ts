@@ -10,6 +10,8 @@ import { withFeedback } from "./with-feedback";
 import { withHistory } from "./with-history";
 import { withOngoingData } from "./with-ongoing-data";
 import { withSearch } from "./with-search";
+import { withSession } from "./with-session";
+import { withPreferences } from "./with-preferences";
 import { withTimeRefresh } from "./with-time-refresh";
 import { withViewState } from "./with-view-state";
 
@@ -32,6 +34,8 @@ export const AppStore = signalStore(
   withDailyPresentation(),
   withTimeRefresh(),
   withSearch(),
+  withSession(),
+  withPreferences(),
 );
 export type AppStore = InstanceType<typeof AppStore>;
 

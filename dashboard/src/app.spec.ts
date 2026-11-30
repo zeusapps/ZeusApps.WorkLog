@@ -131,7 +131,7 @@ describe("Angular workspace behavior", () => {
     const { app, navigate, fixture } = setup();
     await app.openChange(change);
     expect(navigate.mock.calls[0][1].queryParams.doc).toBe("design.md");
-    app.preferences.documents = { "s:demo": "tasks.md" };
+    seed({ preferences: { schemaVersion: 1, documents: { "s:demo": "tasks.md" } } });
     await app.openChange(change);
     expect(navigate.mock.calls[1][1].queryParams.doc).toBe("tasks.md");
     fixture.destroy();

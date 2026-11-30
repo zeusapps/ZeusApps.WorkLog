@@ -4,7 +4,7 @@ import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
 import { By } from "@angular/platform-browser";
-import { seed, setNow } from "./state/app-store.testing";
+import { seed, seedLiveSnapshot, setNow } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { DailyView } from "./views/daily-view";
 import { LiveSyncService } from "./state/live-sync";
@@ -312,8 +312,7 @@ describe("Daily view navigation", () => {
     const { app, calls, fixture, served } = setup();
     seed({ view: "daily" });
     app["evaluate"]();
-    TestBed.inject(LiveSyncService).journalSnapshot = 3;
-    TestBed.inject(LiveSyncService).digestRevision = 10;
+    seedLiveSnapshot(3, 10);
     served.catalog = { ...served.catalog, digestRevision: 10 };
     primeLiveRevision(app, { journal: 3, digests: 10 });
     await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);

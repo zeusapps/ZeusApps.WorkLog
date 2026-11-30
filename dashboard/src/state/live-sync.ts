@@ -94,10 +94,12 @@ export class LiveSyncService {
   readonly lastSuccessfulRefresh = signal<string | null>(null);
   readonly unauthorized = signal(false);
   /** The journal and digest revisions the shell last loaded or applied. */
-  journalSnapshot: number | undefined;
-  digestRevision: number | undefined;
+  private journalRevision: number | undefined;
+  private digestRevisionValue: number | undefined;
   /** The next snapshot applies forced, whether or not it moved any domain. */
-  forceNextSnapshot = false;
+  private forceSnapshotPending = false;
+  get journalSnapshot() { return this.journalRevision; }
+  get digestRevision() { return this.digestRevisionValue; }
   liveConnection?: LiveConnectionController;
   /** Whether the live connection exists (it is opened once and not replaced). Read-only for the views that load directly when it does not. */
   get connected(): boolean {
@@ -110,6 +112,7 @@ export class LiveSyncService {
   private readonly clock = inject(DASHBOARD_CLOCK);
   private slotsChecked = false;
   private host?: LiveSyncHost;
+  private authorizationLossNotified = false;
   private revisionWork: Promise<boolean> | null = null;
   private pendingRevision: { snapshot: RevisionSnapshot; force: boolean } | null = null;
   private supersessionFollowupEpoch = -1;
@@ -145,6 +148,25 @@ export class LiveSyncService {
   attach(host: LiveSyncHost) {
     if (this.host) throw new Error("LiveSyncService already has a host.");
     this.host = host;
+  }
+
+  /** Seeds revisions from the catalog loaded during startup. */
+  seedSnapshot(journal: number | undefined, digests: number | undefined) {
+    this.journalRevision = journal;
+    this.digestRevisionValue = digests;
+  }
+
+  /** Forces the next transport snapshot through reconciliation, even when revisions are unchanged. */
+  requestSnapshot() {
+    this.forceSnapshotPending = true;
+  }
+
+  retry() {
+    return this.liveConnection?.retry();
+  }
+
+  resume() {
+    return this.liveConnection?.resume();
   }
 
   /** The only writer of the status: it records the last steady (not Reconnecting) state synchronously. */
@@ -275,17 +297,18 @@ export class LiveSyncService {
         .build(),
       onRevision: (snapshot) => this.receiveRevision(snapshot),
       onSnapshot: async (snapshot) => {
-        const force = this.forceNextSnapshot;
-        this.forceNextSnapshot = false;
+        const force = this.forceSnapshotPending;
+        this.forceSnapshotPending = false;
         const success = await this.applyRevisionSnapshot(snapshot, force);
         return !success && this.deferredWhileHidden ? "deferred" : success;
       },
       onStatus: (status) => this.setLiveStatus(status),
-      onUnauthorized: () => this.host!.authorizationLost(),
+      onUnauthorized: () => this.controllerAuthorizationLost(),
       onAuthorized: () => {
         this.authorizationEpoch++;
         this.pendingRevision = null;
         this.unauthorized.set(false);
+        this.authorizationLossNotified = false;
         this.host!.authorizationRestored();
       },
     });
@@ -293,11 +316,29 @@ export class LiveSyncService {
   }
 
   /** Drops the work that was started under authorization the server no longer accepts. */
-  invalidateAuthorization() {
+  private invalidateAuthorizationState() {
     if (!this.unauthorized()) this.authorizationEpoch++;
     this.unauthorized.set(true);
     this.pendingRevision = null;
     this.refreshQueue.clear();
+  }
+
+  /** Invalidates service work and pauses the controller; one host callback covers both REST and transport 401s. */
+  invalidateAuthorization() {
+    this.invalidateAuthorizationState();
+    this.liveConnection?.authorizationLost?.();
+    this.notifyAuthorizationLost();
+  }
+
+  private controllerAuthorizationLost() {
+    this.invalidateAuthorizationState();
+    this.notifyAuthorizationLost();
+  }
+
+  private notifyAuthorizationLost() {
+    if (this.authorizationLossNotified) return;
+    this.authorizationLossNotified = true;
+    this.host!.authorizationLost();
   }
 
   /** Stops the connection and cancels queued work for good. */
@@ -400,8 +441,8 @@ export class LiveSyncService {
     const domains = pending;
     const target = this.revisionTracker.desired();
     if (!target) return false;
-    this.journalSnapshot = target.journal;
-    this.digestRevision = target.digests;
+    this.journalRevision = target.journal;
+    this.digestRevisionValue = target.digests;
     const success = await this.reconcileDomains(target, domains, forcePending || wasDeferred);
     if (this.destroyed) return false;
     if (!success) return false;

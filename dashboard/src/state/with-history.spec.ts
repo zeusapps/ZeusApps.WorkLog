@@ -3,17 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Row, Timeline } from "../models";
 import { setNow, seed } from "./app-store.testing";
 import { AppStore } from "./app-store";
-import { NewestLoads } from "./newest-loads";
 
 const page: Timeline = { snapshot: 1, rows: [], total: 0, nextOffset: null, insights: { longestSpans: [], completions: [], subsequentWork: [], days: [] } } as unknown as Timeline;
 
 function setup() {
   TestBed.configureTestingModule({});
-  const report = vi.fn();
-  const clearError = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError, isDisposed: () => false });
   setNow(() => new Date("2026-10-28T12:00:00Z"));
   const store = TestBed.inject(AppStore);
+  const report = vi.spyOn(store, "reportError");
+  const clearError = vi.spyOn(store, "clearError");
   store.evaluateHistory();
   return { store, report, clearError };
 }

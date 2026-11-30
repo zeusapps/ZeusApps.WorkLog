@@ -25,9 +25,8 @@ import type { ViewName } from "./state/with-view-state";
 import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
-import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter, validEditor } from "./archive";
+import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter } from "./archive";
 import { branchUrl, repositoryUrl } from "./links";
-import { fitOrder } from "./board";
 import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
 import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
 import { openExternal } from "./external-link";
@@ -46,7 +45,8 @@ import {
   removedReviews,
   updatedDocuments,
 } from "./reviews";
-import { touchRecent, validDate } from "./range";
+import { validDate } from "./range";
+export { documentLimit, positionLimit } from "./state/with-preferences";
 import {
   Catalog,
   Change,
@@ -71,11 +71,6 @@ import {
 
 export type { ViewName };
 
-/** Most recently used reading positions and remembered document selections kept in preferences. */
-export const positionLimit = 100;
-export const documentLimit = 200;
-/** 60 KiB, not the server's 64 KiB: the server counts `&`, `+`, `<`, `>`, `'` and non-ASCII characters as 6-byte \uXXXX escapes. */
-export const preferencesByteLimit = 61440;
 const scrollSaveDelay = 1000;
 
 type ReaderFocus = { id?: string; start?: string; reviewLine?: string };
@@ -115,7 +110,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** Transition aliases: the same signal instances the store keeps. They are read-only; every write goes through a store intent. */
   catalog = this.store.catalog;
   selectedRepos = this.store.selectedRepos;
-  preferences: Preferences = { schemaVersion: 1 };
+  get preferences(): Preferences { return this.store.preferences(); }
   view = this.store.view;
   ready = signal(false);
   readonly liveStatus = this.liveSync.liveStatus;
@@ -126,10 +121,10 @@ export class App implements OnDestroy, AfterViewInit {
   lastSuccessfulRefresh = this.liveSync.lastSuccessfulRefresh;
   unauthorized = this.liveSync.unauthorized;
   startupRetrying = signal(false);
-  error = signal("");
+  error = this.store.error;
   notice = this.store.notice;
   documentLoading = signal(false);
-  theme = signal<"dark" | "light">("dark");
+  theme = this.store.theme;
   private dataLoaded = false;
   get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
   get ongoingQuery(): TimelineQuery | null { return this.store.ongoingQuery(); }
@@ -160,7 +155,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** First and latest recorded observation of every change name in the selected repositories. */
   activity = this.store.activity;
   /** The remembered editor preset for Open in editor. */
-  editor = signal<EditorPreset>("vscode");
+  editor = this.store.editor;
   readonly editorPresets = editorPresets;
   readonly editorLabel = editorLabel;
   selection = signal<Selection | null>(null);
@@ -176,9 +171,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   /** The running application's one version label (plain version, or the development label). Empty when unknown. */
   versionLabel = signal("");
-  preferencesNotice = signal("");
-  private preferencesNoticeShown = false;
-  private lastSaved = "";
+  preferencesNotice = this.store.preferencesNotice;
   readonly repositoryUrl = repositoryUrl;
   readonly branchUrl = branchUrl;
   readonly authorizationLostMessage = "Authorization was lost; run `worklog dashboard` again to authorize this browser.";
@@ -210,7 +203,6 @@ export class App implements OnDestroy, AfterViewInit {
   private catalogEpoch = 0;
   private pendingConnectToken: string | null = null;
   private documentFilterOwner = "";
-  private saveTimer?: ReturnType<typeof setTimeout>;
   private documentEpoch = 0;
   /** Counts renders made by loadDocument only, so a load that renders nothing cannot cancel the pending post-render work of an earlier render. */
   private renderEpoch = 0;
@@ -271,18 +263,14 @@ export class App implements OnDestroy, AfterViewInit {
       if (event instanceof NavigationEnd && this.ready())
         void this.routeChanged();
     });
-    this.liveSync.attach({
-      report: (error) => this.report(error),
+    this.store.registerSessionShell({
       authorizationLost: () => {
         this.invalidateAuthorizationWork();
         this.store.notify(this.authorizationLostMessage);
       },
-      authorizationRestored: () => {
-        this.error.set("");
-        this.store.clearNotice();
-      },
+      dispose: () => this.disposeShellWork(),
     });
-    this.newestLoads.configure({ report: (error) => this.report(error), clearError: () => this.error.set(""), isDisposed: () => this.destroyed });
+    this.store.registerPreferencesShell({ ready: () => this.ready(), routeToSave: () => this.routeToSave() });
     this.registerRefreshes();
   }
   /**
@@ -322,6 +310,9 @@ export class App implements OnDestroy, AfterViewInit {
     void this.start();
   }
   ngOnDestroy() {
+    this.store.disposeSession();
+  }
+  private disposeShellWork() {
     this.destroyed = true;
     this.store.invalidateNavigation();
     this.store.invalidateHistoryLoads();
@@ -334,8 +325,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.detailEpoch++;
     this.releaseForegroundWaiters();
     this.store.destroyTimeRefresh();
-    clearTimeout(this.saveTimer);
-    this.liveSync.destroy();
+    this.store.destroyPreferences();
   }
   private async start() {
     if (this.ready()) return;
@@ -352,7 +342,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   async retryStartup() {
     if (this.startupAttempt || this.ready()) return;
-    this.error.set("");
+    this.store.clearError();
     this.unauthorized.set(false);
     await this.start();
   }
@@ -388,11 +378,10 @@ export class App implements OnDestroy, AfterViewInit {
       ]);
       this.store.catalogLoaded(catalog);
       this.versionLabel.set(info.version ?? "");
-      this.preferences = state;
+      this.store.restorePreferences(state);
       this.store.restoreBoardOrder(Array.isArray(state.board?.order) ? state.board.order.filter((key) => typeof key === "string") : []);
-      this.editor.set(validEditor(state.editor));
       this.store.restoreDaily(state.daily);
-      this.applyTheme(state.theme === "light" ? "light" : "dark");
+      this.applyTheme(this.theme());
       const known = new Set(catalog.repositories.map((r) => r.id));
       const saved = state.repositories?.filter((r) => known.has(r));
       this.store.selectRepositories(
@@ -406,8 +395,7 @@ export class App implements OnDestroy, AfterViewInit {
       );
       // Preserve the old startup order: repository selection is established before a remembered-zone probe runs.
       await this.store.restoreHistory(state.history, info.timezone);
-      this.liveSync.journalSnapshot = catalog.journalSnapshot;
-      this.liveSync.digestRevision = catalog.digestRevision;
+      this.liveSync.seedSnapshot(catalog.journalSnapshot, catalog.digestRevision);
       this.ready.set(true);
       if (
         window.location.pathname === "/" &&
@@ -437,11 +425,11 @@ export class App implements OnDestroy, AfterViewInit {
   }
   async retryLiveUpdates(event?: Event) {
     this.keepFocusOffRetry(event, globalThis.document?.querySelector<HTMLElement>("[data-testid=live-indicator]") ?? globalThis.document?.querySelector<HTMLElement>("main"));
-    if (!this.liveSync.liveConnection) return;
-    this.liveSync.forceNextSnapshot = true;
+    if (!this.liveSync.connected) return;
+    this.liveSync.requestSnapshot();
     this.liveRetrying.set(true);
     try {
-      await this.liveSync.liveConnection.retry();
+      await this.liveSync.retry();
     } finally {
       this.liveRetrying.set(false);
     }
@@ -609,23 +597,18 @@ export class App implements OnDestroy, AfterViewInit {
     }
   }
   private report(error: unknown) {
-    if (error instanceof ApiError && error.status === 401) {
-      this.invalidateAuthorizationWork();
-      this.liveSync.liveConnection?.authorizationLost();
-    }
-    this.error.set(error instanceof Error ? error.message : String(error));
+    this.store.reportError(error);
   }
   private invalidateAuthorizationWork() {
-    this.liveSync.invalidateAuthorization();
     this.releaseForegroundWaiters();
   }
   private applyTheme(theme: "dark" | "light") {
-    this.theme.set(theme);
     document.documentElement.dataset["theme"] = theme;
   }
   toggleTheme() {
-    this.applyTheme(this.theme() === "dark" ? "light" : "dark");
-    this.preferences.theme = this.theme();
+    const theme = this.theme() === "dark" ? "light" : "dark";
+    this.store.setThemePreference(theme);
+    this.applyTheme(theme);
     this.remember();
   }
   repositoryLabel(id: string) {
@@ -698,8 +681,7 @@ export class App implements OnDestroy, AfterViewInit {
     return this.documentComments().get(documentKey(change.sourceId, change.variant, path)) ?? 0;
   }
   setEditor(value: unknown) {
-    this.editor.set(validEditor(value));
-    this.preferences.editor = this.editor();
+    this.store.setEditorPreference(value);
     this.remember();
   }
   /** The zero-based source line at the top of the reader: the first rendered block at or below its top edge. */
@@ -808,7 +790,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   /** Saves the Daily view's remembered copy format and link choice. */
   protected rememberDaily() {
-    this.preferences = { ...this.preferences, daily: { format: this.store.dailyFormat(), links: this.store.dailyLinks() } };
+    this.store.setDailyPreference({ format: this.store.dailyFormat(), links: this.store.dailyLinks() });
     this.remember();
   }
   async loadHistory(more = false): Promise<boolean> {
@@ -818,7 +800,7 @@ export class App implements OnDestroy, AfterViewInit {
     return this.store.loadOngoing();
   }
   rememberBoardOrder(order: string[]) {
-    this.preferences = { ...this.preferences, board: { ...this.preferences.board, order } };
+    this.store.setBoardPreference(order);
     this.remember();
   }
   /** Computes the effective bounds from the focused day or the remembered range, as of now. */
@@ -1329,17 +1311,9 @@ export class App implements OnDestroy, AfterViewInit {
     (target.querySelector<HTMLElement>("summary") ?? target).focus({ preventScroll: true });
   }
   private useDocument(value: DocumentContent) {
-    this.preferences.documents ??= {};
-    touchRecent(
-      this.preferences.documents,
-      value.sourceId + ":" + value.change,
-      value.path,
-      documentLimit,
-    );
+    this.store.rememberDocumentSelection(value.sourceId + ":" + value.change, value.path);
     const key = this.documentKey(value);
-    const position = this.preferences.positions?.[key];
-    if (position !== undefined)
-      touchRecent(this.preferences.positions!, key, position, positionLimit);
+    this.store.useDocumentPosition(key);
   }
   taskAnchor(
     task: { number: string | null; text: string; line: number },
@@ -1606,8 +1580,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.remember(scrollSaveDelay);
   }
   rememberPosition(key: string, top: number) {
-    this.preferences.positions ??= {};
-    touchRecent(this.preferences.positions, key, top, positionLimit);
+    this.store.rememberDocumentPosition(key, top);
   }
   async openMatch(match: Match) {
     const change = this.catalog()?.changes.find(
@@ -1740,40 +1713,11 @@ export class App implements OnDestroy, AfterViewInit {
     );
   }
   private remember(delay = 350) {
-    if (!this.ready()) return;
-    clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.persist(), delay);
+    this.store.rememberPreferences(delay);
   }
-  /** Saves preferences when they differ from the last successful save. The timezone is saved only once the user chose it. */
-  private async persist() {
-    if (!this.ready()) return;
-    const history = this.store.historyPreference();
-    this.preferences = {
-      ...this.preferences,
-      schemaVersion: 1,
-      repositories: this.selectedRepos(),
-      history,
-      lastRoute: this.routeToSave(),
-    };
-    // The server rejects more than 64 KiB: drop the lowest board ranks until the whole document fits, whatever the key lengths.
-    const order = this.store.boardOrder();
-    if (order?.length) {
-      const bytes = (value: readonly string[]) =>
-        new TextEncoder().encode(JSON.stringify({ ...this.preferences, board: { ...this.preferences.board, order: value } })).length;
-      const fitted = fitOrder(order, bytes, preferencesByteLimit);
-      if (fitted.length !== order.length) {
-        this.preferences = { ...this.preferences, board: { ...this.preferences.board, order: fitted } };
-        this.store.fitBoardOrder(fitted);
-      }
-    }
-    const body = JSON.stringify(this.preferences);
-    if (body === this.lastSaved) return;
-    try {
-      await api("state", this.preferences, "PUT");
-      this.lastSaved = body;
-    } catch (error) {
-      this.preferencesFailed(error);
-    }
+  /** Transition adapter retained while shell actions still call the former save entry point. */
+  persist() {
+    return this.store.persistPreferences();
   }
   /** The current route without the Daily view's selected day, which is not remembered. */
   private routeToSave() {
@@ -1786,22 +1730,6 @@ export class App implements OnDestroy, AfterViewInit {
       return this.router.url;
     }
   }
-  private preferencesFailed(error: unknown) {
-    if (error instanceof ApiError && error.status === 401) {
-      this.report(error);
-      return;
-    }
-    // One notice per visit; the in-memory preferences stay in effect.
-    if (this.preferencesNoticeShown) return;
-    this.preferencesNoticeShown = true;
-    this.preferencesNotice.set(
-      "Preferences could not be saved" +
-        (error instanceof Error && error.message
-          ? " (" + error.message + ")"
-          : "") +
-        ". Your current view is unaffected.",
-    );
-  }
   @HostListener("document:visibilitychange")
   async visibilityChanged() {
     if (document.hidden) {
@@ -1809,14 +1737,14 @@ export class App implements OnDestroy, AfterViewInit {
       return;
     }
     this.store.resumeTimeRefresh();
-    this.liveSync.forceNextSnapshot = true;
-    await this.liveSync.liveConnection?.resume();
+    this.liveSync.requestSnapshot();
+    await this.liveSync.resume();
     await this.activateLiveScope();
   }
   @HostListener("window:focus")
   windowFocused() {
     this.store.reevaluateTime();
-    void this.liveSync.liveConnection?.resume();
+    void this.liveSync.resume();
   }
   @HostListener("document:keydown", ["$event"])
   keyboard(event: KeyboardEvent) {

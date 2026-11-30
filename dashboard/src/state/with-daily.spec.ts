@@ -5,7 +5,6 @@ import type { DailyDigest } from "../models";
 import { AppStore } from "./app-store";
 import { registerShellParts, seed, setNow } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
-import { NewestLoads } from "./newest-loads";
 
 const digest = (day: string | null): DailyDigest => ({ day, previousDay: null, nextDay: null, items: [], today: [] });
 
@@ -31,10 +30,9 @@ function setup(respond: (body: any, call: number) => Promise<Response> | Respons
     return true;
   });
   TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }] });
-  const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   setNow(() => new Date("2026-11-15T12:00:00Z"));
   const store = TestBed.inject(AppStore);
+  const report = vi.spyOn(store, "reportError");
   return { store, bodies, order, navigate, report, sync: TestBed.inject(LiveSyncService) };
 }
 

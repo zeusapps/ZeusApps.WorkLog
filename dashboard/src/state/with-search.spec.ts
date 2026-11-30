@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppStore } from "./app-store";
 import { registerShellParts, seed } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
-import { NewestLoads } from "./newest-loads";
 import type { SearchResults } from "../models";
 
 const results: SearchResults = { matches: [], limitReached: false, unavailable: [] };
@@ -11,10 +10,9 @@ const response = () => Response.json(results);
 
 function setup() {
   TestBed.configureTestingModule({});
-  const report = vi.fn();
-  TestBed.inject(NewestLoads).configure({ report, clearError: vi.fn(), isDisposed: () => false });
   registerShellParts();
   const store = TestBed.inject(AppStore);
+  const report = vi.spyOn(store, "reportError");
   return { store, report, sync: TestBed.inject(LiveSyncService) };
 }
 

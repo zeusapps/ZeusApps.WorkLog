@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import type { App } from "./app";
 import { LiveDomain, RevisionSnapshot } from "./live-updates";
 import { LiveSyncService } from "./state/live-sync";
+import { seedLiveSnapshot } from "./state/app-store.testing";
 
 const allDomains: LiveDomain[] = ["catalog", "documents", "journal", "digests", "reads"];
 
@@ -20,8 +21,7 @@ export function primeLiveRevision(app: App, patch: Partial<RevisionSnapshot> = {
   };
   tracker.accept(value);
   tracker.markApplied(value.instance, value, allDomains);
-  sync.journalSnapshot = value.journal;
-  sync.digestRevision = value.digests;
+  seedLiveSnapshot(value.journal, value.digests);
   return value;
 }
 
