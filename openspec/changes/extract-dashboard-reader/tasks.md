@@ -6,9 +6,9 @@ This change has `skip_specs: true`; existing `openspec-browser`, `document-feedb
 
 ## 1. Baseline and extraction contract
 
-- [ ] 1.1 Record a baseline ownership/coverage map for reader, reviews/read status, preferences, authorization and detail; verify every moved `App` state/method/refresh part maps to a new owner and an existing requirement or regression assertion in change-local evidence.
+- [x] 1.1 Record a baseline ownership/coverage map for reader, reviews/read status, preferences, authorization and detail; verify every moved `App` state/method/refresh part maps to a new owner and an existing requirement or regression assertion in change-local evidence.
 - [ ] 1.2 Capture deterministic reader/chooser/detail baseline states in both themes at 1440, 1100, 850, 600 and 390px; verify the capture manifest covers rendered/source content, active/archived/source-reference documents, navigation, review states, changed/removed passages, incomplete comparison, copy fallbacks and drawer paging, reusing isolated fixture tooling where suitable.
-- [ ] 1.3 Run baseline dashboard units and both existing browser suites with bounded timeouts/captured logs; verify any pre-existing failure is recorded separately before product edits and baseline captures contain no personal data or authorization material.
+- [x] 1.3 Run baseline dashboard units and both existing browser suites with bounded timeouts/captured logs; verify any pre-existing failure is recorded separately before product edits and baseline captures contain no personal data or authorization material.
 
 ## 2. Session and preference ownership
 
@@ -20,9 +20,9 @@ This change has `skip_specs: true`; existing `openspec-browser`, `document-feedb
 
 ## 3. Shared review and read-summary ownership
 
-- [ ] 3.1 Move inbox/read-summary state and loaders to `withReviewState`, retaining keys, request scopes, supersession and distinct failure policies; verify existing review tests plus stale/disposed completion and authorization cases at the new owner.
-- [ ] 3.2 Transfer `reviews/shell` and `read-summary/shell` registrations through `withLiveRefresh`; verify their original scopes, one registration per slot, result semantics and live reconciliation behavior remain unchanged.
-- [ ] 3.3 Make Ongoing, Archive and shared badges consume the same store data and keyed decorations, removing obsolete shared-data inputs/editor adapters; verify active/all/archived counts, unavailable states, repository scoping and recreated-view behavior with preserved assertions.
+- [x] 3.1 Move inbox/read-summary state and loaders to `withReviewState`, retaining keys, request scopes, supersession and distinct failure policies; verify existing review tests plus stale/disposed completion and authorization cases at the new owner.
+- [x] 3.2 Transfer `reviews/shell` and `read-summary/shell` registrations through `withLiveRefresh`; verify their original scopes, one registration per slot, result semantics and live reconciliation behavior remain unchanged.
+- [x] 3.3 Make Ongoing, Archive and shared badges consume the same store data and keyed decorations, removing obsolete shared-data inputs/editor adapters; verify active/all/archived counts, unavailable states, repository scoping and recreated-view behavior with preserved assertions.
 
 ## 4. Reader state, navigation and live refresh
 

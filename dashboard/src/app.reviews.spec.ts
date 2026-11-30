@@ -557,8 +557,8 @@ describe("open review comments panel", () => {
     expect(ongoing().reviewTotal()).toBe(3);
     expect(ongoing().reviewGroups().map((g) => [g.change, g.count])).toEqual([["demo", 2], ["other", 1]]);
     expect(ongoing().commentCount(change)).toBe(2);
-    expect(app.documentCommentCount(change, "design.md")).toBe(2);
-    expect(app.documentCommentCount(change, "tasks.md")).toBe(0);
+    expect(app["store"].documentCommentCount(change, "design.md")).toBe(2);
+    expect(app["store"].documentCommentCount(change, "tasks.md")).toBe(0);
     fixture.detectChanges();
     const panel = fixture.nativeElement.querySelector(".review-inbox") as HTMLElement;
     expect(panel.querySelector(".review-total")!.textContent).toContain("3 open");

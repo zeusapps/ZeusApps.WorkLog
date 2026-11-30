@@ -1,0 +1,10 @@
+locator.click: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for locator('.markdown a').filter({ hasText: 'Reference specifications' })[22m
+
+    at <repo>\openspec\changes\extract-dashboard-reader\evidence\capture-reader.mjs:94:89
+
+server stdout:
+http://localhost:47963/#connect=[redacted]
+
+server stderr:

@@ -1,5 +1,26 @@
 # Resolved and duplicate finding history
 
+## QA-121
+
+- 2026-11-30: QA-007 visually identified an absolute fixture path in a historical untracked chooser PNG; the value was not repeated in reports.
+- Orchestrator preserved the exact bytes under confirmed ignored local artifacts and replaced the committable slot with a redaction note under the hygiene exception. No PNG pixels were altered.
+- QA-008 independently verified original-slot absence, preserved SHA-256, ignore status, safe note and the four remaining historical PNGs. The issue is resolved; failed partial captures remain excluded from valid visual-baseline acceptance.
+
+## ORCH-001
+
+- 2026-11-30: Initial capture script reused mutated documents and shared read state across matrix pairs.
+- DEV-005 isolates each pair with a fresh fixture/server/data directory and asserts original state. QA-006 independently verifies the correction by inspection; full visual-matrix execution remains separate acceptance.
+
+## ORCH-002
+
+- 2026-11-30: Capture script used a detail-drawer selector absent from baseline markup.
+- DEV-005 uses activity-detail for readiness and capture. QA-006 independently verifies the selector against baseline markup by inspection.
+
+## ORCH-003
+
+- 2026-11-30: Baseline-002 stopped after one PNG because a manual visibility assertion did not wait for Source view.
+- DEV-007 adds awaited locator/route/content readiness. Baseline-003 produced the source screenshot before stopping on a distinct heading ambiguity; QA-006 independently verifies the readiness correction by inspection.
+
 ## ANALYSIS-001
 
 - 2026-11-30: Analysis-001 and QA-004 establish the missing controller authorization transition; QA-041 and QA-061 are duplicates.

@@ -35,6 +35,8 @@ export function seed(patch: {
   dropMark?: { key: string; after: boolean } | null;
   expandedCards?: ReadonlySet<string>;
   inboxScope?: import("../reviews").ReviewScope;
+  inbox?: import("../models").ReviewList | null;
+  readSummary?: import("../models").ReadSummary["entries"];
   timezone?: string;
   dailyDay?: string | null;
   historyTimeline?: import("../models").Timeline | null;
@@ -78,11 +80,9 @@ export function seedLiveRevision(snapshot: RevisionSnapshot) {
  */
 export function registerShellParts() {
   const sync = TestBed.inject(LiveSyncService);
-  const slot = (name: "catalog-and-reader" | "reviews" | "read-summary" | "open-read-baseline" | "journal-view", part: string, scope?: () => string | null) =>
+  const slot = (name: "catalog-and-reader" | "open-read-baseline" | "journal-view", part: string, scope?: () => string | null) =>
     sync.register({ name, part, ...(scope ? { scope } : {}), run: () => Promise.resolve(true) });
   slot("catalog-and-reader", "shell", () => "s");
-  slot("reviews", "shell", () => "s");
-  slot("read-summary", "shell", () => "s");
   slot("open-read-baseline", "shell", () => "s");
   slot("journal-view", "detail");
 }

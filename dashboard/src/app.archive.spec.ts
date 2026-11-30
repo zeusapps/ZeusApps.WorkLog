@@ -98,8 +98,11 @@ describe("Archive view and Open in editor", () => {
   it("renders the entries with their test IDs and emits the chosen change or document", () => {
     const { app, fixture } = setup();
     seed({ selectedRepos: ["r"] });
+    seed({ inbox: { items: [
+      { sourceId: "s", change: "newer", variant: "v-newer", path: "design.md", archived: true, repositories: ["r"], line: 1, id: null, quote: "", comment: "One", truncated: false },
+      { sourceId: "s", change: "newer", variant: "v-newer", path: "design.md", archived: true, repositories: ["r"], line: 2, id: null, quote: "", comment: "Two", truncated: false },
+    ], unavailable: [] } });
     const view = TestBed.createComponent(ArchiveView);
-    view.componentRef.setInput("commentCounts", new Map([["s/v-newer", 2]]));
     view.detectChanges();
     const root = view.nativeElement as HTMLElement;
     const opened: { change: Change; path?: string }[] = [];

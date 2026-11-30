@@ -1,12 +1,12 @@
 import { CommonModule } from "@angular/common";
-import { Component, DestroyRef, computed, inject, input, output } from "@angular/core";
+import { Component, DestroyRef, computed, inject, output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { humanize } from "../api";
 import { boardWindowDays, BoardCard, MoveAction, Stage } from "../board";
 import { quietDays } from "../quiet";
-import { changeKey, countByChange, groupReviews, updatedDocuments } from "../reviews";
+import { changeKey, groupReviews, updatedDocuments } from "../reviews";
 import { TicketList } from "../components/ticket-list";
-import { EditorPreset, ReadSummary, ReviewItem, ReviewList, Row, Insight, Change } from "../models";
+import { ReviewItem, Row, Insight, Change } from "../models";
 import { AppStore } from "../state/app-store";
 import type { ViewName } from "../state/with-view-state";
 import { editorPresets, validEditor } from "../archive";
@@ -22,10 +22,9 @@ export class OngoingView {
   protected readonly store = inject(AppStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly inbox = input<ReviewList | null>(null);
-  readonly readSummary = input<ReadSummary["entries"]>({});
-  readonly editor = input<EditorPreset>("vscode");
-  readonly editorChanged = output<EditorPreset>();
+  readonly inbox = this.store.inbox;
+  readonly readSummary = this.store.readSummary;
+  readonly editor = this.store.editor;
   readonly openReview = output<ReviewItem>();
   readonly openEditor = output<{ item: ReviewItem; line: number }>();
   readonly openChange = output<{ change: Change; path?: string }>();
@@ -62,10 +61,9 @@ export class OngoingView {
   readonly inboxScope = this.store.inboxScope;
   readonly reviewGroups = computed(() => groupReviews(this.inbox()?.items ?? [], this.inboxScope()));
   readonly reviewTotal = computed(() => this.reviewGroups().reduce((total, group) => total + group.count, 0));
-  private readonly commentCounts = computed(() => countByChange(this.inbox()?.items ?? []));
   /** Decorations are keyed and built once as the board, inbox, or read summary inputs change. */
   readonly cardDecorations = computed(() => {
-    const counts = this.commentCounts();
+    const counts = this.store.changeComments();
     const summary = this.readSummary();
     return new Map(Object.values(this.store.board()).flatMap((cards) => cards.map((card) => [card.key, {
       comments: card.copies.reduce((total, copy) => total + (counts.get(changeKey(copy.sourceId, copy.variant)) ?? 0), 0),
@@ -75,12 +73,13 @@ export class OngoingView {
 
   setScope(scope: "active" | "archived" | "all") { this.store.setInboxScope(scope); }
   commentCount(change: Pick<Change, "sourceId" | "variant">) {
-    return this.commentCounts().get(changeKey(change.sourceId, change.variant)) ?? 0;
+    return this.store.changeComments().get(changeKey(change.sourceId, change.variant)) ?? 0;
   }
   setFilter(value: string) { this.store.setBoardFilter(value); }
   clearFilter() { this.store.setBoardFilter(""); }
   changeEditor(value: unknown) {
-    this.editorChanged.emit(validEditor(value));
+    this.store.setEditorPreference(validEditor(value));
+    this.store.rememberPreferences();
   }
   repositoryLabel(id: string) { return this.store.repositoryLabel(id); }
   sourceShort(id: string) { return this.store.sourceShort(id); }

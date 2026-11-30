@@ -1,0 +1,10 @@
+Capture failed during states-dark-1440.
+locator.waitFor: Error: strict mode violation: getByRole('heading', { name: 'Activity timeline', exact: true }) resolved to 2 elements:
+    1) <h2>Activity timeline</h2> aka locator('h2').filter({ hasText: 'Activity timeline' })
+    2) <h1 data-end="1" tabindex="0" data-start="0" id="activity-timeline">Activity timeline</h1> aka locator('#activity-timeline')
+
+Call log:
+[2m  - waiting for getByRole('heading', { name: 'Activity timeline', exact: true }) to be visible[22m
+
+htt<absolute-path>
+

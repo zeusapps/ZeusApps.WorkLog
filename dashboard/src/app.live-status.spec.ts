@@ -42,12 +42,13 @@ function setup() {
   return { app, fixture };
 }
 function stubLoaders(app: App) {
-  vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
-  vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
-  vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
-  vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
-  vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
-  vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
+  const store = TestBed.inject(AppStore);
+  vi.spyOn(store, "loadOngoing").mockResolvedValue(true);
+  vi.spyOn(store, "loadActivity").mockResolvedValue(true);
+  vi.spyOn(store, "loadHistory").mockResolvedValue(true);
+  vi.spyOn(store, "loadReviews").mockResolvedValue(true);
+  vi.spyOn(store, "loadReadSummary").mockResolvedValue(true);
+  vi.spyOn(store, "search").mockResolvedValue(true);
   vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
 }
 function fakeLive(app: App) {
@@ -117,8 +118,8 @@ describe("first launch before the first live revision (ORCH-023)", () => {
       .spyOn(TestBed.inject(AppStore), "loadOngoing")
       .mockImplementation(() => new Promise<boolean>((resolve) => { finishOngoing = resolve; }));
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
-    vi.spyOn(app, "loadReviews").mockResolvedValue(true as never);
-    vi.spyOn(app, "loadReadSummary").mockResolvedValue(true as never);
+    vi.spyOn(TestBed.inject(AppStore), "loadReviews").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "loadReadSummary").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
     vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
 

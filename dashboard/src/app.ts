@@ -39,9 +39,6 @@ import { groupDocuments } from "./document-navigation";
 import {
   baselineKey,
   changeKey,
-  countByChange,
-  countByDocument,
-  documentKey,
   removedReviews,
   updatedDocuments,
 } from "./reviews";
@@ -61,9 +58,7 @@ import {
   Preferences,
   ReadBaseline,
   ReadMarkResult,
-  ReadSummary,
   ReviewItem,
-  ReviewList,
   Row,
   Selection,
   TimelineQuery,
@@ -139,9 +134,9 @@ export class App implements OnDestroy, AfterViewInit {
   headings = signal<Heading[]>([]);
   reviews = signal<Review[]>([]);
   /** Open review comments across the selected repositories, active and archived. The overview's scope switch filters them. */
-  inbox = signal<ReviewList | null>(null);
+  inbox = this.store.inbox;
   /** The fingerprint (length and write time) each document had when the user last read it, by baseline key. */
-  readSummary = signal<ReadSummary["entries"]>({});
+  readSummary = this.store.readSummary;
   /** The open document as the user last read it. */
   baseline = signal<ReadBaseline | null>(null);
   /** Where the open document differs from the baseline; null when it does not. */
@@ -207,8 +202,6 @@ export class App implements OnDestroy, AfterViewInit {
   /** Counts renders made by loadDocument only, so a load that renders nothing cannot cancel the pending post-render work of an earlier render. */
   private renderEpoch = 0;
   private detailEpoch = 0;
-  private reviewEpoch = 0;
-  private summaryEpoch = 0;
   private changeCursor = -1;
   private marksMemo: { key: string; marks: ReadMarks | null } | null = null;
   private removedReviewsMemo: { key: string; reviews: Review[] } | null = null;
@@ -220,8 +213,6 @@ export class App implements OnDestroy, AfterViewInit {
   readonly humanize = humanize;
   readonly elapsed = elapsed;
   readonly filteredChanges = this.store.filteredChanges;
-  readonly changeComments = computed(() => countByChange(this.inbox()?.items ?? []));
-  readonly documentComments = computed(() => countByDocument(this.inbox()?.items ?? []));
   /** Open comments of the change the reader shows, in document order. */
   readonly readerComments = computed(() => {
     const change = this.selectedChange();
@@ -291,8 +282,6 @@ export class App implements OnDestroy, AfterViewInit {
         return this.refreshSelectedDocument(context.changes.has("catalog"));
       },
     });
-    sync.register({ name: "reviews", part: "shell", scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReviews() });
-    sync.register({ name: "read-summary", part: "shell", scope: () => JSON.stringify(this.selectedRepos()), run: () => this.loadReadSummary() });
     sync.register({
       name: "open-read-baseline",
       part: "shell",
@@ -320,8 +309,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.store.invalidateSearch();
     this.catalogEpoch++;
     this.documentEpoch++;
-    this.reviewEpoch++;
-    this.summaryEpoch++;
+    this.store.disposeReviewState();
     this.detailEpoch++;
     this.releaseForegroundWaiters();
     this.store.destroyTimeRefresh();
@@ -641,44 +629,10 @@ export class App implements OnDestroy, AfterViewInit {
     await Promise.all([this.loadReviews(), this.loadReadSummary()]);
   }
   async loadReviews() {
-    return this.newestLoads.run("reviews", (newest) => this.loadReviewsNow(newest));
-  }
-  private async loadReviewsNow(newest: (error?: unknown) => Promise<boolean>) {
-    const epoch = ++this.reviewEpoch;
-    try {
-      // Always every scope: the reader and archived documents need their counts whichever scope the panel shows.
-      const list = await api<ReviewList>("reviews", {
-        repositories: this.selectedRepos() ?? [],
-        scope: "all",
-      });
-      if (epoch !== this.reviewEpoch) return newest();
-      this.inbox.set(list);
-      return true;
-    } catch (error) {
-      if (epoch !== this.reviewEpoch) return newest(error);
-      this.report(error);
-      return false;
-    }
+    return this.store.loadReviews();
   }
   async loadReadSummary() {
-    return this.newestLoads.run("summary", (newest) => this.loadReadSummaryNow(newest));
-  }
-  private async loadReadSummaryNow(newest: (error?: unknown) => Promise<boolean>) {
-    const epoch = ++this.summaryEpoch;
-    try {
-      const summary = await api<ReadSummary>("reads/summary");
-      if (epoch !== this.summaryEpoch) return newest();
-      this.readSummary.set(summary.entries);
-      return true;
-    } catch (error) {
-      // The baselines are unavailable (for example a locked file): no document is shown as updated, and there is nothing to report on every refresh.
-      if (epoch === this.summaryEpoch) this.readSummary.set({});
-      if (error instanceof ApiError && error.status === 401) this.report(error);
-      return epoch !== this.summaryEpoch ? newest() : false;
-    }
-  }
-  documentCommentCount(change: Change, path: string) {
-    return this.documentComments().get(documentKey(change.sourceId, change.variant, path)) ?? 0;
+    return this.store.loadReadSummary();
   }
   setEditor(value: unknown) {
     this.store.setEditorPreference(value);
@@ -1149,7 +1103,7 @@ export class App implements OnDestroy, AfterViewInit {
   /** Records the fingerprint of a document just marked read, so its card stops showing it as updated. */
   private noteRead(d: DocumentRequest, result: ReadMarkResult) {
     const key = baselineKey(d.sourceId, this.logicalName(d), d.path);
-    this.readSummary.update((summary) => ({ ...summary, [key]: result.fingerprint }));
+    this.store.noteReadFingerprint(key, result.fingerprint);
   }
   /**
    * Loads the remembered content of a document that has just been opened. A document never read becomes its own baseline,

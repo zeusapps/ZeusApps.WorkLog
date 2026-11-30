@@ -273,11 +273,11 @@
         }
       </section>
       }@else if(view()==='ongoing'){
-      <ongoing-view [inbox]="inbox()" [readSummary]="readSummary()" [editor]="editor()" (editorChanged)="setEditor($event)" (openReview)="openReview($event)" (openEditor)="openInEditor($event.item,$event.line)" (openChange)="openChange($event.change,$event.path)" (selectCopies)="selectCopies($event.copies,$event.path)" (openItem)="openItem($event.item,$event.day,$event.direct)" (navigate)="changeView($event)" (rememberBoard)="rememberBoardOrder($event)" />
+      <ongoing-view (openReview)="openReview($event)" (openEditor)="openInEditor($event.item,$event.line)" (openChange)="openChange($event.change,$event.path)" (selectCopies)="selectCopies($event.copies,$event.path)" (openItem)="openItem($event.item,$event.day,$event.direct)" (navigate)="changeView($event)" (rememberBoard)="rememberBoardOrder($event)" />
       }@else if(view()==='daily'){
       <daily-view (remember)="rememberDaily()" />
       }@else if(view()==='archive'){
-      <archive-view [commentCounts]="changeComments()" (open)="openChange($event.change,$event.path)" />
+      <archive-view (open)="openChange($event.change,$event.path)" />
       }@else{
 <history-view [versionLabel]="versionLabel()" (itemSelected)="openItem($event.item,$event.day)" (daySelected)="focusHistoryDay($event)" (remember)="rememberHistory()" (timezoneAccepted)="acceptedHistoryTimezone()" />
       } @if(catalog()?.notices?.length||catalog()?.sources?.length){
@@ -406,7 +406,7 @@
   <details class="comment-menu">
     <summary>
       {{readerComments().length}} open {{readerComments().length===1?'comment':'comments'}} in this change@if(selectedChange()){ ·
-      {{documentCommentCount(selectedChange()!,doc.path)}} in this document}
+      {{store.documentCommentCount(selectedChange()!,doc.path)}} in this document}
     </summary>
     @for(item of readerComments();track item.path+item.line){<div class="review-entry-row"><button
       type="button"

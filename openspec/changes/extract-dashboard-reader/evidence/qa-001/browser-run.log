@@ -1,0 +1,4 @@
+
+> worklog-dashboard@0.4.1 test:e2e
+> playwright test
+

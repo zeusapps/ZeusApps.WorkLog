@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from "@angular/core";
+import { Component, computed, inject, output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { archiveEntries } from "../archive";
 import { Change } from "../models";
@@ -17,8 +17,6 @@ import { ArchiveState } from "../state/archive-state";
 export class ArchiveView {
   protected readonly store = inject(AppStore);
 
-  /** Open review comments per change, keyed by `changeKey`. */
-  readonly commentCounts = input<ReadonlyMap<string, number>>(new Map());
   /** A change, or one of its documents, was chosen. */
   readonly open = output<{ change: Change; path?: string }>();
 
@@ -34,7 +32,7 @@ export class ArchiveView {
   );
 
   commentCount(change: Change) {
-    return this.commentCounts().get(changeKey(change.sourceId, change.variant)) ?? 0;
+    return this.store.changeComments().get(changeKey(change.sourceId, change.variant)) ?? 0;
   }
   openChange(change: Change, path?: string) {
     this.open.emit(path === undefined ? { change } : { change, path });
