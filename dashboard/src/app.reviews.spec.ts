@@ -136,7 +136,7 @@ function setup() {
   const navigate = TestBed.inject(Router).navigate as unknown as ReturnType<typeof vi.fn>;
   const open = async (path: string) => {
     await app["loadDocument"]({ sourceId: "s", change: "demo", path, variant: "v" });
-    app.selectedChange.set(change);
+    seed({ selectedChange: change });
   };
   const ongoing = () => {
     fixture.detectChanges();
@@ -176,7 +176,7 @@ describe("read baselines in the reader", () => {
     await open("design.md");
     const agent = server.edit("design.md", design.replace("Second paragraph.", "Second paragraph, rewritten.") + "\nFourth paragraph, added.\n");
     // A later visit opens the document again; the baseline is the earlier content.
-    app.document.set(null);
+    seed({ document: null });
     await open("design.md");
     expect(app.readMarks()).not.toBeNull();
     expect(changedStarts(html(app))).toEqual(["4", "8"]);
@@ -211,8 +211,8 @@ describe("read baselines in the reader", () => {
     server.seed("design.md", design);
     await open("design.md");
     server.calls.length = 0;
-    app.selection.set({ start: 2, end: 3, text: "Intro paragraph." });
-    app.comment.set("Please expand this.");
+    seed({ selection: { start: 2, end: 3, text: "Intro paragraph." } });
+    seed({ comment: "Please expand this." });
     await app.saveComment();
     const saved = server.docs.get("design.md")!;
     expect(server.marks()).toEqual([["design.md", saved.revision]]);
@@ -241,8 +241,8 @@ describe("read baselines in the reader", () => {
     await sendRevision(app, { documents: 2, dirty: ["documents"] });
     expect(changedStarts(html(app))).toEqual(["4"]);
     server.calls.length = 0;
-    app.selection.set({ start: 2, end: 3, text: "Intro paragraph." });
-    app.comment.set("A note after the agent's edit.");
+    seed({ selection: { start: 2, end: 3, text: "Intro paragraph." } });
+    seed({ comment: "A note after the agent's edit." });
     await app.saveComment();
     // The baseline did not move, so the agent's edit stays highlighted; no mark was requested.
     expect(server.marks()).toEqual([]);
@@ -272,7 +272,7 @@ describe("read baselines in the reader", () => {
     await open("design.md");
     server.edit("design.md", design + "\nMore.\n");
     server.edit("tasks.md", "# Tasks\n\n- [ ] 1.1 One\n- [ ] 1.2 Two\n");
-    app.document.set(null);
+    seed({ document: null });
     await open("design.md");
     expect(app.readMarks()).not.toBeNull();
     server.calls.length = 0;
@@ -294,8 +294,8 @@ describe("read baselines in the reader", () => {
     server.seed("design.md", design);
     server.seed("tasks.md", "# Tasks\n\n- [ ] 1.1 One\n");
     await open("design.md");
-    app.selection.set({ start: 1, end: 2, text: "Intro paragraph." });
-    app.comment.set("Keep this draft when a document disappears.");
+    seed({ selection: { start: 1, end: 2, text: "Intro paragraph." } });
+    seed({ comment: "Keep this draft when a document disappears." });
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, options) => {
       const body = options?.body ? JSON.parse(options.body as string) : undefined;
@@ -322,8 +322,8 @@ describe("read baselines in the reader", () => {
     server.seed("design.md", design);
     server.seed("tasks.md", "# Tasks\n\n- [ ] 1.1 One\n");
     await open("design.md");
-    app.selection.set({ start: 1, end: 2, text: "Intro paragraph." });
-    app.comment.set("Keep this draft when read state cannot be saved.");
+    seed({ selection: { start: 1, end: 2, text: "Intro paragraph." } });
+    seed({ comment: "Keep this draft when read state cannot be saved." });
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, options) => {
       const body = options?.body ? JSON.parse(options.body as string) : undefined;
@@ -352,9 +352,9 @@ describe("read baselines in the reader", () => {
     server.seed("tasks.md", "# Tasks\n\n- [ ] 1.1 One\n");
     server.seed("proposal.md", "# Proposal\n\nOne more document.\n");
     await open("design.md");
-    app.selectedChange.set({ ...change, documents: [...change.documents, { path: "proposal.md", label: "proposal", fingerprint: "20:7000" }] });
-    app.selection.set({ start: 1, end: 2, text: "Intro paragraph." });
-    app.comment.set("Keep this draft across a partial mark failure.");
+    seed({ selectedChange: { ...change, documents: [...change.documents, { path: "proposal.md", label: "proposal", fingerprint: "20:7000" }] } });
+    seed({ selection: { start: 1, end: 2, text: "Intro paragraph." } });
+    seed({ comment: "Keep this draft across a partial mark failure." });
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     let marks = 0;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, options) => {
@@ -387,9 +387,9 @@ describe("read baselines in the reader", () => {
     server.seed("tasks.md", "# Tasks\n\n- [ ] 1.1 One\n");
     server.seed("proposal.md", "# Proposal\n\nOne more document.\n");
     await open("design.md");
-    app.selectedChange.set({ ...change, documents: [...change.documents, { path: "proposal.md", label: "proposal", fingerprint: "20:7000" }] });
-    app.selection.set({ start: 1, end: 2, text: "Intro paragraph." });
-    app.comment.set("Keep this draft after authorization loss.");
+    seed({ selectedChange: { ...change, documents: [...change.documents, { path: "proposal.md", label: "proposal", fingerprint: "20:7000" }] } });
+    seed({ selection: { start: 1, end: 2, text: "Intro paragraph." } });
+    seed({ comment: "Keep this draft after authorization loss." });
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     let marks = 0;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, options) => {
@@ -416,7 +416,7 @@ describe("read baselines in the reader", () => {
     const { app, server, open, fixture } = setup();
     server.seed("design.md", design);
     await open("design.md");
-    app.comment.set("Keep this single-document draft.");
+    seed({ comment: "Keep this single-document draft." });
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, options) =>
       String(input) === "/api/reads/mark"
@@ -467,14 +467,14 @@ describe("removed since last read", () => {
     await sendRevision(app, { documents: 2, dirty: ["documents"] });
     expect(app.removedComments().map((r) => [r.id, r.quote, r.text])).toEqual([[idA, "Third paragraph.", "Say more about the third."]]);
     expect(changedStarts(html(app))).toEqual(["6"]);
-    const cached = app["removedReviewsMemo"];
+    const cached = app.store.readerRemovedReviewsMemo();
     app["renderDocument"](app.document()!);
-    expect(app["removedReviewsMemo"]).toBe(cached);
+    expect(app.store.readerRemovedReviewsMemo()).toBe(cached);
     server.edit("design.md", server.docs.get("design.md")!.text + "\nAn additional current paragraph.\n");
     await sendRevision(app, { documents: 3, dirty: ["documents"] });
-    expect(app["removedReviewsMemo"]).not.toBe(cached);
+    expect(app.store.readerRemovedReviewsMemo()).not.toBe(cached);
     await open("tasks.md");
-    expect(app["removedReviewsMemo"]).toBeNull();
+    expect(app.store.readerRemovedReviewsMemo()).toBeNull();
     fixture.destroy();
   });
 
@@ -674,7 +674,7 @@ describe("navigating between changes", () => {
       "design.md",
       design.replace("Intro paragraph.", "Intro, rewritten.").replace("Third paragraph.", "Third, rewritten.") + "\nFourth, added.\n",
     );
-    context.app.document.set(null);
+    seed({ document: null });
     await context.open("design.md");
     context.fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve, 5));
@@ -767,7 +767,7 @@ describe("navigating between changes", () => {
     const explicit = app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" }, "line-3");
     await vi.waitFor(() => expect(held).toBe(true));
     const live = sendRevision(app, { documents: 2, dirty: ["documents"] });
-    await vi.waitFor(() => expect(app["foregroundWaiters"].length).toBe(1));
+    await vi.waitFor(() => expect(app.store.readerForegroundWaiters()).toBe(1));
 
     // The poll starts in a microtask of the release and is served `unchanged`, so it renders nothing.
     finishExplicit(Response.json(content("design.md")));
@@ -790,7 +790,7 @@ describe("navigating between changes", () => {
     server.edit("design.md", design.replace("Intro paragraph.", "Intro, rewritten."));
     const scrolled = vi.spyOn(app, "scrollTo").mockImplementation(() => {});
     await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" }, "line-3");
-    app.document.set(null);
+    seed({ document: null });
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(scrolled).not.toHaveBeenCalled();
     fixture.destroy();

@@ -20,6 +20,28 @@ export function seed(patch: {
   selectedRepos?: string[] | null;
   view?: ViewName;
   navigationEpoch?: number;
+  selectedChange?: import("../models").Change | null;
+  documentFilter?: string;
+  mobileDocumentNavigationOpen?: boolean;
+  copies?: import("../models").Change[];
+  copyPath?: string;
+  document?: import("../models").DocumentContent | null;
+  html?: import("@angular/platform-browser").SafeHtml;
+  headings?: import("../markdown").Heading[];
+  reviews?: import("../markdown").Review[];
+  documentLoading?: boolean;
+  baseline?: import("../models").ReadBaseline | null;
+  readMarks?: import("../diff").ReadMarks | null;
+  removedComments?: import("../markdown").Review[];
+  changeCount?: number;
+  changePosition?: number;
+  editingReview?: (import("../markdown").Review & { revision: string }) | null;
+  deletingReview?: (import("../markdown").Review & { revision: string }) | null;
+  sourceView?: boolean;
+  selection?: import("../models").Selection | null;
+  comment?: string;
+  commentStatus?: string;
+  saving?: boolean;
   activity?: ChangeActivity[];
   activityScope?: string | null;
   activityKey?: string;
@@ -74,17 +96,11 @@ export function seedLiveRevision(snapshot: RevisionSnapshot) {
 }
 
 /**
- * Registers no-op parts for the refresh slots the shell (`App`) still owns, so that a spec of a slice can run the declared jobs
- * without the shell. The slots the slices own (activity, daily-digest, search) are registered by the store itself. When the shell gives
- * a slot up, remove it here.
+ * Registers the remaining shell-owned refresh part so a spec of a slice can run the declared jobs without constructing `App`.
  */
 export function registerShellParts() {
   const sync = TestBed.inject(LiveSyncService);
-  const slot = (name: "catalog-and-reader" | "open-read-baseline" | "journal-view", part: string, scope?: () => string | null) =>
-    sync.register({ name, part, ...(scope ? { scope } : {}), run: () => Promise.resolve(true) });
-  slot("catalog-and-reader", "shell", () => "s");
-  slot("open-read-baseline", "shell", () => "s");
-  slot("journal-view", "detail");
+  sync.register({ name: "journal-view", part: "detail", run: () => Promise.resolve(true) });
 }
 
 /** The time source object, for spying. */

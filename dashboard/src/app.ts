@@ -22,6 +22,7 @@ import { LiveConnectionStatus } from "./live-connection";
 import { AppStore } from "./state/app-store";
 import { NewestLoads } from "./state/newest-loads";
 import type { ViewName } from "./state/with-view-state";
+import type { ReaderPresentationBridge, ReaderLoadPresentation, ReaderBaselinePresentation } from "./state/with-reader";
 import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
 import { renderMarkdown, Heading, Review } from "./markdown";
@@ -99,7 +100,7 @@ function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null)
 export class App implements OnDestroy, AfterViewInit {
   readonly router = inject(Router);
   private sanitizer = inject(DomSanitizer);
-  protected readonly store = inject(AppStore);
+  readonly store = inject(AppStore);
   private readonly newestLoads = inject(NewestLoads);
   private readonly liveSync = inject(LiveSyncService);
   /** Transition aliases: the same signal instances the store keeps. They are read-only; every write goes through a store intent. */
@@ -118,45 +119,45 @@ export class App implements OnDestroy, AfterViewInit {
   startupRetrying = signal(false);
   error = this.store.error;
   notice = this.store.notice;
-  documentLoading = signal(false);
+  documentLoading = this.store.documentLoading;
   theme = this.store.theme;
   private dataLoaded = false;
   get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
   get ongoingQuery(): TimelineQuery | null { return this.store.ongoingQuery(); }
-  selectedChange = signal<Change | null>(null);
-  documentFilter = signal("");
-  mobileDocumentNavigationOpen = signal(false);
-  copies = signal<Change[]>([]);
+  selectedChange = this.store.selectedChange;
+  documentFilter = this.store.documentFilter;
+  mobileDocumentNavigationOpen = this.store.mobileDocumentNavigationOpen;
+  copies = this.store.copies;
   /** The document the user asked for when a change card opened the copy chooser. */
-  copyPath: string | undefined;
-  document = signal<DocumentContent | null>(null);
-  html = signal<SafeHtml>("");
-  headings = signal<Heading[]>([]);
-  reviews = signal<Review[]>([]);
+  get copyPath(): string | undefined { return this.store.copyPath(); }
+  document = this.store.document;
+  html = this.store.html;
+  headings = this.store.headings;
+  reviews = this.store.reviews;
   /** Open review comments across the selected repositories, active and archived. The overview's scope switch filters them. */
   inbox = this.store.inbox;
   /** The fingerprint (length and write time) each document had when the user last read it, by baseline key. */
   readSummary = this.store.readSummary;
   /** The open document as the user last read it. */
-  baseline = signal<ReadBaseline | null>(null);
+  baseline = this.store.baseline;
   /** Where the open document differs from the baseline; null when it does not. */
-  readMarks = signal<ReadMarks | null>(null);
-  removedComments = signal<Review[]>([]);
-  changeCount = signal(0);
-  changePosition = signal(0);
-  editingReview = signal<(Review & { revision: string }) | null>(null);
-  deletingReview = signal<(Review & { revision: string }) | null>(null);
-  sourceView = signal(false);
+  readMarks = this.store.readMarks;
+  removedComments = this.store.removedComments;
+  changeCount = this.store.changeCount;
+  changePosition = this.store.changePosition;
+  editingReview = this.store.editingReview;
+  deletingReview = this.store.deletingReview;
+  sourceView = this.store.sourceView;
   /** First and latest recorded observation of every change name in the selected repositories. */
   activity = this.store.activity;
   /** The remembered editor preset for Open in editor. */
   editor = this.store.editor;
   readonly editorPresets = editorPresets;
   readonly editorLabel = editorLabel;
-  selection = signal<Selection | null>(null);
-  comment = signal("");
-  commentStatus = signal("");
-  saving = signal(false);
+  selection = this.store.selection;
+  comment = this.store.comment;
+  commentStatus = this.store.commentStatus;
+  saving = this.store.saving;
   /** The reporting timezone lives in the store. It is read untracked, as the plain field it replaced was. */
   get timezone() {
     return untracked(() => this.store.timezone());
@@ -188,27 +189,15 @@ export class App implements OnDestroy, AfterViewInit {
   private get selectionEpoch() {
     return this.store.navigationEpoch();
   }
-  private foregroundWaiters: (() => void)[] = [];
   private destroyed = false;
-  private readerScrollEpoch = 0;
-  /** Position restores of a navigated-to document that are queued but have not run yet. */
-  private pendingPositionRestores = 0;
   private startupAttempt?: Promise<void>;
   private autoStartLive = false;
   private catalogEpoch = 0;
   private pendingConnectToken: string | null = null;
-  private documentFilterOwner = "";
-  private documentEpoch = 0;
-  /** Counts renders made by loadDocument only, so a load that renders nothing cannot cancel the pending post-render work of an earlier render. */
-  private renderEpoch = 0;
   private detailEpoch = 0;
-  private changeCursor = -1;
-  private marksMemo: { key: string; marks: ReadMarks | null } | null = null;
-  private removedReviewsMemo: { key: string; reviews: Review[] } | null = null;
-  private drafts = new Map<
-    string,
-    { selection: Selection | null; comment: string; editing: (Review & { revision: string }) | null }
-  >();
+  private readonly readerBridgeTimers = new Map<number, () => void>();
+  private readonly readerBridgeElements = new Map<string, HTMLElement>();
+  private readerBridgeToken = 0;
   private navigating = false;
   readonly humanize = humanize;
   readonly elapsed = elapsed;
@@ -263,6 +252,7 @@ export class App implements OnDestroy, AfterViewInit {
     });
     this.store.registerPreferencesShell({ ready: () => this.ready(), routeToSave: () => this.routeToSave() });
     this.registerRefreshes();
+    this.store.attachReaderPresentation(this.createReaderPresentationBridge());
   }
   /**
    * This shell's parts of the declared refresh jobs (`refreshJobs`); the activity part is registered by the activity slice.
@@ -270,28 +260,6 @@ export class App implements OnDestroy, AfterViewInit {
    */
   private registerRefreshes() {
     const sync = this.liveSync;
-    sync.register({
-      name: "catalog-and-reader",
-      part: "shell",
-      scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
-      run: async (context: RefreshContext) => {
-        if (!await this.refreshCatalog()) return false;
-        if (context.selectionEpoch !== this.selectionEpoch) return true;
-        await this.waitForForegroundIdle();
-        if (context.selectionEpoch !== this.selectionEpoch) return true;
-        return this.refreshSelectedDocument(context.changes.has("catalog"));
-      },
-    });
-    sync.register({
-      name: "open-read-baseline",
-      part: "shell",
-      scope: () => (this.document() ? this.documentKey(this.document()!) : "closed"),
-      run: async (context: RefreshContext) => {
-        await this.waitForForegroundIdle();
-        if (this.destroyed || sync.unauthorized() || context.authorizationEpoch !== sync.authorizationEpoch) return false;
-        return this.refreshOpenBaseline(this.selectionEpoch);
-      },
-    });
     sync.register({ name: "journal-view", part: "detail", run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
   }
   ngAfterViewInit() {
@@ -299,16 +267,104 @@ export class App implements OnDestroy, AfterViewInit {
     void this.start();
   }
   ngOnDestroy() {
+    this.store.detachReaderPresentation();
     this.store.disposeSession();
+  }
+  private scheduleReaderBridge(work: () => void, complete: () => void = () => {}) {
+    const timer = window.setTimeout(() => {
+      this.readerBridgeTimers.delete(timer);
+      try { work(); } finally { complete(); }
+    }, 0);
+    this.readerBridgeTimers.set(timer, complete);
+  }
+  private createReaderPresentationBridge(): ReaderPresentationBridge {
+    return {
+      captureLoad: (same, poll) => {
+        const pane = document.querySelector<HTMLElement>(".document-scroll");
+        const navigation = !poll && document.activeElement instanceof HTMLElement
+          && document.activeElement.closest(".document-navigation") ? document.activeElement : null;
+        const navigationFocusToken = navigation ? "navigation-" + (++this.readerBridgeToken) : undefined;
+        if (navigation && navigationFocusToken) this.readerBridgeElements.set(navigationFocusToken, navigation);
+        const currentHeading = same ? this.headings().filter((heading) =>
+          (document.getElementById(heading.id)?.getBoundingClientRect().top ?? Infinity) < 250,
+        ).at(-1)?.id : undefined;
+        return { scrollTop: pane?.scrollTop ?? 0, currentHeading, focus: captureReaderFocus(pane), navigationFocusToken };
+      },
+      releaseLoadCapture: (capture) => {
+        if (capture.navigationFocusToken) this.readerBridgeElements.delete(capture.navigationFocusToken);
+      },
+      scheduleLoadRestore: (plan, isCurrent, complete) => this.scheduleReaderBridge(() => {
+        if (!isCurrent()) return;
+        this.attachTaskAnchors();
+        this.syncStops();
+        if (plan.anchor) this.scrollTo(plan.anchor);
+        else if (plan.same && plan.capture.currentHeading) this.scrollTo(plan.capture.currentHeading, false);
+        else {
+          const pane = document.querySelector<HTMLElement>(".document-scroll");
+          if (pane) this.restoreScroll(pane, plan.same ? plan.capture.scrollTop : (this.preferences.positions?.[plan.documentKey] ?? 0));
+        }
+        if (plan.same && plan.poll) restoreReaderFocus(document.querySelector<HTMLElement>(".document-scroll"), plan.capture.focus);
+        if (!plan.same && !plan.anchor) {
+          const target = plan.capture.navigationFocusToken ? this.readerBridgeElements.get(plan.capture.navigationFocusToken) : undefined;
+          const active = document.activeElement;
+          const focusMoved = active instanceof HTMLElement && active.isConnected && active !== document.body && active !== target;
+          if (!focusMoved) {
+            if (target?.isConnected) target.focus({ preventScroll: true });
+            else document.querySelector<HTMLElement>(".reader")?.focus({ preventScroll: true });
+          }
+        }
+      }, complete),
+      captureBaseline: (positionRestorePending) => {
+        const pane = document.querySelector<HTMLElement>(".document-scroll");
+        const active = pane?.contains(document.activeElement) ? document.activeElement : null;
+        const focusToken = active ? "baseline-" + (++this.readerBridgeToken) : undefined;
+        if (active instanceof HTMLElement && focusToken) this.readerBridgeElements.set(focusToken, active);
+        return {
+          scrollTop: positionRestorePending && pane?.scrollTop === 0 ? null : pane?.scrollTop ?? null,
+          focus: captureReaderFocus(pane), focusToken,
+        };
+      },
+      releaseBaselineCapture: (capture) => {
+        if (capture.focusToken) this.readerBridgeElements.delete(capture.focusToken);
+      },
+      currentScrollTop: () => document.querySelector<HTMLElement>(".document-scroll")?.scrollTop ?? null,
+      scheduleBaselineRestore: (plan, isCurrent, complete) => this.scheduleReaderBridge(() => {
+        if (!isCurrent()) return;
+        this.attachTaskAnchors();
+        this.syncStops();
+        const pane = document.querySelector<HTMLElement>(".document-scroll");
+        if (pane && plan.scrollTop !== undefined && this.store.readerScrollEpoch() === plan.scrollEpoch)
+          this.restoreScroll(pane, plan.scrollTop);
+        const original = plan.capture.focusToken ? this.readerBridgeElements.get(plan.capture.focusToken) : undefined;
+        const active = document.activeElement;
+        const neutralFocus = active === document.body || active === document.documentElement || !active?.isConnected;
+        if (plan.capture.focus && (active === original || (!original?.isConnected && neutralFocus))) restoreReaderFocus(pane, plan.capture.focus);
+      }, complete),
+      scheduleTaskAnchors: () => this.scheduleReaderBridge(() => this.attachTaskAnchors()),
+      syncStops: () => {
+        const root = document.querySelector(".document-scroll");
+        const count = this.readMarks() && root ? changeStops(root).length : 0;
+        this.store.setChangeNavigation(count, 0);
+        return count;
+      },
+      cancel: () => {
+        for (const [timer, complete] of this.readerBridgeTimers) {
+          window.clearTimeout(timer);
+          complete();
+        }
+        this.readerBridgeTimers.clear();
+        this.readerBridgeElements.clear();
+      },
+    };
   }
   private disposeShellWork() {
     this.destroyed = true;
+    this.store.disposeReader();
     this.store.invalidateNavigation();
     this.store.invalidateHistoryLoads();
     this.store.disposeOngoing();
     this.store.invalidateSearch();
     this.catalogEpoch++;
-    this.documentEpoch++;
     this.store.disposeReviewState();
     this.detailEpoch++;
     this.releaseForegroundWaiters();
@@ -455,117 +511,15 @@ export class App implements OnDestroy, AfterViewInit {
       { dataLoaded: this.dataLoaded },
     );
   }
-  private waitForForegroundIdle(): Promise<void> {
-    if (this.destroyed) return Promise.resolve();
-    if (!this.saving() && !this.documentLoading()) return Promise.resolve();
-    return new Promise((resolve) => this.foregroundWaiters.push(resolve));
-  }
-  private releaseForegroundWaiters() {
-    const waiters = this.foregroundWaiters.splice(0);
-    for (const resolve of waiters) resolve();
-  }
-  private async refreshCatalog(): Promise<boolean> {
-    if (this.destroyed) return false;
-    return this.newestLoads.run("catalog", (newest) => this.refreshCatalogNow(newest));
-  }
-  private async refreshCatalogNow(newest: (error?: unknown) => Promise<boolean>): Promise<boolean> {
-    const epoch = ++this.catalogEpoch;
-    try {
-      const snapshot = await api<Catalog>("catalog");
-      if (epoch !== this.catalogEpoch) return newest();
-      this.store.catalogLoaded(snapshot);
-      return true;
-    } catch (error) {
-      if (epoch !== this.catalogEpoch) return newest(error);
-      this.report(error);
-      return false;
-    }
-  }
-  private async refreshSelectedDocument(catalogChanged: boolean): Promise<boolean> {
-    const selected = this.document();
-    if (!selected) return true;
-    const selection = this.selectionEpoch;
-    const candidates = this.catalog()?.changes.filter((change) =>
-      change.sourceId === selected.sourceId &&
-      (change.name === selected.change || change.directoryName === selected.change) &&
-      (!selected.variant || change.variant === selected.variant),
-    ) ?? [];
-    const matchingChange = candidates.length === 1 ? candidates[0] : null;
-    const archiveStateChanged = matchingChange !== null && matchingChange.archived !== selected.archived;
-    if (matchingChange) this.selectChange(matchingChange);
-    else this.selectChange(null);
-    if (selection !== this.selectionEpoch) return true;
-    // Catalog or matching-change metadata can alter archive permissions without changing Markdown.
-    // Ask for the full response on those transitions; otherwise preserve the unchanged-content fast path.
-    return this.loadDocument(this.readRequest(selected), undefined, true, !(catalogChanged || archiveStateChanged));
-  }
-  /**
-   * Puts the reader pane at a remembered position at once. The pane has `scroll-behavior: smooth`, so assigning scrollTop would start
-   * an animation that reads as 0 and that the next scroll write, such as a baseline refresh preserving that 0, cancels.
-   */
+  private waitForForegroundIdle(): Promise<void> { return this.store.waitForForegroundIdle(); }
+  private releaseForegroundWaiters() { this.store.releaseForegroundWaiters(); }
+  private async refreshCatalog(): Promise<boolean> { return this.store.refreshCatalog(); }
+  private async refreshSelectedDocument(catalogChanged: boolean): Promise<boolean> { return this.store.refreshSelectedDocument(catalogChanged); }
   private restoreScroll(pane: HTMLElement, top: number) {
     if (typeof pane.scrollTo === "function") pane.scrollTo({ top, behavior: "instant" });
     else pane.scrollTop = top;
   }
-  private async refreshOpenBaseline(selection: number): Promise<boolean> {
-    if (this.destroyed) return false;
-    const initial = this.document();
-    if (!initial) return true;
-    const key = this.documentKey(initial);
-    const pane = document.querySelector<HTMLElement>(".document-scroll");
-    const readerFocus = captureReaderFocus(pane);
-    const readerFocusedElement = pane?.contains(document.activeElement) ? document.activeElement : null;
-    // A document refresh and a read-index revision can arrive together. If the
-    // document advances while reads/get is in flight, retry once for that same
-    // logical selection before leaving the shared read revision pending.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const selected = this.document();
-      if (!selected) return true;
-      if (selection !== this.selectionEpoch || this.documentKey(selected) !== key) {
-        return false;
-      }
-      try {
-        const baseline = await api<ReadBaseline | null>("reads/get", { document: this.readRequest(selected) });
-        if (this.destroyed) return false;
-        const current = this.document();
-        if (!current) return true;
-        if (selection !== this.selectionEpoch || this.documentKey(current) !== key) {
-          return false;
-        }
-        if (current.revision !== selected.revision) continue;
-        const restoreFocus = !!readerFocus && document.activeElement === readerFocusedElement;
-        // While a navigation's saved position is still queued the pane has not reached it yet; a 0 read here is not the reader's position.
-        const unrestored = this.pendingPositionRestores > 0 && pane?.scrollTop === 0;
-        const scrollToPreserve = unrestored ? undefined : pane?.scrollTop;
-        const scrollEpochForRestore = this.readerScrollEpoch;
-        this.baseline.set(baseline);
-        this.renderDocument(current);
-        if (pane && scrollToPreserve !== undefined) this.restoreScroll(pane, scrollToPreserve);
-        setTimeout(() => {
-          if (this.destroyed) return;
-          const latest = this.document();
-          if (!latest || selection !== this.selectionEpoch || this.documentKey(latest) !== key
-            || latest.revision !== current.revision) return;
-          const currentPane = document.querySelector<HTMLElement>(".document-scroll");
-          if (currentPane && scrollToPreserve !== undefined && this.readerScrollEpoch === scrollEpochForRestore)
-            this.restoreScroll(currentPane, scrollToPreserve);
-          if (restoreFocus) {
-            const active = document.activeElement;
-            const neutralFocus = active === document.body || active === document.documentElement || !active?.isConnected;
-            const originalStillFocused = active === readerFocusedElement;
-            const replacedReaderFocus = !readerFocusedElement?.isConnected && neutralFocus;
-            if (originalStillFocused || replacedReaderFocus) restoreReaderFocus(currentPane, readerFocus);
-          }
-        }, 0);
-        return true;
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) this.report(error);
-        return false;
-      }
-    }
-    return false;
-  }
-  private async refreshDetail(): Promise<boolean> {
+  private async refreshOpenBaseline(selection: number): Promise<boolean> { return this.store.refreshOpenBaseline(selection); }  private async refreshDetail(): Promise<boolean> {
     const detail = this.detail();
     if (!detail) return true;
     const query = this.view() === "ongoing" || this.view() === "daily" ? this.ongoingQuery : this.historyQuery;
@@ -588,7 +542,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.store.reportError(error);
   }
   private invalidateAuthorizationWork() {
-    this.releaseForegroundWaiters();
+    this.store.invalidateReaderDocument();
   }
   private applyTheme(theme: "dark" | "light") {
     document.documentElement.dataset["theme"] = theme;
@@ -772,8 +726,7 @@ export class App implements OnDestroy, AfterViewInit {
     await this.loadHistory();
   }
   async openChange(change: Change, path?: string, anchor?: string) {
-    this.copies.set([]);
-    this.copyPath = undefined;
+    this.store.clearReaderCopies();
     const same =
       this.catalog()?.changes.filter(
         (c) =>
@@ -802,8 +755,7 @@ export class App implements OnDestroy, AfterViewInit {
     });
   }
   selectCopies(copies: Change[], path?: string) {
-    this.copyPath = path;
-    this.copies.set(copies);
+    this.store.showReaderCopies(copies, path);
   }
   async openDocument(path: string) {
     const d = this.document();
@@ -823,36 +775,22 @@ export class App implements OnDestroy, AfterViewInit {
     void this.openDocument(path);
   }
   closeMobileDocumentNavigation() {
-    this.mobileDocumentNavigationOpen.set(false);
+    this.store.closeMobileReaderNavigation();
     document.querySelector<HTMLElement>(".mobile-document-selector-toggle")?.focus({ preventScroll: true });
   }
   private selectChange(change: Change | null) {
-    const identity = change ? changeKey(change.sourceId, change.variant) : "";
-    if (identity !== this.documentFilterOwner) {
-      this.documentFilterOwner = identity;
-      this.documentFilter.set("");
-      this.mobileDocumentNavigationOpen.set(false);
-    }
-    this.selectedChange.set(change);
+    this.store.selectReaderChange(change);
   }
   async refreshDocument() {
     const current = this.document();
     if (current) await this.loadDocument(current);
   }
   async closeDocument() {
-    this.stashDraft();
-    this.documentEpoch++;
-    this.documentLoading.set(false);
-    this.document.set(null);
-    this.selectChange(null);
-    this.copies.set([]);
-    this.copyPath = undefined;
-    this.releaseForegroundWaiters();
+    this.store.clearReaderDocument();
     await this.router.navigate(["/" + this.view()]);
   }
   private async routeChanged() {
-    if (this.destroyed) return;
-    if (this.navigating) return;
+    if (this.destroyed || this.navigating) return;
     const url = this.router.parseUrl(this.router.url);
     const route = url.root.children["primary"]?.segments[0]?.path;
     const previous = this.view();
@@ -864,379 +802,45 @@ export class App implements OnDestroy, AfterViewInit {
       if (changed && this.dataLoaded && !this.liveSync.connected) void this.store.loadDaily();
     }
     if (route !== "history") void this.store.loadActivity();
-    const source = url.queryParams["source"] as string | undefined,
-      change = url.queryParams["change"] as string | undefined,
-      path = url.queryParams["doc"] as string | undefined;
+    const source = url.queryParams["source"] as string | undefined;
+    const change = url.queryParams["change"] as string | undefined;
+    const path = url.queryParams["doc"] as string | undefined;
     if (source && change && path) {
-      const candidates =
-        this.catalog()?.changes.filter(
-          (c) =>
-            c.sourceId === source &&
-            (c.name === change || c.directoryName === change),
-        ) ?? [];
+      const candidates = this.catalog()?.changes.filter((item) => item.sourceId === source && (item.name === change || item.directoryName === change)) ?? [];
       const variant = url.queryParams["variant"];
-      const selected = candidates.filter(
-        (c) => !variant || c.variant === variant,
-      );
+      const selected = candidates.filter((item) => !variant || item.variant === variant);
       if (selected.length > 1) {
-        this.stashDraft();
-        this.documentEpoch++;
-        this.documentLoading.set(false);
-        this.copies.set(selected);
-        this.copyPath = path;
-        this.document.set(null);
+        this.store.chooseReaderCopies(selected, path);
         return;
       }
-      const sourceRepos =
-        this.catalog()?.sources.find((s) => s.id === source)?.repositories ??
-        [];
+      const sourceRepos = this.catalog()?.sources.find((item) => item.id === source)?.repositories ?? [];
       if (!this.store.inScope(sourceRepos)) {
-        this.store.selectRepositories([
-          ...new Set([...(this.selectedRepos() ?? []), ...sourceRepos]),
-        ]);
-        this.store.notify(
-          "Repository filter updated to reveal the linked document.",
-        );
+        this.store.selectRepositories([...new Set([...(this.selectedRepos() ?? []), ...sourceRepos])]);
+        this.store.notify("Repository filter updated to reveal the linked document.");
         void this.refreshData();
       }
-      this.copies.set([]);
-      this.copyPath = undefined;
-      this.selectChange(selected[0] ?? null);
-      await this.loadDocument(
-        { sourceId: source, change, path, variant },
-        url.queryParams["anchor"],
-      );
+      this.store.clearReaderCopies();
+      this.store.selectReaderChange(selected[0] ?? null);
+      await this.store.loadDocument({ sourceId: source, change, path, variant }, url.queryParams["anchor"]);
     } else {
-      this.stashDraft();
-      this.documentEpoch++;
-      this.documentLoading.set(false);
-      this.document.set(null);
-      this.copies.set([]);
-      this.copyPath = undefined;
-      this.selectChange(null);
+      this.store.clearReaderDocument();
     }
     this.remember();
     if (this.destroyed) return;
     await this.activateLiveScope();
-  }
-  private documentKey(d: DocumentRequest) {
-    return d.sourceId + ":" + d.change + ":" + d.path + ":" + (d.variant ?? "");
-  }
-  private stashDraft() {
-    const d = this.document();
-    if (d)
-      this.drafts.set(this.documentKey(d), {
-        selection: this.selection(),
-        comment: this.comment(),
-        editing: this.editingReview(),
-      });
-  }
-  private async loadDocument(
-    request: DocumentRequest,
-    anchor?: string,
-    poll = false,
-    skipUnchanged = false,
-  ): Promise<boolean> {
-    return this.newestLoads.run("document", (newest) => this.loadDocumentNow(newest, request, anchor, poll, skipUnchanged));
-  }
-  private async loadDocumentNow(
-    newest: (error?: unknown) => Promise<boolean>,
-    request: DocumentRequest,
-    anchor: string | undefined,
-    poll: boolean,
-    skipUnchanged: boolean,
-  ): Promise<boolean> {
-    const old = this.document();
-    const same = old && this.documentKey(old) === this.documentKey(request);
-    const navigationFocus = !poll && document.activeElement instanceof HTMLElement
-      && document.activeElement.closest(".document-navigation")
-      ? document.activeElement
-      : null;
-    const epoch = ++this.documentEpoch;
-    if (!poll) {
-      this.stashDraft();
-      this.documentLoading.set(true);
-      this.commentStatus.set("");
-      if (!same) {
-        this.selection.set(null);
-        this.comment.set("");
-        this.editingReview.set(null);
-        this.deletingReview.set(null);
-      }
-    }
-    try {
-      const body: DocumentRequest = {
-        sourceId: request.sourceId,
-        change: request.change,
-        path: request.path,
-        variant: request.variant,
-      };
-      if (skipUnchanged && same) body.knownRevision = old.revision;
-      const answer = await api<DocumentContent | DocumentUnchanged>(
-        "document",
-        body,
-      );
-      if (epoch !== this.documentEpoch) return newest();
-      // The open document is current: keep what is rendered and parse nothing.
-      if ("unchanged" in answer && answer.unchanged) return true;
-      const value = answer as DocumentContent;
-      if (poll && same && value.revision === old.revision && value.canComment === old.canComment) {
-        this.document.set(value);
-        return true;
-      }
-      // A different document starts from its own baseline; the baseline is known before the first render so nothing flashes.
-      if (!same) {
-        await this.loadBaseline(value);
-        if (epoch !== this.documentEpoch) return newest();
-      }
-      const pane = document.querySelector<HTMLElement>(".document-scroll");
-      const scroll = pane?.scrollTop ?? 0;
-      const readerFocus = captureReaderFocus(pane);
-      const currentHeading = same
-        ? this.headings()
-            .filter(
-              (h) =>
-                (document.getElementById(h.id)?.getBoundingClientRect().top ??
-                  Infinity) < 250,
-            )
-            .at(-1)?.id
-        : undefined;
-      this.document.set(value);
-      // Only a load's own render counts: re-renders of the same document (baseline, mark-read) must not cancel its pending post-render work.
-      const render = ++this.renderEpoch;
-      this.renderDocument(value);
-      const renderedKey = this.documentKey(value);
-      if (!same) {
-        const draft = this.drafts.get(this.documentKey(value));
-        this.selection.set(draft?.selection ?? null);
-        this.comment.set(draft?.comment ?? "");
-        this.editingReview.set(draft?.editing ?? null);
-      } else if (poll && this.comment())
-        this.commentStatus.set(
-          this.editingReview()
-            ? "Document updated. Your edit is retained; saving checks the original note."
-            : "Document updated. Your comment is retained; reselect its passage before saving.",
-        );
-      if (!poll) this.useDocument(value);
-      this.pendingPositionRestores++;
-      setTimeout(() => {
-        this.pendingPositionRestores--;
-        // Skip only when this render is no longer the visible one (a newer render, a close or a navigation).
-        const visible = this.document();
-        if (this.destroyed || render !== this.renderEpoch || !visible || this.documentKey(visible) !== renderedKey) return;
-        this.attachTaskAnchors();
-        this.syncStops();
-        if (anchor) this.scrollTo(anchor);
-        else if (currentHeading) this.scrollTo(currentHeading, false);
-        else {
-          const el = document.querySelector<HTMLElement>(".document-scroll");
-          if (el)
-            this.restoreScroll(el, same
-              ? scroll
-              : (this.preferences.positions?.[this.documentKey(value)] ?? 0));
-        }
-        if (same && poll) restoreReaderFocus(document.querySelector<HTMLElement>(".document-scroll"), readerFocus);
-        if (!same && !anchor) {
-          const active = document.activeElement;
-          const focusMoved = active instanceof HTMLElement && active.isConnected
-            && active !== document.body && active !== navigationFocus;
-          if (!focusMoved) {
-            if (navigationFocus?.isConnected) navigationFocus.focus({ preventScroll: true });
-            else document.querySelector<HTMLElement>(".reader")?.focus({ preventScroll: true });
-          }
-        }
-      }, 0);
-      return true;
-    } catch (error) {
-      if (epoch === this.documentEpoch) {
-        this.commentStatus.set(
-          error instanceof Error ? error.message : String(error),
-        );
-        if (!poll || (error instanceof ApiError && error.status === 401)) this.report(error);
-        return false;
-      }
-      return newest(error);
-    } finally {
-      if (epoch === this.documentEpoch) this.documentLoading.set(false);
-      if (epoch === this.documentEpoch && !poll) this.releaseForegroundWaiters();
-    }
-  }
-  private renderDocument(value: DocumentContent) {
-    const marks = this.marksFor(value);
-    const rendered = renderMarkdown(value.text, value.canComment, marks);
-    this.readMarks.set(marks);
-    this.html.set(this.sanitizer.bypassSecurityTrustHtml(rendered.html));
-    this.headings.set(rendered.headings);
-    this.reviews.set(rendered.reviews);
-    const baseline = this.baseline();
-    if (marks && baseline) {
-      const key = this.documentKey(value) + "|" + baseline.revision + ">" + value.revision;
-      if (this.removedReviewsMemo?.key !== key)
-        this.removedReviewsMemo = { key, reviews: removedReviews(baseline.text, rendered.reviews) };
-      this.removedComments.set(this.removedReviewsMemo.reviews);
-    } else {
-      this.removedReviewsMemo = null;
-      this.removedComments.set([]);
-    }
-    // Every re-render replaces the rendered nodes, so the task anchors are attached again to the new ones.
-    setTimeout(() => this.attachTaskAnchors(), 0);
-  }
-  /** Differences between the baseline and `value`, worked out once per pair of revisions. */
-  private marksFor(value: DocumentContent): ReadMarks | null {
-    const baseline = this.baseline();
-    if (!baseline || baseline.revision === value.revision) return null;
-    const key = baseline.revision + ">" + value.revision;
-    if (this.marksMemo?.key !== key)
-      this.marksMemo = { key, marks: readMarks(baseline.text, value.text) };
-    return this.marksMemo.marks;
-  }
-  private readRequest(d: DocumentRequest): DocumentRequest {
-    return { sourceId: d.sourceId, change: d.change, path: d.path, variant: d.variant };
-  }
-  private logicalName(d: DocumentRequest) {
-    return d.change === "@source"
-      ? d.change
-      : (this.catalog()?.changes.find(
-          (c) => c.sourceId === d.sourceId && (c.name === d.change || c.directoryName === d.change),
-        )?.name ?? d.change);
-  }
-  /** Records the fingerprint of a document just marked read, so its card stops showing it as updated. */
-  private noteRead(d: DocumentRequest, result: ReadMarkResult) {
-    const key = baselineKey(d.sourceId, this.logicalName(d), d.path);
-    this.store.noteReadFingerprint(key, result.fingerprint);
-  }
-  /**
-   * Loads the remembered content of a document that has just been opened. A document never read becomes its own baseline,
-   * and one whose card said "updated" but whose content is unchanged is marked again so the false hint clears.
-   * A failure only means no highlights are shown.
-   */
-  private async loadBaseline(value: DocumentContent) {
-    this.baseline.set(null);
-    this.readMarks.set(null);
-    this.removedComments.set([]);
-    this.removedReviewsMemo = null;
-    try {
-      const document = this.readRequest(value);
-      let baseline = await api<ReadBaseline | null>("reads/get", { document });
-      let marked: ReadMarkResult | undefined;
-      if (!baseline) {
-        marked = await api<ReadMarkResult>("reads/mark", { document, revision: value.revision });
-        baseline = { revision: value.revision, text: value.text };
-      } else if (baseline.revision === value.revision && this.looksUpdated(value)) {
-        marked = await api<ReadMarkResult>("reads/mark", { document, revision: value.revision });
-      }
-      if (marked) this.noteRead(value, marked);
-      this.baseline.set(baseline);
-    } catch {
-      // The document is still readable; it just has nothing to compare with.
-    }
-  }
-  private looksUpdated(d: DocumentRequest) {
-    const change = this.catalog()?.changes.find(
-      (c) =>
-        c.sourceId === d.sourceId &&
-        (c.name === d.change || c.directoryName === d.change) &&
-        (!d.variant || c.variant === d.variant),
-    );
-    return !!change && updatedDocuments(change, this.readSummary()).includes(d.path);
-  }
-  /** Makes the current content the baseline, which clears the highlights and the updated hint. */
-  async markRead() {
-    const d = this.document();
-    if (!d || this.documentLoading()) return;
-    try {
-      const result = await api<ReadMarkResult>("reads/mark", {
-        document: this.readRequest(d),
-        revision: d.revision,
-      });
-      this.noteRead(d, result);
-      if (this.document()?.revision === d.revision) {
-        this.baseline.set({ revision: d.revision, text: d.text });
-        this.renderDocument(d);
-        setTimeout(() => this.syncStops(), 0);
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        this.report(error);
-        this.store.notify(this.authorizationLostMessage);
-        return;
-      }
-      this.store.notify(
-        error instanceof ApiError && error.status === 409
-          ? "The document changed while you were reading. It has been reloaded; review the changes, then mark it read."
-          : "Could not mark the document as read. " + (error instanceof Error ? error.message : String(error)),
-      );
-      if (error instanceof ApiError && error.status === 409) void this.loadDocument(d, undefined, true);
-    }
-  }
-  /** Marks every document of the open change read, as each stands now. */
-  async markChangeRead() {
-    const change = this.selectedChange();
-    if (!change) return;
-    let marked = 0;
-    let conflicts = 0;
-    let failed = 0;
-    let authorizationLost = false;
-    for (const item of change.documents) {
-      try {
-        const request: DocumentRequest = {
-          sourceId: change.sourceId,
-          change: change.name,
-          path: item.path,
-          variant: change.variant,
-        };
-        const content = await api<DocumentContent>("document", request);
-        const result = await api<ReadMarkResult>("reads/mark", { document: request, revision: content.revision });
-        this.noteRead(request, result);
-        marked++;
-        const open = this.document();
-        if (open && open.path === item.path && open.revision === content.revision) {
-          this.baseline.set({ revision: content.revision, text: content.text });
-          this.renderDocument(open);
-          setTimeout(() => this.syncStops(), 0);
-        }
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          this.report(error);
-          authorizationLost = true;
-          break;
-        }
-        if (error instanceof ApiError && error.status === 409) conflicts++;
-        else failed++;
-      }
-    }
-    const outcomes = [
-      marked ? `${marked} ${marked === 1 ? "document was" : "documents were"} marked as read` : "",
-      conflicts ? `${conflicts} ${conflicts === 1 ? "document changed" : "documents changed"} while being marked and still show changes` : "",
-      failed ? `${failed} ${failed === 1 ? "document could" : "documents could"} not be marked; refresh the change, confirm its documents and read state are available, then retry` : "",
-      authorizationLost ? this.authorizationLostMessage : "",
-    ].filter(Boolean);
-    this.store.notify(outcomes.join(". ") + (outcomes.length ? "." : ""));
-  }
-  /** After the user's own comment write, the new revision becomes the baseline if the user had read everything before it. */
-  private async advanceBaseline(d: DocumentRequest, written: DocumentContent, epoch: number) {
-    try {
-      const result = await api<ReadMarkResult>("reads/mark", {
-        document: this.readRequest(d),
-        revision: written.revision,
-      });
-      this.noteRead(d, result);
-      if (epoch === this.documentEpoch) this.baseline.set({ revision: written.revision, text: written.text });
-    } catch (error) {
-      // The baseline stays, so the write shows as a change rather than being hidden.
-      if (error instanceof ApiError && error.status === 401) this.report(error);
-    }
-  }
-  private stops() {
+  }  private documentKey(value: DocumentRequest) { return this.store.readerDocumentKey(value); }
+  private stashDraft() { this.store.stashReaderDraft(); }
+  private async loadDocument(request: DocumentRequest, anchor?: string, poll = false, skipUnchanged = false): Promise<boolean> {
+    return this.store.loadDocument(request, anchor, poll, skipUnchanged);
+  }  private renderDocument(value: DocumentContent) { this.store.renderDocument(value); }
+  async markRead() { return this.store.markRead(); }
+  async markChangeRead() { return this.store.markChangeRead(); }  private stops() {
     const root = document.querySelector(".document-scroll");
     return root ? changeStops(root) : [];
   }
   private syncStops() {
-    this.changeCursor = -1;
-    this.changePosition.set(0);
-    this.changeCount.set(this.readMarks() ? this.stops().length : 0);
-  }
-  changeStatus(marks: ReadMarks) {
+    this.store.setChangeNavigation(this.readMarks() && this.stops().length ? this.stops().length : 0, 0);
+  }  changeStatus(marks: ReadMarks) {
     if (marks.incomplete)
       return "Comparison is incomplete; individual passages are not marked. Use Next change to review this document.";
     const count = this.changeCount();
@@ -1245,22 +849,15 @@ export class App implements OnDestroy, AfterViewInit {
       : count + (count === 1 ? " change" : " changes");
   }
   setSourceView(value: boolean) {
-    this.sourceView.set(value);
+    this.store.setReaderSourceView(value);
     setTimeout(() => this.syncStops(), 0);
   }
   /** Moves to the next (1) or previous (-1) change, wrapping at the ends. */
   navigateChange(direction: 1 | -1) {
     const stops = this.stops();
     if (!stops.length) return;
-    this.changeCursor =
-      direction === 1
-        ? (this.changeCursor + 1) % stops.length
-        : this.changeCursor <= 0
-          ? stops.length - 1
-          : this.changeCursor - 1;
-    this.changeCount.set(stops.length);
-    this.changePosition.set(this.changeCursor + 1);
-    const target = stops[this.changeCursor];
+    const position = this.store.nextChangeIndex(direction, stops.length);
+    const target = stops[position];
     target.scrollIntoView({ block: "center" });
     (target.querySelector<HTMLElement>("summary") ?? target).focus({ preventScroll: true });
   }
@@ -1341,10 +938,7 @@ export class App implements OnDestroy, AfterViewInit {
       .split("\n")
       .slice(start, end)
       .join("\n");
-    this.selection.set({ start, end, text });
-    this.editingReview.set(null);
-    this.deletingReview.set(null);
-    this.commentStatus.set("");
+    this.store.selectPassage({ start, end, text });
   }
   readerKey(event: KeyboardEvent) {
     if (
@@ -1405,104 +999,19 @@ export class App implements OnDestroy, AfterViewInit {
       this.report(error);
     }
   }
-  async saveComment() {
-    const d = this.document(),
-      block = this.selection(), edit = this.editingReview();
-    if (!d?.canComment || (!block && !edit) || !this.comment().trim() || this.saving()) return;
-    const epoch = this.documentEpoch;
-    // Whether the user had read everything in the document before this write: only then does the write move the baseline.
-    const read = this.baseline()?.revision === d.revision;
-    this.saving.set(true);
-    this.commentStatus.set("");
-    try {
-      const written = await api<DocumentContent>(edit ? "comments/edit" : "comments", edit ? {
-        ...d, revision: edit.revision, line: edit.line, markerText: edit.marker,
-        id: edit.id, comment: this.comment(),
-      } : {
-        ...d,
-        revision: d.revision,
-        startLine: block!.start,
-        endLine: block!.end,
-        blockText: block!.text,
-        comment: this.comment(),
-      });
-      if (read) await this.advanceBaseline(d, written, epoch);
-      void this.loadReviews();
-      this.drafts.delete(this.documentKey(d));
-      if (epoch !== this.documentEpoch) return;
-      this.comment.set("");
-      this.selection.set(null);
-      this.editingReview.set(null);
-      await this.loadDocument(d, undefined, true);
-      this.commentStatus.set("Review comment saved.");
-    } catch (error) {
-      if (epoch !== this.documentEpoch) return;
-      if (error instanceof ApiError && error.status === 401) this.report(error);
-      this.commentStatus.set(
-        error instanceof Error ? error.message : String(error),
-      );
-      if (error instanceof ApiError && error.status === 409)
-        await this.loadDocument(d, undefined, true);
-      this.commentStatus.set(error instanceof Error ? error.message : String(error));
-    } finally {
-      this.saving.set(false);
-      this.releaseForegroundWaiters();
-    }
-  }
+  async saveComment() { return this.store.saveComment(); }
   editReview(review: Review) {
-    const d = this.document();
-    if (!d?.canComment || this.saving() || this.documentLoading()) return;
-    this.editingReview.set({ ...review, revision: d.revision });
-    this.deletingReview.set(null);
-    this.selection.set(null);
-    this.comment.set(review.text);
-    this.commentStatus.set("");
+    this.store.editReview(review);
     setTimeout(() => document.querySelector<HTMLTextAreaElement>('.comment-entry textarea')?.focus(), 0);
   }
   cancelReviewEdit() {
-    this.editingReview.set(null);
-    this.selection.set(null);
-    this.comment.set("");
-    this.commentStatus.set("");
-    const d = this.document();
-    if (d) this.drafts.delete(this.documentKey(d));
+    this.store.cancelReviewEdit();
   }
   requestDeleteReview(review: Review) {
-    const d = this.document();
-    if (!d?.canComment || this.saving() || this.documentLoading()) return;
-    this.deletingReview.set({ ...review, revision: d.revision });
-    this.commentStatus.set("");
+    this.store.requestDeleteReview(review);
     setTimeout(() => document.querySelector<HTMLButtonElement>('.review-delete-confirm button')?.focus(), 0);
   }
-  async deleteReview() {
-    const d = this.document(), review = this.deletingReview();
-    if (!d?.canComment || !review || this.saving()) return;
-    const epoch = this.documentEpoch;
-    const read = this.baseline()?.revision === d.revision;
-    this.saving.set(true);
-    try {
-      const written = await api<DocumentContent>("comments/delete", {
-        ...d, revision: review.revision, line: review.line,
-        markerText: review.marker, id: review.id,
-      });
-      if (read) await this.advanceBaseline(d, written, epoch);
-      void this.loadReviews();
-      if (epoch !== this.documentEpoch) return;
-      this.deletingReview.set(null);
-      if (this.editingReview()?.marker === review.marker) this.cancelReviewEdit();
-      await this.loadDocument(d, undefined, true);
-      this.commentStatus.set("Review comment deleted.");
-    } catch (error) {
-      if (epoch !== this.documentEpoch) return;
-      if (error instanceof ApiError && error.status === 401) this.report(error);
-      this.commentStatus.set(error instanceof Error ? error.message : String(error));
-      if (error instanceof ApiError && error.status === 409) await this.loadDocument(d, undefined, true);
-      this.commentStatus.set(error instanceof Error ? error.message : String(error));
-    } finally {
-      this.saving.set(false);
-      this.releaseForegroundWaiters();
-    }
-  }
+  async deleteReview() { return this.store.deleteReview(); }
   async copyLink(anchor?: string) {
     const d = this.document();
     if (!d) return;
@@ -1524,7 +1033,7 @@ export class App implements OnDestroy, AfterViewInit {
   }
   copyFallback = signal("");
   onScroll(event: Event) {
-    this.readerScrollEpoch++;
+    this.store.noteReaderScroll();
     const d = this.document();
     if (!d) return;
     this.rememberPosition(
@@ -1720,9 +1229,9 @@ export class App implements OnDestroy, AfterViewInit {
       if (field && (this.document() || this.copies().length || this.detail())) {
         // Escape leaves the field or the confirmation first; it closes the reader only from outside them.
         if (event.isComposing) return;
-        if (this.deletingReview()) this.deletingReview.set(null);
+        if (this.deletingReview()) this.store.clearDeleteReview();
         else if (this.selection() && !this.comment().trim() && !this.editingReview())
-          this.selection.set(null);
+          this.store.setReaderSelection(null);
         if (field instanceof HTMLElement && field.matches("textarea,input,select")) field.blur();
         document
           .querySelector<HTMLElement>(".reader")

@@ -1,0 +1,3 @@
+PASS valid empty screenshot and evidence outputs created.
+PASS nonempty output refused before creating the other output parent; sentinel preserved.
+NOT PERFORMED junction rejection checks: Windows filesystem denied junction creation with EPERM before the helper was invoked. Source inspection confirms both parents are preflighted and redirected paths are rejected. No junction or sentinel was left behind.

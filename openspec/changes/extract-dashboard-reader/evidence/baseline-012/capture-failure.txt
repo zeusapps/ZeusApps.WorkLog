@@ -1,0 +1,8 @@
+Capture failed during states-dark-850.
+locator.waitFor: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for locator('.document-picker-desktop') to be visible[22m
+[2m    27 × locator resolved to hidden <div class="document-picker document-picker-desktop">…</div>[22m
+
+htt<absolute-path>
+

@@ -49,7 +49,7 @@ function stubLoaders(app: App) {
   vi.spyOn(store, "loadReviews").mockResolvedValue(true);
   vi.spyOn(store, "loadReadSummary").mockResolvedValue(true);
   vi.spyOn(store, "search").mockResolvedValue(true);
-  vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
+  vi.spyOn(store, "refreshCatalog").mockResolvedValue(true);
 }
 function fakeLive(app: App) {
   return {
@@ -121,7 +121,7 @@ describe("first launch before the first live revision (ORCH-023)", () => {
     vi.spyOn(TestBed.inject(AppStore), "loadReviews").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadReadSummary").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "search").mockResolvedValue(true);
-    vi.spyOn(app as any, "refreshCatalog").mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(AppStore), "refreshCatalog").mockResolvedValue(true);
 
     const activation = app["activateLiveScope"]();
     await vi.waitFor(() => expect(ongoing).toHaveBeenCalledTimes(1));
@@ -229,7 +229,7 @@ describe("reader status follows the grace period (ANALYSIS-782, QA-650)", () => 
   it("never shows or announces Reconnecting in the open reader for a reconcile shorter than the grace period", async () => {
     vi.useFakeTimers();
     const { app, fixture } = setup();
-    app.document.set(readerDocument);
+    seed({ document: readerDocument });
     TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     const strip = () => el(fixture, "[data-testid=reader-live-status]")!;
@@ -263,7 +263,7 @@ describe("reader status follows the grace period (ANALYSIS-782, QA-650)", () => 
 
   it("shows the connecting state on the reader dot and strip, not Live", () => {
     const { app, fixture } = setup();
-    app.document.set(readerDocument);
+    seed({ document: readerDocument });
     fixture.detectChanges();
     expect(el(fixture, ".reader-meta .live-dot")!.dataset["state"]).toBe("connecting");
     expect(el(fixture, "[data-testid=reader-live-status]")!.textContent).toContain("Connecting");
@@ -288,7 +288,7 @@ describe("presented status details", () => {
 
   it("shows paused, not Live, when paused and reconnecting happen with no rendering between (ANALYSIS-800)", () => {
     const { app, fixture } = setup();
-    app.document.set(readerDocument);
+    seed({ document: readerDocument });
     TestBed.inject(LiveSyncService).setLiveStatus("live");
     fixture.detectChanges();
     TestBed.inject(LiveSyncService).setLiveStatus("paused");
@@ -405,7 +405,7 @@ describe("keyboard focus during Retry updates (ANALYSIS-705)", () => {
     const { app, fixture } = setup();
     document.body.appendChild(fixture.nativeElement);
     TestBed.inject(LiveSyncService).liveConnection = { retry: () => new Promise<boolean>(() => {}), stop: async () => {}, markPaused: () => {} } as never;
-    if (withReader) app.document.set(readerDocument);
+    if (withReader) seed({ document: readerDocument });
     TestBed.inject(LiveSyncService).setLiveStatus("paused");
     fixture.detectChanges();
     return { app, fixture };

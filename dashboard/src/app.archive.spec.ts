@@ -150,7 +150,7 @@ describe("Archive view and Open in editor", () => {
 
   it("opens the reader's document at the first block at or below the top edge, in read and source views", async () => {
     const { app, fixture } = setup();
-    app.document.set(document_);
+    seed({ document: document_ });
     const reader = window.document.createElement("section");
     reader.className = "reader";
     reader.innerHTML = '<div class="document-scroll"><article class="markdown"><h1 data-start="0">A</h1><p data-start="2">B</p><p data-start="6">C</p></article><pre class="source-text">x</pre></div>';
@@ -170,7 +170,7 @@ describe("Archive view and Open in editor", () => {
     await app.openCurrentInEditor();
     await app.openCurrentInEditor(4);
     expect(bodies.map((b) => [b.document.variant, b.line])).toEqual([["v-old", 2], ["v-old", 4]]);
-    app.sourceView.set(true);
+    seed({ sourceView: true });
     scroller.scrollTop = 0;
     expect(app.readerLine()).toBe(0);
     // The text starts above the top edge and wraps: the line is the one holding the character at the top edge.

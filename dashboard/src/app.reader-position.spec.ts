@@ -68,7 +68,7 @@ describe("reader position across a live read-baseline refresh", () => {
       if (route.endsWith("/api/reads/get")) return Response.json({ revision: "1:1", text: doc("design.md").text });
       return Response.json(null);
     });
-    app.document.set(doc("tasks.md"));
+    seed({ document: doc("tasks.md") });
     seed({ preferences: { schemaVersion: 1, positions: { [keyOf("design.md")]: 700 } } });
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     // Returning to design.md: the document renders and its position restore waits in a timer.
@@ -88,7 +88,7 @@ describe("reader position across a live read-baseline refresh", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (path) =>
       String(path).endsWith("/api/reads/get") ? Response.json({ revision: "1:1", text: doc("design.md").text }) : Response.json(null),
     );
-    app.document.set(doc("design.md"));
+    seed({ document: doc("design.md") });
     pane.scrollTop = 420;
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     await app["refreshOpenBaseline"](app["selectionEpoch"]);
@@ -107,7 +107,7 @@ describe("reader position across a live read-baseline refresh", () => {
       if (route.endsWith("/api/reads/get")) return Response.json({ revision: "1:1", text: doc("design.md").text });
       return Response.json(null);
     });
-    app.document.set(doc("tasks.md"));
+    seed({ document: doc("tasks.md") });
     seed({ preferences: { schemaVersion: 1, positions: { [keyOf("design.md")]: 700 } } });
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     await app["loadDocument"](doc("design.md"));

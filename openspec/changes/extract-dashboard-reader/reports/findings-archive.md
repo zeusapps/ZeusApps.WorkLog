@@ -50,4 +50,15 @@
 
 ## Evidence hygiene correction
 
+- 2026-12-01: ANALYSIS081 from analysis-005 was corrected by DEV-016 attachment-generation checks around saved-owner reads/scheduling/callbacks. Two held-response regressions failed before; QA-015/analysis-006 independently verify133 affected units on ae30c449aa2b /2/017419e9e3c0. Data loads remain valid across DOM-host detach; B captures and same-object new attachments are protected.
+
+- 2026-12-01: ANALYSIS061 DOM capture retention is corrected by DEV-014 per-token release on terminal/invalidated work and stale callback completion. QA-014/analysis-005 independently verify current131 focused units and exact target3cec83498eef /2/e395eef3d830. Distinct introduced detached-adapter scheduling regression is tracked as ANALYSIS081.
+- 2026-12-01: ANALYSIS062 delayed initial-baseline publication is corrected by DEV-014 origin-epoch guards before state/automatic marks and after async responses. Close, A-after-B and authorization-loss regressions failed before; QA-014/analysis-005 independently verify the correction, preserving best-effort readable documents and existing reporting rules.
+
+- 2026-12-01: QA-201 from QA-011/baseline007 is corrected by DEV-013's close-before-navigation order and independently verified by QA-013 against the complete baseline013 matrix.
+- 2026-12-01: ORCH-005 explains baseline008's title timeout: the first source row could be the alternate fixture, and screenshot redaction removes visible identity text. DEV-013 resolves the intended primary source before redaction; QA-013 verifies exact-title capture for the complete120-state matrix without relaxing content assertions.
+
+- 2026-12-01: ORCH-004 was corrected in the second cycle by DEV-012 after QA-010/baseline-006 exposed stale visible headings in the first correction. QA-011 independently verifies exact-title readiness through baseline-007's completed source-copy/navigation state; QA-101 remains a duplicate.
+- 2026-12-01: QA-102 physical output containment is verified by QA-011's independent outside-sandbox probes for both redirected output parents, plus QA-010's ordinary output/refusal checks. Both sentinels remained untouched.
+
 - 2026-11-30: Redacted a machine-specific absolute repository path from the failed capture log under `evidence/baseline/`. The underlying failure and earlier evidence remain intact; no implementation was changed.

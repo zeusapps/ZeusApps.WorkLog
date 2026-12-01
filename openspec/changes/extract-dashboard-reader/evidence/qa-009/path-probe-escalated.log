@@ -1,0 +1,4 @@
+PASS valid empty screenshot and evidence outputs created.
+PASS nonempty output refused before creating the other output parent; sentinel preserved.
+PASS screenshots junction parent rejected; sentinel stayed empty and no other parent was created.
+PASS evidence junction parent rejected; sentinel stayed empty and no other parent was created.

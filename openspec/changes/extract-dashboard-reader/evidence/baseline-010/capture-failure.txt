@@ -1,0 +1,4 @@
+Capture failed during states-dark-1440.
+Expected one source copy from the synthetic primary repository.
+htt<absolute-path>
+

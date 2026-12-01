@@ -1,0 +1,12 @@
+Capture failed during states-dark-1440.
+locator.waitFor: Error: strict mode violation: locator('.removed-since-read') resolved to 4 elements:
+    1) <details data-removed-line="4" class="removed-since-read">…</details> aka getByText('Removed since last read (1 line)Original passage retained for comparison.')
+    2) <details data-removed-line="6" class="removed-since-read">…</details> aka getByText('Removed since last read (2 lines)[Reference specifications](../../specs/')
+    3) <details data-removed-line="8" class="removed-since-read">…</details> aka getByText('Removed since last read (1 line)A passage removed after the read.')
+    4) <details data-removed-line="12" class="removed-since-read">…</details> aka getByText('Removed since last read (6 lines)<!-- REVIEW: id=baseline-note Target:')
+
+Call log:
+[2m  - waiting for locator('.removed-since-read') to be visible[22m
+
+htt<absolute-path>
+

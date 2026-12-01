@@ -66,10 +66,10 @@ describe("Angular workspace behavior", () => {
       sourceId: "s", change: "demo", path: "design.md", location: "project",
       revision: "before", text, archived: false, canComment: true, tasks: [],
     };
-    app.document.set(design);
+    seed({ document: design });
     const review = renderMarkdown(text, true).reviews[0];
     app.editReview(review);
-    app.comment.set("Keep this unsaved edit");
+    seed({ comment: "Keep this unsaved edit" });
     const tasks = { ...design, path: "tasks.md", text: "# Tasks" };
     const changed = { ...design, revision: "after", text: text.replace("Original note", "Agent edited note") };
     vi.spyOn(globalThis, "fetch").mockImplementation(async (path, options) => {
@@ -102,7 +102,7 @@ describe("Angular workspace behavior", () => {
       revision: "design", text: "# Design", archived: false, canComment: true, tasks: [],
     };
     const proposal = { ...design, path: "proposal.md", revision: "proposal", text: "# Proposal" };
-    app.document.set(design);
+    seed({ document: design });
     vi.spyOn(document, "hidden", "get").mockReturnValue(false);
     let finishCatalog!: (value: Response) => void;
     let finishProposal!: (value: Response) => void;
@@ -145,24 +145,24 @@ describe("Angular workspace behavior", () => {
       { path: "notes/rollout/plan.md", label: "plan", fingerprint: "1:4" },
     ];
     app["selectChange"]({ ...change, documents });
-    app.document.set({
+    seed({ document: {
       sourceId: "s", change: "demo", path: "specs/billing/spec.md", location: "project", revision: "r1",
       text: "# Billing", archived: false, canComment: true, tasks: [],
-    });
+    } });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll(".document-picker-desktop .document-link")).toHaveLength(4);
     expect(fixture.nativeElement.querySelector(".document-link[aria-current='page']")?.textContent).toContain("specs/billing/spec.md");
-    app.documentFilter.set("accounts/spec.md");
+    seed({ documentFilter: "accounts/spec.md" });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll(".document-picker-desktop .document-link")).toHaveLength(1);
     expect(fixture.nativeElement.querySelector(".document-current")?.textContent).toContain("specs/billing/spec.md");
 
     app["selectChange"](null);
-    app.documentFilter.set("");
-    app.document.set({
+    seed({ documentFilter: "" });
+    seed({ document: {
       sourceId: "s", change: "@source", path: "standards/guidance.md", location: "project", revision: "r2",
       text: "# Guidance", archived: false, canComment: false, tasks: [],
-    });
+    } });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector(".source-document-context")?.textContent).toContain("Reference document from project");
     expect(fixture.nativeElement.querySelector(".document-picker-desktop")).toBeNull();
@@ -170,12 +170,12 @@ describe("Angular workspace behavior", () => {
   });
   it("dismisses the mobile selector without closing the reader", () => {
     const { app, fixture } = setup();
-    app.document.set({
+    seed({ document: {
       sourceId: "s", change: "demo", path: "design.md", location: "project", revision: "r1",
       text: "# Design", archived: false, canComment: true, tasks: [],
-    });
+    } });
     app["selectChange"](change);
-    app.mobileDocumentNavigationOpen.set(true);
+    seed({ mobileDocumentNavigationOpen: true });
     fixture.detectChanges();
     const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
     app.keyboard(event);

@@ -1,0 +1,4 @@
+Capture failed during states-dark-1440.
+Source copy reader did not show the expected Activity timeline document.
+htt<absolute-path>
+

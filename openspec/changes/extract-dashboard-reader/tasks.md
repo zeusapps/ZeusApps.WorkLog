@@ -7,7 +7,7 @@ This change has `skip_specs: true`; existing `openspec-browser`, `document-feedb
 ## 1. Baseline and extraction contract
 
 - [x] 1.1 Record a baseline ownership/coverage map for reader, reviews/read status, preferences, authorization and detail; verify every moved `App` state/method/refresh part maps to a new owner and an existing requirement or regression assertion in change-local evidence.
-- [ ] 1.2 Capture deterministic reader/chooser/detail baseline states in both themes at 1440, 1100, 850, 600 and 390px; verify the capture manifest covers rendered/source content, active/archived/source-reference documents, navigation, review states, changed/removed passages, incomplete comparison, copy fallbacks and drawer paging, reusing isolated fixture tooling where suitable.
+- [x] 1.2 Capture deterministic reader/chooser/detail baseline states in both themes at 1440, 1100, 850, 600 and 390px; verify the capture manifest covers rendered/source content, active/archived/source-reference documents, navigation, review states, changed/removed passages, incomplete comparison, copy fallbacks and drawer paging, reusing isolated fixture tooling where suitable.
 - [x] 1.3 Run baseline dashboard units and both existing browser suites with bounded timeouts/captured logs; verify any pre-existing failure is recorded separately before product edits and baseline captures contain no personal data or authorization material.
 
 ## 2. Session and preference ownership
@@ -26,12 +26,12 @@ This change has `skip_specs: true`; existing `openspec-browser`, `document-feedb
 
 ## 4. Reader state, navigation and live refresh
 
-- [ ] 4.1 Move reader selection, source-copy chooser, document filtering and route intent state into `withReader`; verify explicit/remembered/default document precedence, source/variant/path identity, chooser path clearing, source-reference reading, repository reveal and back/forward cases.
-- [ ] 4.2 Define the typed reader presentation bridge and temporarily adapt the existing shell DOM implementation to it; verify cancellation/completion with an attached or absent host and demonstrate that store state retains no DOM elements or browser events.
-- [ ] 4.3 Move document loading, rendering data, baseline/diff memoization and draft restoration while retaining the existing Markdown/sanitizer/diff path; retarget and pass `app.reader-position.spec.ts` and the unchanged-reply/load-render/close-race assertions in `app.reviews.spec.ts`.
-- [ ] 4.4 Move comment creation/edit/delete, selection/draft intents and read-mark operations; verify revision conflicts, legacy markers, archived read-only controls, own-write baseline handling, partial batch successes, 404/storage/401 distinctions and retained edits using the existing tests.
-- [ ] 4.5 Transfer catalog newest-loading to its owner and `catalog-and-reader/shell` plus `open-read-baseline/shell` to the reader; verify original job declarations/scopes/order, navigation and authorization epochs, foreground-save deferral, archive permission changes without text changes and no premature live acknowledgement.
-- [ ] 4.6 Complete reader lifecycle invalidation, foreground-waiter release and render-request cancellation; verify delayed responses and queued DOM work after close, newer navigation, authorization loss, shell teardown and root destruction cannot publish stale state or leave live reconciliation waiting indefinitely.
+- [x] 4.1 Move reader selection, source-copy chooser, document filtering and route intent state into `withReader`; verify explicit/remembered/default document precedence, source/variant/path identity, chooser path clearing, source-reference reading, repository reveal and back/forward cases.
+- [x] 4.2 Define the typed reader presentation bridge and temporarily adapt the existing shell DOM implementation to it; verify cancellation/completion with an attached or absent host and demonstrate that store state retains no DOM elements or browser events.
+- [x] 4.3 Move document loading, rendering data, baseline/diff memoization and draft restoration while retaining the existing Markdown/sanitizer/diff path; retarget and pass `app.reader-position.spec.ts` and the unchanged-reply/load-render/close-race assertions in `app.reviews.spec.ts`.
+- [x] 4.4 Move comment creation/edit/delete, selection/draft intents and read-mark operations; verify revision conflicts, legacy markers, archived read-only controls, own-write baseline handling, partial batch successes, 404/storage/401 distinctions and retained edits using the existing tests.
+- [x] 4.5 Transfer catalog newest-loading to its owner and `catalog-and-reader/shell` plus `open-read-baseline/shell` to the reader; verify original job declarations/scopes/order, navigation and authorization epochs, foreground-save deferral, archive permission changes without text changes and no premature live acknowledgement.
+- [x] 4.6 Complete reader lifecycle invalidation, foreground-waiter release and render-request cancellation; verify delayed responses and queued DOM work after close, newer navigation, authorization loss, shell teardown and root destruction cannot publish stale state or leave live reconciliation waiting indefinitely.
 
 ## 5. Reader overlay and styles
 

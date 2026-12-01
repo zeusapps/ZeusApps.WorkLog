@@ -468,7 +468,7 @@
       @if(selectedChange()){
       <div class="document-picker document-picker-desktop">
         <label for="document-filter-desktop">Filter documents</label>
-        <input id="document-filter-desktop" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="documentFilter.set($event)" />
+        <input id="document-filter-desktop" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="store.setReaderFilter($event)" />
         <nav class="document-list" aria-label="Change documents">
           @for(group of documentNavigationGroups();track group.id){
           <section class="document-group" [attr.data-group]="group.id">
@@ -485,13 +485,13 @@
         </nav>
       </div>
       <div class="document-picker document-picker-mobile">
-        <button type="button" class="mobile-document-selector-toggle" [attr.aria-expanded]="mobileDocumentNavigationOpen()" (click)="mobileDocumentNavigationOpen.set(!mobileDocumentNavigationOpen())">
+        <button type="button" class="mobile-document-selector-toggle" [attr.aria-expanded]="mobileDocumentNavigationOpen()" (click)="store.toggleMobileReaderNavigation()">
           Documents · {{doc.path}}
         </button>
         @if(mobileDocumentNavigationOpen()){
         <div class="mobile-document-selector-panel">
           <label for="document-filter-mobile">Filter documents</label>
-          <input id="document-filter-mobile" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="documentFilter.set($event)" />
+          <input id="document-filter-mobile" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="store.setReaderFilter($event)" />
           <nav class="document-list" aria-label="Change documents">
             @for(group of documentNavigationGroups();track group.id){
             <section class="document-group" [attr.data-group]="group.id">
@@ -585,7 +585,7 @@
       <strong>Delete this review comment?</strong>
       <p>{{deleting.text}}</p>
       <div class="review-note-actions">
-        <button class="secondary-button" [disabled]="saving()" (click)="deletingReview.set(null)">Keep comment</button>
+        <button class="secondary-button" [disabled]="saving()" (click)="store.clearDeleteReview()">Keep comment</button>
         <button class="secondary-button" [disabled]="saving()" (click)="deleteReview()">Delete comment</button>
       </div>
     </div>}
@@ -606,7 +606,7 @@
         aria-label="Review comment"
         placeholder="What would you like the agent to change?"
         [ngModel]="comment()"
-        (ngModelChange)="comment.set($event)"
+        (ngModelChange)="store.setReaderComment($event)"
         rows="2"
       ></textarea
       ><button

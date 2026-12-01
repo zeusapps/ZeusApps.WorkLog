@@ -3,44 +3,52 @@
 ## Current orchestrator
 
 - Client / version: Codex CLI 0.172.0
-- Session identity: codex-reader-apply-20261130
-- Since (UTC): 2026-11-30T17:04:41Z
-- Previous owner: none; same conversation created the planning artifacts.
+- Session identity: codex-reader-apply-20261201
+- Since (UTC): 2026-12-01T19:42:27Z
+- Previous owner: codex-reader-apply-20261130; resumed by the explicit apply request following the status handoff; no earlier specialists remain in this conversation.
 - Status: active; apply authorized, shell extraction excluded.
 
 ## Current state
 
-- Accepted 10/30 tasks: baseline ownership/test checks 1.1/1.3, session/preferences group 2 and shared review group 3. Complete visual baseline 1.2, reader/detail extraction and final acceptance remain.
-- Original baseline: d7d11a3; branch: change/extract-dashboard-reader. Accepted session/preferences checkpoint: ea2f43f1e509de130cb5088344142bb4a53c3306; later product reviews use it as baseline.
-- DEV-001 produced coverage and partial captures. DEV-003 recovery confirmed no live process or pending approval remains; escalation produced no result or new output. DEV-005 corrects the harness without executing it; orchestrator will run the check.
-- QA-REV-001 exceeded its bounded investigation and was interrupted; QA-REV-002 preserves its executed evidence and reports remaining runtime limitation without more browser attempts.
-- Initial baseline browser launch stalled with empty stdout/stderr and no listener; stopped with exit 1. Fixture existed without crash records; standalone server start and test listing succeeded. Independent bounded investigation continues.
-- DEV-002 stable handoff: 492 dashboard units and production build passed; identity 66b243ec6e41 / 4/1424c3092603.
-- Baseline browser suites passed 61/61 in 2.7m outside the sandbox; evidence/orch-001-browser-baseline.log. Immutable DLL hash and unchanged harness identity rechecked.
-- First escalated capture reached five screenshots then timed out on a source-reference fixture link; logs read before continuation. Failed evidence is preserved.
-- QA-002 preserves incomplete earlier browser attempts; its attribution to a user interruption is corrected here: the orchestrator interrupted the over-budget QA turn. Baseline output was copied by DEV-001.
-- Usage limits interrupted QA-REV-003 before report handoff; QA-REV-004 finished with 492 independently passing units, hygiene pass and two duplicates of the analyzer blockers.
-- DEV-004 corrected ANALYSIS-001/002; both regressions failed before and pass after. Full 494 units and production build pass; current identity fd8e8c2c866f / 4/390ccf901a28.
-- QA-005 and analysis-002 independently verify both corrections on fd8e8c2c866f / 4/390ccf901a28; unaffected group 2 coverage is explicitly carried forward. No product blocker remains in this milestone.
-- ORCH-001/002 track capture correctness: mutated documents/shared baselines leak across matrix pairs; detail selector differs from baseline markup. DEV-005 owns code-only correction.
-- Parent baseline-002 capture ran and exited 1 after one PNG: source-view readiness assertion ran before the requested view was visible. Evidence is preserved; DEV-007 adds awaited state readiness before a fresh attempt.
-- Baseline-003 passes source-mode readiness and captures four states, then fails on an ambiguous unscoped Activity timeline heading (header and Markdown title). QA-006 reviews the frozen harness before further correction.
-- DEV-006 reports 501 passing dashboard units and production build; QA-007 and analysis-003 review the frozen 11-file source target (69b02ed51534 / 2/ab306271151a). Its handoff's 12-file identity additionally includes evidence/dev-006.md.
-- QA-121 is verified corrected by QA-008: exact raw PNG bytes preserved in ignored artifacts, safe redaction note in committable evidence, four remaining historical PNGs visually checked.
-- QA-006 accepts the ownership map and supplied baseline tests; it verifies ORCH-001/002/003 by inspection. Full capture remains blocked by ORCH-004 and QA-102. QA-006's packaged label refers to a copied framework-dependent Release fixture, not a packaged release.
-- Shared review/read-summary ownership is accepted on 69b02ed51534 / 2/ab306271151a by QA-007 and analysis-003. Next product milestone is reader state/refresh/navigation (group 4); capture correction remains independent.
-- Checkpoints exclude the unfinished capture implementation. Historical failed outputs retain their labels and tool-output whitespace; immutable QA reports retain trailing blank lines. Reviewed product source is whitespace-clean.
-- No live installation, user process, personal configuration or live-agent evaluation is in scope.
+- Accepted 17/30 tasks: baseline, session/preferences, shared reviews and reader state/navigation/live refresh (groups1-4). Next is ReaderOverlay/styles group5, then DetailDrawer/cleanup group6 and final acceptance group7.
+- Branch: change/extract-dashboard-reader; original baseline d7d11a3; accepted session/preferences checkpoint ea2f43f1e509de130cb5088344142bb4a53c3306; shared-review checkpoint/current HEAD 8b2dee20990da1da568a376958c0aab2b166a8c9. Use current HEAD as product review baseline until the next accepted checkpoint.
+- Baseline013 is complete: 120 actual fixture-fed application images, 12 states x2 themes x5 widths, all hashes/dimensions/subject/hygiene independently accepted by QA-013. Subject artifacts/reader-baseline/app/worklog.dll remains pinned to AE5883178311CC8C80786F81EBA6A2275A57D7EBB7FEA59523E8A1D9988C8EE4.
+- Baseline013 used capture script3060a683; current harness cd62e544 only adds positional subject/hash arguments, independently syntax/preflight checked. Current two-file harness identity e3b0c44298fc /2/6f8ae8af6283; helper35b63127 unchanged. No current-script matrix rerun is claimed.
+- All baseline harness findings are verified (QA-013, carrying QA-102 probes from QA-011); earlier failed attempts and reports remain historical evidence. Baseline browser suites previously passed61/61 outside sandbox; source/reports classify that as copied framework-dependent Release fixture, not a packaged release.
+- DEV-010 reader milestone passed505 units/build; DEV-014 lifecycle corrections passed510 full units/131 focused units. Frozen product target3cec83498eef /2/e395eef3d830 is independently rechecked by QA-014 and analysis-005. ANALYSIS061/062 are corrected; new ANALYSIS081 is a detached-adapter scheduling regression that still gates group4.
+- Group4 accepted on product identity ae30c449aa2b /2/017419e9e3c0: DEV-016 full512 units pass; QA-015 and analysis-006 independently pass133 focused units and verify ANALYSIS081 plus unaffected group4 coverage. No open blocker remains; make scoped checkpoint before group5.
+- QA-013 accepted baseline image/text hygiene; QA-014 covers current source-fix text. Recheck authored ledger/tasks/report additions for hygiene before checkpointing. Do not commit while current reviews are recording before/after HEAD identities.
+- Pre-overlay global CSS: ignored artifacts/reader-baseline/compiled-css/styles-before-overlay.css, SHA D2CF89A03683F28E73BEBE07E22D47D755C1CECC0833ABE0D699BC548B37BA7B. Unchanged SCSS/package/lock/build configuration and matching styles-LMYDHPBN.css name inside the immutable DLL establish baseline correspondence for group5 cascade checks.
+- Documentation/build/tests are authorized; no conversational confirmations. Use genuinely approved simple invocations where possible; changing env/redirection wrappers prevent command-rule matching. Respect tool-enforced permissions and report unavoidable limitations.
+- Shell extraction is a separate follow-up. No live installation, user process/default dashboard port, personal configuration or live-agent evaluation is in scope.
 
 ## Assignments and reservations
 
 | Assignment | Role / model | Tasks / target | Ownership / evidence | Findings allocation | State |
 | --- | --- | --- | --- | --- | --- |
+| DEV-010 | developer / role default gpt-6-luna | 4.1-4.6; baseline 8b2dee2; final product identity ed67f0aa2658 / 2/15d7d8087c0c | dashboard/src/**, evidence/dev-010.md; no capture/backend/e2e changes | none; return concerns for triage | returned; frozen for both reviews |
+| QA-REV-012 | QA / role default gpt-6-luna | 4.1-4.6 product milestone; baseline8b2dee2; identity ed67f0aa2658 / 2/15d7d8087c0c | reports/qa-012.md, evidence/qa-012/, screenshots/qa-012-*; no capture harness execution | QA-221 through QA-240 | accepted report; functional checks pass, analyzer gaps still block milestone |
+| ANALYSIS-REV-004 | code-analyzer / role default gpt-6.1-sol high | 4.1-4.6 product milestone; same frozen target | reports/analysis-004.md, evidence/analysis-004/; no capture harness execution | ANALYSIS061 through ANALYSIS080 (reserved with hyphen; report uses literal unhyphenated IDs) | accepted report; ANALYSIS061/062 block acceptance |
+| DEV-014 | developer / role default gpt-6-luna | ANALYSIS061/062 first correction; final product identity 3cec83498eef / 2/e395eef3d830; baseline8b2dee2 | reader feature, App bridge and focused regression tests under dashboard/src; evidence/dev-014.md; no capture/backend changes | existing ANALYSIS061/062 only | returned; frozen for rechecks |
+| QA-REV-014 | QA / role default gpt-6-luna | ANALYSIS061/062 functional recheck plus affected regression; baseline8b2dee2; product identity 3cec83498eef / 2/e395eef3d830 | reports/qa-014.md, evidence/qa-014/, screenshots/qa-014-* | QA-261 through QA-280; no new suggestions | accepted; both findings verified,131 focused pass |
+| ANALYSIS-REV-005 | code-analyzer / role default gpt-6.1-sol high | ANALYSIS061/062 structural recheck plus affected regression; same frozen product identity | reports/analysis-005.md, evidence/analysis-005/ | ANALYSIS081 through ANALYSIS100; no new suggestions | accepted; original findings verified, new ANALYSIS081 blocks |
+| DEV-016 | developer / role default gpt-6-luna | ANALYSIS081 first correction; final product identityae30c449aa2b /2/017419e9e3c0; baseline8b2dee2 | reader feature/bridge and focused tests under dashboard/src; evidence/dev-016.md only; no capture/backend changes | existing ANALYSIS081 only | returned; frozen for both rechecks |
+| QA-REV-015 | QA / role default gpt-6-luna | ANALYSIS081 affected functional recheck; baseline8b2dee2; product identityae30c449aa2b /2/017419e9e3c0 | reports/qa-015.md, evidence/qa-015/, screenshots/qa-015-* | QA-281 through QA-300; no suggestions | accepted;133focused pass, finding verified, hygiene pass |
+| ANALYSIS-REV-006 | code-analyzer / role default gpt-6.1-sol high | ANALYSIS081 attachment ownership recheck; same frozen product target | reports/analysis-006.md, evidence/analysis-006/ | ANALYSIS101 through ANALYSIS120; no suggestions | accepted;133focused pass, finding verified, no findings |
+| DEV-017 | developer / role default gpt-6-luna | task5.5 baseline style ownership preparation; unchanged SCSS baseline8b2dee2, current App template only read | evidence/dev-017.md and ignored CSS inspection outputs only; no source writes | none; preparation for later milestone review | returned; baseline inventory ready, visual parity not yet claimed |
+| DEV-011 | developer / role default gpt-6-luna | 1.2 harness recovery; ORCH-004 / QA-102 plus baseline-004 missing mkdir; baseline 8b2dee2; final two-file identity e3b0c44298fc / 2/dc4bff6c5f83 | evidence/capture-reader*.mjs, evidence/dev-011.md; no product edits or runtime capture | fixes only; return new concerns for triage | returned; frozen for QA-010 |
+| QA-REV-010 | QA / role default gpt-6-luna | light harness recovery review; ORCH-004 / QA-102; baseline 8b2dee2, two-file identity e3b0c44298fc / 2/dc4bff6c5f83 | reports/qa-010.md, evidence/qa-010/, screenshots/qa-010-*; no capture launch | QA-181 through QA-200; no new suggestions | returned; ORCH-004 failed, QA-102 runtime gap |
+| DEV-012 | developer / role default gpt-6-luna | ORCH-004 second correction: awaited exact scoped document readiness; baseline8b2dee2, final two-file identity e3b0c44298fc / 2/21cb757468fb | evidence/capture-reader.mjs, evidence/dev-012.md; no runtime capture or product edits | ORCH-004 only | returned; frozen for QA-011 |
+| QA-REV-011 | QA / role default gpt-6-luna | ORCH-004 second recheck, QA-102 redirected-parent probe, baseline-006/007 evidence; baseline8b2dee2, two-file identity e3b0c44298fc / 2/21cb757468fb | reports/qa-011.md, evidence/qa-011/, screenshots/qa-011-*; no full capture launch | QA-201 through QA-220; no new suggestions | accepted; both existing findings verified, new QA-201 blocks matrix |
+| DEV-013 | developer / role default gpt-6-luna | 1.2 / QA-201 plus full baseline capture completion; final two-file identity e3b0c44298fc / 2/b5e749931254; baseline8b2dee2 | evidence/capture-reader*.mjs, evidence/dev-013.md, new baseline-008 onward evidence/screenshots and ignored fixture/log outputs; no product edits | QA-201 plus in-scope harness completion; return concerns | returned; baseline013 complete, awaits independent acceptance |
+| DEV-015 | developer / role default gpt-6-luna | final-capture invocation support; final two-file identity e3b0c44298fc / 2/6f8ae8af6283 | evidence/capture-reader.mjs and evidence/dev-015.md only; no UI-sequence/output changes | no new findings; CLI subject/hash validation only | returned; frozen for QA-013 |
+| QA-REV-013 | QA / role default gpt-6-luna | task1.2 / QA-201 / ORCH-005; baseline8b2dee2; final harness identity e3b0c44298fc / 2/6f8ae8af6283; completed matrix baseline013 | reports/qa-013.md, evidence/qa-013/, screenshots/qa-013-*; ignored inspection outputs | QA-241 through QA-260; no new suggestions | accepted; full baseline/hygiene pass, no findings |
 | DEV-001 | developer / gpt-6-luna | 1.1-1.3; baseline d7d11a3 | evidence/dev-001.md, evidence/baseline/, evidence/capture-reader.*, screenshots/baseline/; isolated ignored fixture artifacts | none; return concerns for triage | interrupted by usage limit; five partial captures preserved |
 | DEV-003 | developer / gpt-6-luna | finish 1.1-1.3 baseline harness/captures, retaining immutable app | evidence/dev-003.md, evidence/capture-reader.*, evidence/baseline-002/, screenshots/baseline-002/; no product edits | none; return concerns for triage | interrupted for bounded runtime/status recovery; no further capture authorized yet |
 | DEV-005 | developer / gpt-6-luna | ORCH-001/002 and capture subject/output configuration; no runtime launch | evidence/capture-reader.*, evidence/dev-005.md; preserve existing captures | fix existing harness IDs only | assigned |
 | DEV-007 | developer / gpt-6-luna | ORCH-003 capture readiness after observed baseline-002 failure; no runtime launch | evidence/capture-reader.*, evidence/dev-007.md; no earlier evidence edits | ORCH-003 only | assigned |
 | DEV-008 | developer / gpt-6-luna | ORCH-004 / QA-101 and QA-102 capture selector/path fixes; code only | evidence/capture-reader.*, evidence/dev-008.md; preserve prior attempts | fix existing IDs only | assigned |
+| DEV-009 | developer / gpt-6-luna | 4.1-4.6; baseline 8b2dee2, clean product identity | dashboard/src/**, evidence/dev-009.md; no capture/backend changes | none; return concerns for triage | interrupted; partial file continued by DEV-010; no handoff report |
 | DEV-006 | developer / gpt-6-luna | 3.1-3.3; final source 69b02ed51534 / 2/ab306271151a | dashboard/src/**, evidence/dev-006.md; no capture/backend changes | none; return concerns for triage | returned; frozen for reviews |
 | DEV-002 | developer / gpt-6-luna | 2.1-2.5; final identity 66b243ec6e41 / 4/1424c3092603 | dashboard/src/**, evidence/dev-002.md; no .NET builds while baseline work runs | none; return concerns for triage | returned; frozen for review |
 | DEV-004 | developer / gpt-6-luna | ANALYSIS-001/002 correction and duplicates QA-041/061/062; final fd8e8c2c866f / 4/390ccf901a28 | state session/live source and focused specs, evidence/dev-004.md; no unrelated product edits | fix existing IDs only | accepted by QA-005 and analysis-002 |
@@ -55,6 +63,7 @@
 | QA-REV-007 | QA / gpt-6-luna | 3.1-3.3, baseline ea2f43f, source identity 69b02ed51534 / 2/ab306271151a | reports/qa-007.md, evidence/qa-007/, screenshots/qa-007/ | QA-121 through QA-140 | accepted; product passes, QA-121 independently resolved |
 | ANALYSIS-REV-003 | code-analyzer / gpt-6.1-sol | 3.1-3.3, same source target | reports/analysis-003.md, evidence/analysis-003/ | ANALYSIS-041 through ANALYSIS-060 | accepted; no findings |
 | QA-REV-008 | QA / gpt-6-luna | QA-121 evidence hygiene recheck; historical screenshot/placeholder scope | reports/qa-008.md, evidence/qa-008/, screenshots/qa-008/ | QA-141 through QA-160; no new suggestions | accepted; QA-121 corrected and safe to commit |
+| QA-REV-009 | QA / gpt-6-luna | ORCH-004 / QA-101 and QA-102 harness correction; two-file identity 62ebbf93631b | reports/qa-009.md, evidence/qa-009/, screenshots/qa-009/ | QA-161 through QA-180; no new suggestions | interrupted; probe logs remain without report; allocation retired |
 
 ## Summary
 
@@ -68,12 +77,16 @@
 | ORCH-001 | capture-reader script inspection | 1.2 / deterministic baseline matrix | warning | resolved; full matrix remains separate | verified | orchestrator | QA-006 verifies fresh per-pair fixture/read state by inspection |
 | ORCH-002 | baseline app markup and capture script | 1.2 / activity-detail capture | warning | resolved | verified | orchestrator | QA-006 verifies activity-detail selector by inspection |
 | ORCH-003 | baseline-002 capture-failure.txt and readiness assertions | 1.2 / valid capture readiness | warning | resolved | verified | orchestrator | QA-006 inspection and baseline-003 source PNG confirm awaited source rendering |
-| ORCH-004 | baseline-003 capture-failure.txt | 1.2 / scoped capture assertions | warning | blocks baseline acceptance | assigned | DEV-008 | Activity timeline heading matches both reader header and Markdown H1 |
+| ORCH-004 | baseline-003, qa-010, qa-011, baseline-007 | 1.2 / scoped capture assertions | warning | resolved | verified | orchestrator | QA-011 verifies exact-title readiness by runtime progress |
 | QA-101 | qa-006 | 1.2 / scoped capture assertions | warning | canonical ORCH-004 blocks acceptance | duplicate | harness developer | same strict-heading ambiguity |
-| QA-102 | qa-006 | 1.2 / capture output safety | warning | blocks safe harness execution | assigned | DEV-008 | symlinked output parents can escape resolved change root |
+| QA-102 | qa-006, qa-011 | 1.2 / capture output safety | warning | resolved | verified | orchestrator | QA-011 independently verifies both redirected-parent probes |
+| QA-201 | qa-011, qa-013 | 1.2 / deterministic baseline sequence | warning | resolved | verified | orchestrator | QA-013 verifies close-before-nav and complete baseline matrix |
+| ORCH-005 | baseline-008 failure, qa-013 | 1.2 / deterministic source-qualified copy | warning | resolved | verified | orchestrator | QA-013 verifies intended primary copy before redaction, exact title and full matrix |
+| ANALYSIS061 | analysis-004, analysis-005, qa-014 | 4.2 / 4.6 presentation lifetime | warning | resolved | verified | orchestrator | QA-014 and analysis-005 verify per-token terminal/stale cleanup |
+| ANALYSIS062 | analysis-004, analysis-005, qa-014 | 4.3 / 4.6 stale response invalidation | warning | resolved | verified | orchestrator | QA-014 and analysis-005 verify initial baseline/automatic-mark guards |
+| ANALYSIS081 | analysis-005, analysis-006, qa-015 | 4.2 / 4.6 detached presentation ownership | warning | resolved | verified | orchestrator | QA-015 and analysis-006 verify attachment-generation guards and both held-response regressions |
 | QA-121 | qa-007 | committable evidence hygiene | critical | resolved | verified | orchestrator | QA-008 verifies absence, raw hash/ignore status, note and remaining PNGs |
 
 ## Finding details and history
 
-- ORCH-004: 2026-11-30 baseline-003 captures source correctly, then fails on two Activity timeline headings. QA-006 independently confirms QA-101 as duplicate; correction must scope document readiness to the intended reader content.
-- QA-102: 2026-11-30 QA-006 finds final-output checks insufficient when parent directories are links. Correction must validate physical containment before any output write.
+No open finding history. Verified finding history is in findings-archive.md.

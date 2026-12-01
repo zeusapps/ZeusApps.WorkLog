@@ -1,0 +1,2 @@
+Capture failed during fixture-dark-1440.
+mkdir is not defined
