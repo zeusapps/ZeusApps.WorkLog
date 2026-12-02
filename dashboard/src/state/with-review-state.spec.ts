@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppStore } from "./app-store";
-import { registerShellParts, seed } from "./app-store.testing";
+import { seed } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 
 function deferred<T>() {
@@ -34,7 +34,6 @@ describe("withReviewState", () => {
     expect(() => TestBed.inject(LiveSyncService).register({ name: "reviews", part: "shell", run: () => Promise.resolve(true) })).toThrow();
     expect(() => TestBed.inject(LiveSyncService).register({ name: "read-summary", part: "shell", run: () => Promise.resolve(true) })).toThrow();
 
-    registerShellParts();
     expect(await TestBed.inject(LiveSyncService).runNow("reviews")).toBe(true);
     expect(requests).toEqual([{ url: "/api/reviews", body: { repositories: ["repo-a", "repo-b"], scope: "all" } }]);
     expect(store.inbox()).toEqual({ items: [], unavailable: [] });

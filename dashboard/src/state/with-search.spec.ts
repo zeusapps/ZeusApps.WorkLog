@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppStore } from "./app-store";
-import { registerShellParts, seed } from "./app-store.testing";
+import { seed } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 import type { SearchResults } from "../models";
 
@@ -10,7 +10,6 @@ const response = () => Response.json(results);
 
 function setup() {
   TestBed.configureTestingModule({});
-  registerShellParts();
   const store = TestBed.inject(AppStore);
   const report = vi.spyOn(store, "reportError");
   return { store, report, sync: TestBed.inject(LiveSyncService) };

@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { ReaderOverlay } from "./components/reader-overlay";
 import { OngoingView } from "./views/ongoing-view";
 import { AppStore } from "./state/app-store";
 import { seed, updateCatalog, setNow, clockSource } from "./state/app-store.testing";
@@ -58,7 +59,6 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
   const view = TestBed.createComponent(OngoingView).componentInstance;
   view.rememberBoard.subscribe((order) => app.rememberBoardOrder(order));
   view.openChange.subscribe(({ change, path }) => void app.openChange(change, path));
-  view.selectCopies.subscribe(({ copies, path }) => app.selectCopies(copies, path));
   setNow(() => now);
   const catalog = {
     repositories: [{ id: repo, label: "api" }], sources: [{ id: "s", repositories: [repo], location: "project", error: null }], changes,
@@ -169,14 +169,15 @@ describe("loading and saving", () => {
     const { app, view, fixture } = setup([a, b]);
     const dup = app["store"].fullBoard().proposed[0];
     view.openCard(dup, "tasks.md");
-    expect(app.copies()).toEqual([]);
+    expect(app.store.copies()).toEqual([]);
     view.openCard(dup, "design.md");
-    expect(app.copies().map((c) => c.sourceId)).toEqual(["a", "b"]);
-    expect(new Set(app.copies().map((copy, index) => app.trackCopy(index, copy))).size).toBe(2);
-    expect(app.copyPath).toBe("design.md");
+    expect(app.store.copies().map((c) => c.sourceId)).toEqual(["a", "b"]);
+    const overlay = fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
+    expect(new Set(app.store.copies().map((copy, index) => overlay.trackCopy(index, copy))).size).toBe(2);
+    expect(app.store.copyPath()).toBe("design.md");
     view.openCard(dup, "tasks.md");
-    expect(app.copies()).toEqual([]);
-    expect(app.copyPath).toBeUndefined();
+    expect(app.store.copies()).toEqual([]);
+    expect(app.store.copyPath()).toBeUndefined();
     fixture.destroy();
   });
 
@@ -188,12 +189,14 @@ describe("loading and saving", () => {
     router.url = "/history?source=a&change=dup&doc=specs%2Fnested.md";
 
     await app["routeChanged"]();
+    seed({ historyFrom: "2026-10-21", historyTo: "2026-10-28" });
 
-    expect(app.copies()).toHaveLength(2);
-    expect(app.copyPath).toBe("specs/nested.md");
-    await app.closeDocument();
-    expect(app.copies()).toEqual([]);
-    expect(app.copyPath).toBeUndefined();
+    expect(app.store.copies()).toHaveLength(2);
+    expect(app.store.copyPath()).toBe("specs/nested.md");
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector(".copy-choice button.secondary-button") as HTMLButtonElement).click();
+    expect(app.store.copies()).toEqual([]);
+    expect(app.store.copyPath()).toBeUndefined();
     fixture.destroy();
   });
 
@@ -325,7 +328,7 @@ describe("board rendering", () => {
     expect(details.textContent).toContain("A longer summary of the work");
     expect(details.textContent).toContain("codex");
     expect(details.textContent).toContain("feature/x");
-    const open = vi.spyOn(app, "openItem").mockResolvedValue();
+    const open = vi.spyOn(app.store, "openDetail").mockResolvedValue(undefined);
     element.querySelector<HTMLButtonElement>('[data-kind="ticket"] .change-title')!.click();
     expect(open).toHaveBeenCalledWith(app["store"].ongoing()[0], undefined, true);
     fixture.destroy();

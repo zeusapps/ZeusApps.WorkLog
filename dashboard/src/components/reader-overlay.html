@@ -1,0 +1,334 @@
+@if(copies().length){
+<div class="reader-backdrop" (click)="closeDocument()"></div>
+<section class="copy-choice panel" aria-label="Choose document source">
+  <h2>Choose a document copy</h2>
+  <p>Several sources contain this change. Select the copy you want to read.</p>
+  @for(copy of copies();track trackCopy($index,copy)){<button
+    class="work-list-item"
+    (click)="openChange(copy,copyPath())"
+  >
+    <span>{{sourceLabel(copy.sourceId)}}</span
+    ><span class="badge"
+      >{{copy.archived?'Archived':'Active'}} · {{copy.directoryName}}</span
+    ></button
+  >}<button class="secondary-button" (click)="closeDocument()">Close</button>
+</section>
+} @if(document();as doc){
+<div class="reader-backdrop" (click)="closeDocument()"></div>
+<section
+  class="reader"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-label="OpenSpec document reader"
+>
+  <header class="reader-header">
+    <div>
+      <div class="eyebrow">
+        {{doc.change==='@source'?'OPENSPEC REFERENCE':'OPENSPEC CHANGE'}}
+      </div>
+      <h2>{{humanize(doc.change)}}</h2>
+      <div class="reader-provenance">
+        {{doc.location}}
+        <span class="badge" [class.archived]="doc.archived"
+          >{{doc.change==='@source'?'Reference':doc.archived?'Archived':'Active'}}</span
+        >
+      </div>
+    </div>
+    <div class="reader-actions">
+      <div class="document-mode" role="group" aria-label="Document view">
+        <button [class.selected]="!sourceView()" [attr.aria-pressed]="!sourceView()" (click)="setSourceView(false)">
+          Read</button
+        ><button [class.selected]="sourceView()" [attr.aria-pressed]="sourceView()" (click)="setSourceView(true)">
+          Source
+        </button>
+      </div>
+      <button
+        class="icon-button"
+        aria-label="Refresh document"
+        title="Refresh document"
+        [disabled]="documentLoading()"
+        (click)="refreshDocument()"
+      >
+        &#8635;
+      </button>
+      <button
+        class="secondary-button"
+        [disabled]="documentLoading()"
+        (click)="markRead()"
+      >
+        Mark as read</button
+      >@if(selectedChange()){<button
+        class="secondary-button"
+        [disabled]="documentLoading()"
+        (click)="markChangeRead()"
+      >
+        Mark change read</button
+      >}
+      <select class="editor-select" aria-label="Editor for Open in editor" [ngModel]="editor()" (ngModelChange)="setEditor($event)">
+        @for(p of editorPresets;track p.value){<option [value]="p.value">{{p.label}}</option>}
+      </select>
+      <button class="secondary-button" data-testid="open-in-editor" [disabled]="documentLoading()" (click)="openCurrentInEditor()">
+        Open in editor &#8599;</button
+      ><button class="secondary-button" (click)="copyLink()">
+        Copy link &#8599;</button
+      ><button
+        class="icon-button"
+        aria-label="Close document reader"
+        (click)="closeDocument()"
+      >
+        &times;
+      </button>
+    </div>
+  </header>
+  <div class="reader-meta">
+    <span><i class="live-dot" aria-hidden="true" [attr.data-state]="presentedLiveStatus()"></i>Current local file · {{doc.path}}</span
+    ><div class="reader-live" [attr.data-state]="presentedLiveStatus()" role="status" aria-live="polite" data-testid="reader-live-status">
+      <strong>{{presentedLabel()}}</strong>
+      <span class="reader-live-refresh">{{lastRefreshLabel()}}</span>
+      @if(presentedLiveStatus()==='paused'){
+      <button type="button" class="secondary-button" [disabled]="liveRetrying()" (mousedown)="$event.preventDefault()" (click)="retryLiveFromReader($event)">
+        {{liveRetrying()?'Retrying…':'Retry updates'}}
+      </button>
+      }
+    </div
+    ><span
+      >@if(selectedChange()?.totalTasks!==null&&selectedChange()?.totalTasks!==undefined){OpenSpec
+      tasks {{selectedChange()?.completedTasks}} /
+      {{selectedChange()?.totalTasks}}}@else{Task progress unavailable}</span
+    >
+  </div>
+  @if(readerComments().length||reviews().length){
+  <details class="comment-menu">
+    <summary>
+      {{readerComments().length}} open {{readerComments().length===1?'comment':'comments'}} in this change@if(selectedChange()){ ·
+      {{store.documentCommentCount(selectedChange()!,doc.path)}} in this document}
+    </summary>
+    @for(item of readerComments();track item.path+item.line){<div class="review-entry-row"><button
+      type="button"
+      class="review-entry"
+      (click)="openReview(item)"
+    >
+      <span class="result-path">{{item.path}}</span>
+      @if(item.quote){<span class="review-quote">&ldquo;{{item.quote}}&rdquo;</span>}
+      <span class="review-comment-text">{{item.comment}}@if(item.truncated){ &hellip;}</span>
+    </button><button type="button" class="secondary-button row-action" aria-label="Open review comment in editor" (click)="openInEditor(item,item.line)">Open in editor</button></div>}
+  </details>
+  } @if(readMarks();as marks){
+  <div class="read-banner" role="status">
+    <strong>Changed since last read</strong>
+    <span class="muted small">{{changeStatus(marks)}}</span>
+    <div class="read-banner-actions">
+      <button
+        class="secondary-button"
+        aria-keyshortcuts="["
+        [disabled]="!changeCount()"
+        (click)="navigateChange(-1)"
+      >
+        Previous change</button
+      ><button
+        class="secondary-button"
+        aria-keyshortcuts="]"
+        [disabled]="!changeCount()"
+        (click)="navigateChange(1)"
+      >
+        Next change
+      </button>
+    </div>
+  </div>
+  } @if(removedComments().length){
+  <details class="removed-comments">
+    <summary>
+      Removed since last read · {{removedComments().length}} review {{removedComments().length===1?'comment':'comments'}}
+    </summary>
+    @for(item of removedComments();track $index){
+    <div class="removed-comment">
+      <blockquote class="review-reference">Regarding the preceding passage@if(item.quote){: “{{item.quote}}”}</blockquote>
+      <p>{{item.text}}</p>
+    </div>
+    }
+  </details>
+  } @if(missingDocuments().length){
+  <div class="missing-documents">
+    Unavailable documents: {{missingDocuments().join(', ')}}
+  </div>
+  } @if(documentLoading()){
+  <div class="loading-line" role="status">Reading document...</div>
+  }
+  <div class="reader-body">
+    <aside class="document-navigation" aria-label="Document navigation">
+      <div class="document-current">
+        <span>Current document</span>
+        <strong>{{doc.path}}</strong>
+      </div>
+      @if(selectedChange()){
+      <div class="document-picker document-picker-desktop">
+        <label for="document-filter-desktop">Filter documents</label>
+        <input id="document-filter-desktop" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="store.setReaderFilter($event)" />
+        <nav class="document-list" aria-label="Change documents">
+          @for(group of documentNavigationGroups();track group.id){
+          <section class="document-group" [attr.data-group]="group.id">
+            <h3>{{group.label}}</h3>
+            @for(item of group.documents;track item.path){<button
+              type="button"
+              class="document-link"
+              [class.current]="item.path===doc.path"
+              [attr.aria-current]="item.path===doc.path?'page':null"
+              (click)="selectReaderDocument(item.path)"
+            >{{item.path}}@if(item.path===doc.path){<span>Current</span>}</button>}
+          </section>
+          }@empty{<p class="document-filter-empty">No documents match this filter.</p>}
+        </nav>
+      </div>
+      <div class="document-picker document-picker-mobile">
+        <button type="button" class="mobile-document-selector-toggle" [attr.aria-expanded]="mobileDocumentNavigationOpen()" (click)="store.toggleMobileReaderNavigation()">
+          Documents · {{doc.path}}
+        </button>
+        @if(mobileDocumentNavigationOpen()){
+        <div class="mobile-document-selector-panel">
+          <label for="document-filter-mobile">Filter documents</label>
+          <input id="document-filter-mobile" aria-label="Filter documents" placeholder="Filter by path" [ngModel]="documentFilter()" (ngModelChange)="store.setReaderFilter($event)" />
+          <nav class="document-list" aria-label="Change documents">
+            @for(group of documentNavigationGroups();track group.id){
+            <section class="document-group" [attr.data-group]="group.id">
+              <h3>{{group.label}}</h3>
+              @for(item of group.documents;track item.path){<button
+                type="button"
+                class="document-link"
+                [class.current]="item.path===doc.path"
+                [attr.aria-current]="item.path===doc.path?'page':null"
+                (click)="selectReaderDocument(item.path)"
+              >{{item.path}}@if(item.path===doc.path){<span>Current</span>}</button>}
+            </section>
+            }@empty{<p class="document-filter-empty">No documents match this filter.</p>}
+          </nav>
+        </div>
+        }
+      </div>
+      }@else{
+      <p class="source-document-context">Reference document from <strong>{{doc.location}}</strong>.</p>
+      }
+      <details class="document-outline">
+      <summary>On this page</summary>
+      @for(heading of
+      headings();track heading.id){
+      <div class="outline-row" [class.nested]="heading.level>2">
+        <button (click)="scrollTo(heading.id)">{{heading.text}}</button
+        ><button
+          class="copy-section"
+          [attr.aria-label]="'Copy link to '+heading.text"
+          (click)="copyLink(heading.id)"
+        >
+          &#8599;
+        </button
+        ><button
+          class="copy-section"
+          [attr.aria-label]="'Open '+heading.text+' in editor'"
+          (click)="openCurrentInEditor(heading.line)"
+        >
+          &#9998;
+        </button>
+      </div>
+      }@if(doc.tasks.length){
+      <div class="sidebar-label task-outline-label">TASK REFERENCES</div>
+      @for(task of doc.tasks;track task.line){
+      <div class="outline-row">
+        <button (click)="scrollTo(taskAnchor(task,$index))">
+          {{task.number??task.text.slice(0,30)}}</button
+        ><button
+          class="copy-section"
+          [attr.aria-label]="'Copy task link '+(task.number??task.text)"
+          (click)="copyLink(taskAnchor(task,$index))"
+        >
+          &#8599;
+        </button>
+      </div>
+      }}
+      </details>
+    </aside>
+    <div class="document-scroll" (scroll)="onScroll($event)">
+      @if(sourceView()){
+      <pre class="source-text" [class.changed-since-read]="readMarks()?.incomplete" [attr.data-read-state]="readMarks()?.incomplete?'changed':null" [attr.tabindex]="readMarks()?.incomplete?-1:null">@for(part of sourceParts();track $index){<span [class.changed-since-read]="part.changed" [attr.data-read-state]="part.changed?'changed':null" [attr.tabindex]="part.changed?-1:null">{{part.text}}</span>}</pre>
+      @for(review of reviews();track review.line){
+      <aside class="review-note">
+        <div class="review-note-header">
+          <strong>Review comment · line {{review.line+1}}</strong>
+          @if(doc.canComment){<div class="review-note-actions">
+            <button type="button" aria-label="Edit review comment" [disabled]="saving()" (click)="editReview(review)">Edit</button>
+            <button type="button" aria-label="Delete review comment" [disabled]="saving()" (click)="requestDeleteReview(review)">Delete</button>
+          </div>}
+        </div>
+        <blockquote class="review-reference">Regarding the preceding passage@if(review.quote){: “{{review.quote}}”}</blockquote>
+        <p>{{review.text}}</p>
+      </aside>
+      }}@else{
+      <article
+        class="markdown"
+        [class.changed-since-read]="readMarks()?.incomplete"
+        [attr.data-read-state]="readMarks()?.incomplete?'changed':null"
+        [attr.tabindex]="readMarks()?.incomplete?-1:null"
+        [innerHTML]="html()"
+        (click)="readerClick($event)"
+        (keydown)="readerKey($event)"
+      ></article>
+      }
+    </div>
+  </div>
+  @if(doc.canComment){
+  <section class="review-composer">
+    @if(deletingReview();as deleting){
+    <div class="review-delete-confirm" role="alertdialog" aria-label="Delete review comment?">
+      <strong>Delete this review comment?</strong>
+      <p>{{deleting.text}}</p>
+      <div class="review-note-actions">
+        <button class="secondary-button" [disabled]="saving()" (click)="store.clearDeleteReview()">Keep comment</button>
+        <button class="secondary-button" [disabled]="saving()" (click)="deleteReview()">Delete comment</button>
+      </div>
+    </div>}
+    <div class="review-composer-heading">
+      <strong><span>&#9998;</span> {{editingReview()?'Edit review comment':'Leave a review comment'}}</strong
+      ><small
+        >{{editingReview()?'Editing an existing note':selection()?'Passage selected':'Select a passage above, or focus it
+        and press Enter'}}</small
+      >
+    </div>
+    @if(selection()||editingReview()){
+    <blockquote class="selected-quote">
+      @if(editingReview();as editing){Regarding the preceding passage@if(editing.quote){: “{{editing.quote}}”}}
+      @else if(selection();as selected){ {{selected.text.slice(0,200)}}{{selected.text.length>200?'…':''}} }
+    </blockquote>
+    <div class="comment-entry">
+      <textarea
+        aria-label="Review comment"
+        placeholder="What would you like the agent to change?"
+        [ngModel]="comment()"
+        (ngModelChange)="store.setReaderComment($event)"
+        rows="2"
+      ></textarea
+      ><button
+        class="primary-button"
+        [disabled]="saving()||documentLoading()||!comment().trim()"
+        (click)="saveComment()"
+      >
+        {{saving()?'Saving...':editingReview()?'Save changes':'Save comment'}} &#8594;
+      </button>
+      @if(editingReview()){<button class="secondary-button" [disabled]="saving()" (click)="cancelReviewEdit()">Cancel edit</button>}
+    </div>
+    }@if(commentStatus()){
+    <div class="comment-status" role="status">{{commentStatus()}}</div>
+    }
+  </section>
+  }@else if(commentStatus()){
+  <div class="message" role="status">{{commentStatus()}}</div>
+  }
+</section>
+}@if(readerCopyFallback()){
+<div class="clipboard-fallback panel">
+  <strong>Copy this link</strong
+  ><input aria-label="Link for manual copying" [value]="readerCopyFallback()" readonly (focus)="$any($event.target).select()" /><button class="text-button" (click)="store.clearReaderCopyFallback()">Close</button>
+</div>
+} @if(notice() && document()){
+<div class="reader-toast" role="status">
+  {{notice()}}<button type="button" class="text-button" (click)="store.clearNotice()">Dismiss</button>
+</div>
+}

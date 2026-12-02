@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DailyDigest } from "../models";
 import { AppStore } from "./app-store";
-import { registerShellParts, seed, setNow } from "./app-store.testing";
+import { seed, setNow } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 
 const digest = (day: string | null): DailyDigest => ({ day, previousDay: null, nextDay: null, items: [], today: [] });
@@ -154,7 +154,6 @@ describe("withDaily", () => {
 
   it("registers the daily-digest part: it applies only while Daily is the view and runs the load", async () => {
     const { store, sync, bodies } = setup();
-    registerShellParts();
     store.navigated("daily");
     expect(await sync.runNow("daily-digest")).toBe(true);
     expect(bodies).toHaveLength(1);

@@ -7,94 +7,51 @@ import {
   OnDestroy,
   AfterViewInit,
   HostListener,
+  ViewChild,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
+import { DomSanitizer } from "@angular/platform-browser";
 import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import {
   api,
   ApiError,
-  elapsed,
   humanize,
 } from "./api";
 import { LiveConnectionStatus } from "./live-connection";
 import { AppStore } from "./state/app-store";
 import { NewestLoads } from "./state/newest-loads";
 import type { ViewName } from "./state/with-view-state";
-import type { ReaderPresentationBridge, ReaderLoadPresentation, ReaderBaselinePresentation } from "./state/with-reader";
 import { RevisionSnapshot } from "./live-updates";
 import { LiveSyncService, RefreshContext } from "./state/live-sync";
-import { renderMarkdown, Heading, Review } from "./markdown";
-import { editorLabel, editorPresets, firstVisibleLine, sourceLineAfter } from "./archive";
-import { branchUrl, repositoryUrl } from "./links";
-import { markdownObservationLimit, workItemMarkdown } from "./workitem-markdown";
-import { changeStops, readMarks, ReadMarks, sourceSegments } from "./diff";
-import { openExternal } from "./external-link";
-import { TicketList } from "./components/ticket-list";
+import { editorPresets } from "./archive";
+import { ReaderOverlay } from "./components/reader-overlay";
+import { DetailDrawer } from "./components/detail-drawer";
 import { ArchiveView } from "./views/archive-view";
 import { DailyView } from "./views/daily-view";
 import { HistoryView } from "./views/history-view";
 import { OngoingView } from "./views/ongoing-view";
-import { groupDocuments } from "./document-navigation";
 import {
-  baselineKey,
   changeKey,
-  removedReviews,
-  updatedDocuments,
 } from "./reviews";
 import { validDate } from "./range";
 export { documentLimit, positionLimit } from "./state/with-preferences";
 import {
   Catalog,
   Change,
-  EditorPreset,
-  DocumentContent,
-  DocumentRequest,
-  DocumentUnchanged,
-  Entry,
-  Insight,
   Match,
-  ObservationPage,
   Preferences,
-  ReadBaseline,
-  ReadMarkResult,
   ReviewItem,
-  Row,
-  Selection,
-  TimelineQuery,
 } from "./models";
 
 export type { ViewName };
 
 const scrollSaveDelay = 1000;
 
-type ReaderFocus = { id?: string; start?: string; reviewLine?: string };
-
-function captureReaderFocus(pane: HTMLElement | null): ReaderFocus | null {
-  const active = document.activeElement;
-  if (!pane || !(active instanceof HTMLElement) || !pane.contains(active)) return null;
-  const review = active.closest<HTMLElement>("[data-review-line]");
-  if (review?.dataset["reviewLine"]) return { reviewLine: review.dataset["reviewLine"] };
-  const block = active.closest<HTMLElement>("[data-start]");
-  if (block?.dataset["start"]) return { start: block.dataset["start"] };
-  return active.id ? { id: active.id } : null;
-}
-
-function restoreReaderFocus(pane: HTMLElement | null, focus: ReaderFocus | null) {
-  if (!pane || !focus) return;
-  const target = focus.id
-    ? Array.from(pane.querySelectorAll<HTMLElement>("[id]")).find((node) => node.id === focus.id) ?? null
-    : focus.reviewLine
-      ? Array.from(pane.querySelectorAll<HTMLElement>("[data-review-line]")).find((node) => node.dataset["reviewLine"] === focus.reviewLine) ?? null
-      : Array.from(pane.querySelectorAll<HTMLElement>("[data-start]")).find((node) => node.dataset["start"] === focus.start) ?? null;
-  target?.focus({ preventScroll: true });
-}
-
 @Component({
   selector: "worklog-app",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, HistoryView, OngoingView, TicketList],
+  imports: [CommonModule, FormsModule, RouterOutlet, ArchiveView, DailyView, HistoryView, OngoingView, ReaderOverlay, DetailDrawer],
   templateUrl: "./app.html",
 })
 export class App implements OnDestroy, AfterViewInit {
@@ -119,45 +76,8 @@ export class App implements OnDestroy, AfterViewInit {
   startupRetrying = signal(false);
   error = this.store.error;
   notice = this.store.notice;
-  documentLoading = this.store.documentLoading;
   theme = this.store.theme;
   private dataLoaded = false;
-  get historyQuery(): TimelineQuery | null { return this.store.historyQuery(); }
-  get ongoingQuery(): TimelineQuery | null { return this.store.ongoingQuery(); }
-  selectedChange = this.store.selectedChange;
-  documentFilter = this.store.documentFilter;
-  mobileDocumentNavigationOpen = this.store.mobileDocumentNavigationOpen;
-  copies = this.store.copies;
-  /** The document the user asked for when a change card opened the copy chooser. */
-  get copyPath(): string | undefined { return this.store.copyPath(); }
-  document = this.store.document;
-  html = this.store.html;
-  headings = this.store.headings;
-  reviews = this.store.reviews;
-  /** Open review comments across the selected repositories, active and archived. The overview's scope switch filters them. */
-  inbox = this.store.inbox;
-  /** The fingerprint (length and write time) each document had when the user last read it, by baseline key. */
-  readSummary = this.store.readSummary;
-  /** The open document as the user last read it. */
-  baseline = this.store.baseline;
-  /** Where the open document differs from the baseline; null when it does not. */
-  readMarks = this.store.readMarks;
-  removedComments = this.store.removedComments;
-  changeCount = this.store.changeCount;
-  changePosition = this.store.changePosition;
-  editingReview = this.store.editingReview;
-  deletingReview = this.store.deletingReview;
-  sourceView = this.store.sourceView;
-  /** First and latest recorded observation of every change name in the selected repositories. */
-  activity = this.store.activity;
-  /** The remembered editor preset for Open in editor. */
-  editor = this.store.editor;
-  readonly editorPresets = editorPresets;
-  readonly editorLabel = editorLabel;
-  selection = this.store.selection;
-  comment = this.store.comment;
-  commentStatus = this.store.commentStatus;
-  saving = this.store.saving;
   /** The reporting timezone lives in the store. It is read untracked, as the plain field it replaced was. */
   get timezone() {
     return untracked(() => this.store.timezone());
@@ -168,76 +88,26 @@ export class App implements OnDestroy, AfterViewInit {
   /** The running application's one version label (plain version, or the development label). Empty when unknown. */
   versionLabel = signal("");
   preferencesNotice = this.store.preferencesNotice;
-  readonly repositoryUrl = repositoryUrl;
-  readonly branchUrl = branchUrl;
   readonly authorizationLostMessage = "Authorization was lost; run `worklog dashboard` again to authorize this browser.";
   /** A short confirmation after a copy action, and the text to copy by hand when the clipboard is unavailable. */
   copyToast = this.store.copyToast;
   manualCopy = this.store.manualCopy;
-  markdownBusy = signal(false);
   repoMenu = signal(false);
-  detail = signal<
-    (Partial<Row> & { id: string; title: string; repository: string }) | null
-  >(null);
-  observations = signal<Entry[]>([]);
-  observationNext = signal<number | null>(null);
-  observationTotal = signal(0);
-  detailDay = signal<string | null>(null);
-  detailLoading = signal(false);
-  detailQuery: TimelineQuery | null = null;
-  /** Counts navigations; the view-state slice owns it. */
-  private get selectionEpoch() {
-    return this.store.navigationEpoch();
-  }
   private destroyed = false;
   private startupAttempt?: Promise<void>;
   private autoStartLive = false;
   private catalogEpoch = 0;
   private pendingConnectToken: string | null = null;
-  private detailEpoch = 0;
-  private readonly readerBridgeTimers = new Map<number, () => void>();
-  private readonly readerBridgeElements = new Map<string, HTMLElement>();
-  private readerBridgeToken = 0;
+  @ViewChild(ReaderOverlay) private readerOverlay!: ReaderOverlay;
+  @ViewChild(DetailDrawer) private detailDrawer?: DetailDrawer;
   private navigating = false;
   readonly humanize = humanize;
-  readonly elapsed = elapsed;
-  readonly filteredChanges = this.store.filteredChanges;
-  /** Open comments of the change the reader shows, in document order. */
-  readonly readerComments = computed(() => {
-    const change = this.selectedChange();
-    return change
-      ? (this.inbox()?.items ?? []).filter(
-          (item) => item.sourceId === change.sourceId && item.variant === change.variant,
-        )
-      : [];
-  });
-  readonly sourceParts = computed(() => {
-    const d = this.document();
-    return d ? sourceSegments(d.text, this.readMarks()) : [];
-  });
+  readonly editorPresets = editorPresets;
   readonly selectedRepoLabel = computed(() => {
     const selected = this.selectedRepos();
     if (!selected) return "All repositories";
-    return selected.length === 1 ? this.repositoryLabel(selected[0]) : selected.length + " repositories";
+    return selected.length === 1 ? this.store.repositoryLabel(selected[0]) : selected.length + " repositories";
   });
-  readonly missingDocuments = computed(() => {
-    const change = this.selectedChange();
-    return change
-      ? ["proposal.md", "design.md", "tasks.md"].filter(
-          (p) => !change.documents.some((d) => d.path === p),
-        )
-      : [];
-  });
-  readonly documentNavigationGroups = computed(() =>
-    groupDocuments(this.selectedChange()?.documents ?? [], this.documentFilter()),
-  );
-  readonly visibleObservations = computed(() => {
-    const day = this.detailDay();
-    return day
-      ? this.observations().filter((e) => this.day(e.occurredAt) === day)
-      : this.observations();
-  });
-
   constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd && this.ready())
@@ -251,111 +121,13 @@ export class App implements OnDestroy, AfterViewInit {
       dispose: () => this.disposeShellWork(),
     });
     this.store.registerPreferencesShell({ ready: () => this.ready(), routeToSave: () => this.routeToSave() });
-    this.registerRefreshes();
-    this.store.attachReaderPresentation(this.createReaderPresentationBridge());
-  }
-  /**
-   * This shell's parts of the declared refresh jobs (`refreshJobs`); the activity part is registered by the activity slice.
-   * Queue order and part order come from the declaration, not from the order here.
-   */
-  private registerRefreshes() {
-    const sync = this.liveSync;
-    sync.register({ name: "journal-view", part: "detail", run: () => this.detail() ? this.refreshDetail() : Promise.resolve(true) });
   }
   ngAfterViewInit() {
     this.autoStartLive = true;
     void this.start();
   }
   ngOnDestroy() {
-    this.store.detachReaderPresentation();
     this.store.disposeSession();
-  }
-  private scheduleReaderBridge(work: () => void, complete: () => void = () => {}) {
-    const timer = window.setTimeout(() => {
-      this.readerBridgeTimers.delete(timer);
-      try { work(); } finally { complete(); }
-    }, 0);
-    this.readerBridgeTimers.set(timer, complete);
-  }
-  private createReaderPresentationBridge(): ReaderPresentationBridge {
-    return {
-      captureLoad: (same, poll) => {
-        const pane = document.querySelector<HTMLElement>(".document-scroll");
-        const navigation = !poll && document.activeElement instanceof HTMLElement
-          && document.activeElement.closest(".document-navigation") ? document.activeElement : null;
-        const navigationFocusToken = navigation ? "navigation-" + (++this.readerBridgeToken) : undefined;
-        if (navigation && navigationFocusToken) this.readerBridgeElements.set(navigationFocusToken, navigation);
-        const currentHeading = same ? this.headings().filter((heading) =>
-          (document.getElementById(heading.id)?.getBoundingClientRect().top ?? Infinity) < 250,
-        ).at(-1)?.id : undefined;
-        return { scrollTop: pane?.scrollTop ?? 0, currentHeading, focus: captureReaderFocus(pane), navigationFocusToken };
-      },
-      releaseLoadCapture: (capture) => {
-        if (capture.navigationFocusToken) this.readerBridgeElements.delete(capture.navigationFocusToken);
-      },
-      scheduleLoadRestore: (plan, isCurrent, complete) => this.scheduleReaderBridge(() => {
-        if (!isCurrent()) return;
-        this.attachTaskAnchors();
-        this.syncStops();
-        if (plan.anchor) this.scrollTo(plan.anchor);
-        else if (plan.same && plan.capture.currentHeading) this.scrollTo(plan.capture.currentHeading, false);
-        else {
-          const pane = document.querySelector<HTMLElement>(".document-scroll");
-          if (pane) this.restoreScroll(pane, plan.same ? plan.capture.scrollTop : (this.preferences.positions?.[plan.documentKey] ?? 0));
-        }
-        if (plan.same && plan.poll) restoreReaderFocus(document.querySelector<HTMLElement>(".document-scroll"), plan.capture.focus);
-        if (!plan.same && !plan.anchor) {
-          const target = plan.capture.navigationFocusToken ? this.readerBridgeElements.get(plan.capture.navigationFocusToken) : undefined;
-          const active = document.activeElement;
-          const focusMoved = active instanceof HTMLElement && active.isConnected && active !== document.body && active !== target;
-          if (!focusMoved) {
-            if (target?.isConnected) target.focus({ preventScroll: true });
-            else document.querySelector<HTMLElement>(".reader")?.focus({ preventScroll: true });
-          }
-        }
-      }, complete),
-      captureBaseline: (positionRestorePending) => {
-        const pane = document.querySelector<HTMLElement>(".document-scroll");
-        const active = pane?.contains(document.activeElement) ? document.activeElement : null;
-        const focusToken = active ? "baseline-" + (++this.readerBridgeToken) : undefined;
-        if (active instanceof HTMLElement && focusToken) this.readerBridgeElements.set(focusToken, active);
-        return {
-          scrollTop: positionRestorePending && pane?.scrollTop === 0 ? null : pane?.scrollTop ?? null,
-          focus: captureReaderFocus(pane), focusToken,
-        };
-      },
-      releaseBaselineCapture: (capture) => {
-        if (capture.focusToken) this.readerBridgeElements.delete(capture.focusToken);
-      },
-      currentScrollTop: () => document.querySelector<HTMLElement>(".document-scroll")?.scrollTop ?? null,
-      scheduleBaselineRestore: (plan, isCurrent, complete) => this.scheduleReaderBridge(() => {
-        if (!isCurrent()) return;
-        this.attachTaskAnchors();
-        this.syncStops();
-        const pane = document.querySelector<HTMLElement>(".document-scroll");
-        if (pane && plan.scrollTop !== undefined && this.store.readerScrollEpoch() === plan.scrollEpoch)
-          this.restoreScroll(pane, plan.scrollTop);
-        const original = plan.capture.focusToken ? this.readerBridgeElements.get(plan.capture.focusToken) : undefined;
-        const active = document.activeElement;
-        const neutralFocus = active === document.body || active === document.documentElement || !active?.isConnected;
-        if (plan.capture.focus && (active === original || (!original?.isConnected && neutralFocus))) restoreReaderFocus(pane, plan.capture.focus);
-      }, complete),
-      scheduleTaskAnchors: () => this.scheduleReaderBridge(() => this.attachTaskAnchors()),
-      syncStops: () => {
-        const root = document.querySelector(".document-scroll");
-        const count = this.readMarks() && root ? changeStops(root).length : 0;
-        this.store.setChangeNavigation(count, 0);
-        return count;
-      },
-      cancel: () => {
-        for (const [timer, complete] of this.readerBridgeTimers) {
-          window.clearTimeout(timer);
-          complete();
-        }
-        this.readerBridgeTimers.clear();
-        this.readerBridgeElements.clear();
-      },
-    };
   }
   private disposeShellWork() {
     this.destroyed = true;
@@ -366,8 +138,7 @@ export class App implements OnDestroy, AfterViewInit {
     this.store.invalidateSearch();
     this.catalogEpoch++;
     this.store.disposeReviewState();
-    this.detailEpoch++;
-    this.releaseForegroundWaiters();
+    this.store.releaseForegroundWaiters();
     this.store.destroyTimeRefresh();
     this.store.destroyPreferences();
   }
@@ -455,7 +226,7 @@ export class App implements OnDestroy, AfterViewInit {
       if (this.autoStartLive) this.liveSync.start();
       this.store.startTimeRefresh();
     } catch (error) {
-      this.report(error);
+      this.store.reportError(error);
     }
   }
   /**
@@ -477,16 +248,6 @@ export class App implements OnDestroy, AfterViewInit {
     } finally {
       this.liveRetrying.set(false);
     }
-  }
-  async retryLiveFromReader(event: Event) {
-    const reader = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>(".reader") ?? null;
-    this.keepFocusOffRetry(event, reader);
-    await this.retryLiveUpdates();
-    // The Retry button leaves the DOM once updates resume; keep focus inside the modal.
-    setTimeout(() => {
-      const active = globalThis.document?.activeElement;
-      if (reader?.isConnected && (!active || active === globalThis.document.body)) reader.focus({ preventScroll: true });
-    });
   }
   presentedLabel() {
     return this.labelFor(this.presentedLiveStatus());
@@ -511,36 +272,6 @@ export class App implements OnDestroy, AfterViewInit {
       { dataLoaded: this.dataLoaded },
     );
   }
-  private waitForForegroundIdle(): Promise<void> { return this.store.waitForForegroundIdle(); }
-  private releaseForegroundWaiters() { this.store.releaseForegroundWaiters(); }
-  private async refreshCatalog(): Promise<boolean> { return this.store.refreshCatalog(); }
-  private async refreshSelectedDocument(catalogChanged: boolean): Promise<boolean> { return this.store.refreshSelectedDocument(catalogChanged); }
-  private restoreScroll(pane: HTMLElement, top: number) {
-    if (typeof pane.scrollTo === "function") pane.scrollTo({ top, behavior: "instant" });
-    else pane.scrollTop = top;
-  }
-  private async refreshOpenBaseline(selection: number): Promise<boolean> { return this.store.refreshOpenBaseline(selection); }  private async refreshDetail(): Promise<boolean> {
-    const detail = this.detail();
-    if (!detail) return true;
-    const query = this.view() === "ongoing" || this.view() === "daily" ? this.ongoingQuery : this.historyQuery;
-    if (!query) return true;
-    const epoch = ++this.detailEpoch;
-    try {
-      const page = await api<ObservationPage>("observations", { query, id: detail.id, day: this.detailDay() });
-      if (epoch !== this.detailEpoch || this.detail()?.id !== detail.id) return false;
-      this.detailQuery = query;
-      this.observations.set(page.entries);
-      this.observationNext.set(page.nextOffset);
-      this.observationTotal.set(page.total);
-      return true;
-    } catch (error) {
-      if (epoch === this.detailEpoch) this.report(error);
-      return false;
-    }
-  }
-  private report(error: unknown) {
-    this.store.reportError(error);
-  }
   private invalidateAuthorizationWork() {
     this.store.invalidateReaderDocument();
   }
@@ -553,30 +284,8 @@ export class App implements OnDestroy, AfterViewInit {
     this.applyTheme(theme);
     this.remember();
   }
-  repositoryLabel(id: string) {
-    return this.store.repositoryLabel(id);
-  }
   repositoryColor(id: string) {
     return this.store.repositoryPresentation(id).color;
-  }
-
-  sourceLabel(id: string) {
-    return this.store.sourceLabel(id);
-  }
-  sourceShort(id: string) {
-    return this.store.sourceShort(id);
-  }
-  statusLabel(status: string) {
-    return this.store.statusLabel(status);
-  }
-  day(value: string) {
-    return this.store.day(value);
-  }
-  formatDate(value: string) {
-    return this.store.formatDate(value);
-  }
-  formatTime(value: string) {
-    return this.store.formatTime(value);
   }
   /** Loads the open review comments and the read summary: the data behind the overview, the chips and the counts. */
   async refreshOverview() {
@@ -592,42 +301,6 @@ export class App implements OnDestroy, AfterViewInit {
     this.store.setEditorPreference(value);
     this.remember();
   }
-  /** The zero-based source line at the top of the reader: the first rendered block at or below its top edge. */
-  readerLine(): number {
-    const scroller = document.querySelector<HTMLElement>(".reader .document-scroll");
-    if (!scroller) return 0;
-    if (this.sourceView()) {
-      const text = scroller.querySelector<HTMLElement>(".source-text");
-      const rect = scroller.getBoundingClientRect();
-      if (text) {
-        // The text wraps and may sit below other content, so ask the layout which character is at the top edge.
-        const box = text.getBoundingClientRect();
-        if (box.top >= rect.top) return 0;
-        const x = Math.min(Math.max(box.left + 1, rect.left + 1), rect.right - 1);
-        const y = rect.top + 2;
-        const caret = document.caretPositionFromPoint?.(x, y);
-        const node = caret?.offsetNode ?? document.caretRangeFromPoint?.(x, y)?.startContainer;
-        const offset = caret?.offset ?? document.caretRangeFromPoint?.(x, y)?.startOffset ?? 0;
-        if (node && text.contains(node)) {
-          const before = document.createRange();
-          before.setStart(text, 0);
-          before.setEnd(node, offset);
-          return sourceLineAfter(before.toString());
-        }
-      }
-      const style = text ? getComputedStyle(text) : null;
-      const height = parseFloat(style?.lineHeight ?? "") || (parseFloat(style?.fontSize ?? "") || 12) * 1.5;
-      return Math.max(0, Math.floor(scroller.scrollTop / height));
-    }
-    const top = scroller.getBoundingClientRect().top;
-    return firstVisibleLine(
-      Array.from(scroller.querySelectorAll<HTMLElement>(".markdown [data-start]")).map((e) => ({
-        start: Number(e.dataset["start"]),
-        top: e.getBoundingClientRect().top,
-      })),
-      top,
-    );
-  }
   /** Opens the document at a line in the remembered editor. The server resolves the file; only the document identity and line are sent. */
   async openInEditor(
     d: { sourceId: string; change: string; path: string; variant?: string | null },
@@ -637,17 +310,12 @@ export class App implements OnDestroy, AfterViewInit {
       await api("open", {
         document: { sourceId: d.sourceId, change: d.change, path: d.path, variant: d.variant ?? null },
         line,
-        editor: this.editor(),
+        editor: this.store.editor(),
       });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) this.report(error);
+      if (error instanceof ApiError && error.status === 401) this.store.reportError(error);
       else this.store.notify(error instanceof Error ? error.message : String(error));
     }
-  }
-  /** Opens the reader's document at the reader's current position, or at an explicit line (a heading). */
-  async openCurrentInEditor(line?: number) {
-    const d = this.document();
-    if (d) await this.openInEditor({ ...d, variant: d.variant ?? this.selectedChange()?.variant }, line ?? this.readerLine());
   }
   async openReview(item: ReviewItem) {
     const change = this.catalog()?.changes.find(
@@ -660,9 +328,6 @@ export class App implements OnDestroy, AfterViewInit {
     await this.openChange(change, item.path, "note:" + item.line);
   }
   trackChange(_index: number, c: Change) {
-    return changeKey(c.sourceId, c.variant);
-  }
-  trackCopy(_index: number, c: Change) {
     return changeKey(c.sourceId, c.variant);
   }
   toggleRepository(id: string) {
@@ -754,41 +419,6 @@ export class App implements OnDestroy, AfterViewInit {
       },
     });
   }
-  selectCopies(copies: Change[], path?: string) {
-    this.store.showReaderCopies(copies, path);
-  }
-  async openDocument(path: string) {
-    const d = this.document();
-    if (!d) return;
-    await this.router.navigate(["/" + this.view()], {
-      queryParams: {
-        source: d.sourceId,
-        change: d.change,
-        doc: path,
-        variant:
-          this.router.parseUrl(this.router.url).queryParams["variant"] ?? null,
-      },
-    });
-  }
-  selectReaderDocument(path: string) {
-    if (this.mobileDocumentNavigationOpen()) this.closeMobileDocumentNavigation();
-    void this.openDocument(path);
-  }
-  closeMobileDocumentNavigation() {
-    this.store.closeMobileReaderNavigation();
-    document.querySelector<HTMLElement>(".mobile-document-selector-toggle")?.focus({ preventScroll: true });
-  }
-  private selectChange(change: Change | null) {
-    this.store.selectReaderChange(change);
-  }
-  async refreshDocument() {
-    const current = this.document();
-    if (current) await this.loadDocument(current);
-  }
-  async closeDocument() {
-    this.store.clearReaderDocument();
-    await this.router.navigate(["/" + this.view()]);
-  }
   private async routeChanged() {
     if (this.destroyed || this.navigating) return;
     const url = this.router.parseUrl(this.router.url);
@@ -828,352 +458,12 @@ export class App implements OnDestroy, AfterViewInit {
     this.remember();
     if (this.destroyed) return;
     await this.activateLiveScope();
-  }  private documentKey(value: DocumentRequest) { return this.store.readerDocumentKey(value); }
-  private stashDraft() { this.store.stashReaderDraft(); }
-  private async loadDocument(request: DocumentRequest, anchor?: string, poll = false, skipUnchanged = false): Promise<boolean> {
-    return this.store.loadDocument(request, anchor, poll, skipUnchanged);
-  }  private renderDocument(value: DocumentContent) { this.store.renderDocument(value); }
-  async markRead() { return this.store.markRead(); }
-  async markChangeRead() { return this.store.markChangeRead(); }  private stops() {
-    const root = document.querySelector(".document-scroll");
-    return root ? changeStops(root) : [];
-  }
-  private syncStops() {
-    this.store.setChangeNavigation(this.readMarks() && this.stops().length ? this.stops().length : 0, 0);
-  }  changeStatus(marks: ReadMarks) {
-    if (marks.incomplete)
-      return "Comparison is incomplete; individual passages are not marked. Use Next change to review this document.";
-    const count = this.changeCount();
-    return this.changePosition()
-      ? "Change " + this.changePosition() + " of " + count
-      : count + (count === 1 ? " change" : " changes");
-  }
-  setSourceView(value: boolean) {
-    this.store.setReaderSourceView(value);
-    setTimeout(() => this.syncStops(), 0);
-  }
-  /** Moves to the next (1) or previous (-1) change, wrapping at the ends. */
-  navigateChange(direction: 1 | -1) {
-    const stops = this.stops();
-    if (!stops.length) return;
-    const position = this.store.nextChangeIndex(direction, stops.length);
-    const target = stops[position];
-    target.scrollIntoView({ block: "center" });
-    (target.querySelector<HTMLElement>("summary") ?? target).focus({ preventScroll: true });
-  }
-  private useDocument(value: DocumentContent) {
-    this.store.rememberDocumentSelection(value.sourceId + ":" + value.change, value.path);
-    const key = this.documentKey(value);
-    this.store.useDocumentPosition(key);
-  }
-  taskAnchor(
-    task: { number: string | null; text: string; line: number },
-    index: number,
-  ) {
-    return task.number
-      ? "task-" + task.number
-      : "task-" +
-          task.text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-") +
-          "-" +
-          index;
-  }
-  private attachTaskAnchors() {
-    const d = this.document();
-    if (!d) return;
-    for (const [i, task] of d.tasks.entries()) {
-      const node = document.querySelector<HTMLElement>(
-        '.markdown [data-start="' + task.line + '"]',
-      );
-      if (node) node.id = this.taskAnchor(task, i);
-    }
-  }
-  scrollTo(anchor: string, report = true) {
-    if (this.sourceView()) {
-      this.setSourceView(false);
-      setTimeout(() => this.scrollTo(anchor, report), 0);
-      return;
-    }
-    this.attachTaskAnchors();
-    let target: HTMLElement | null = null;
-    // "note:" cannot be produced by a heading slug, which keeps only letters, digits, "-" and "_".
-    if (anchor.startsWith("note:")) {
-      target = document.querySelector<HTMLElement>(
-        '.markdown [data-review-line="' + Number(anchor.slice(5)) + '"]',
-      );
-    } else if (anchor.startsWith("line-")) {
-      const line = Number(anchor.slice(5));
-      const blocks = Array.from(
-        document.querySelectorAll<HTMLElement>(".markdown [data-start]"),
-      );
-      target =
-        blocks
-          .filter(
-            (e) => +e.dataset["start"]! <= line && +e.dataset["end"]! > line,
-          )
-          .at(-1) ?? null;
-    } else {
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(".markdown [id]"),
-      ).filter((n) => n.id === anchor);
-      if (nodes.length === 1) target = nodes[0];
-    }
-    if (target) {
-      target.scrollIntoView({ block: "start" });
-      target.focus({ preventScroll: true });
-    } else if (report)
-      this.store.notify(
-        "That section or task is unavailable or ambiguous. The current document is open.",
-      );
-  }
-  selectBlock(event: Event) {
-    const element = (event.target as HTMLElement).closest<HTMLElement>(
-      "[data-start]",
-    );
-    if (!element || !this.document()?.canComment) return;
-    if (this.saving() || this.documentLoading()) return;
-    const start = Number(element.dataset["start"]),
-      end = Number(element.dataset["end"]);
-    const text = this.document()!
-      .text.replace(/\r\n|\r/g, "\n")
-      .split("\n")
-      .slice(start, end)
-      .join("\n");
-    this.store.selectPassage({ start, end, text });
-  }
-  readerKey(event: KeyboardEvent) {
-    if (
-      event.key === "Enter" &&
-      !(event.target as HTMLElement).closest("a,button,input")
-    ) {
-      this.selectBlock(event);
-      event.preventDefault();
-    }
-  }
-  readerClick(event: MouseEvent) {
-    const note = (event.target as HTMLElement).closest<HTMLElement>("[data-review-line]");
-    if (note) {
-      const review = this.reviews().find(r => r.line === Number(note.dataset["reviewLine"]));
-      if (!review) return;
-      const action = (event.target as HTMLElement).closest<HTMLElement>("[data-review-action]")?.dataset["reviewAction"];
-      if (action === "delete") this.requestDeleteReview(review);
-      else this.editReview(review);
-      return;
-    }
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a");
-    if (link) {
-      event.preventDefault();
-      void this.followLink(link.getAttribute("href") ?? "");
-      return;
-    }
-    this.selectBlock(event);
-  }
-  /** The links of the detail drawer open through the shared external navigation (`external-link.ts`). */
-  readonly openExternal = openExternal;
-  private async followLink(target: string) {
-    if (/^https?:\/\//i.test(target)) {
-      window.open(target, "_blank", "noopener,noreferrer");
-      return;
-    }
-    if (/^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith("//")) {
-      this.store.notify("This link type is unavailable.");
-      return;
-    }
-    const d = this.document();
-    if (!d) return;
-    try {
-      const value = await api<{
-        sourceId: string;
-        change: string;
-        path: string;
-        anchor: string | null;
-      }>("link", { document: d, target });
-      await this.router.navigate(["/" + this.view()], {
-        queryParams: {
-          source: value.sourceId,
-          change: value.change,
-          doc: value.path,
-          anchor: value.anchor,
-        },
-      });
-    } catch (error) {
-      this.report(error);
-    }
-  }
-  async saveComment() { return this.store.saveComment(); }
-  editReview(review: Review) {
-    this.store.editReview(review);
-    setTimeout(() => document.querySelector<HTMLTextAreaElement>('.comment-entry textarea')?.focus(), 0);
-  }
-  cancelReviewEdit() {
-    this.store.cancelReviewEdit();
-  }
-  requestDeleteReview(review: Review) {
-    this.store.requestDeleteReview(review);
-    setTimeout(() => document.querySelector<HTMLButtonElement>('.review-delete-confirm button')?.focus(), 0);
-  }
-  async deleteReview() { return this.store.deleteReview(); }
-  async copyLink(anchor?: string) {
-    const d = this.document();
-    if (!d) return;
-    const url = new URL("/" + this.view(), window.location.origin);
-    url.searchParams.set("source", d.sourceId);
-    url.searchParams.set("change", d.change);
-    url.searchParams.set("doc", d.path);
-    const variant = this.router.parseUrl(this.router.url).queryParams[
-      "variant"
-    ];
-    if (variant) url.searchParams.set("variant", variant);
-    if (anchor) url.searchParams.set("anchor", anchor);
-    try {
-      await navigator.clipboard.writeText(url.toString());
-      this.store.notify("Link copied.");
-    } catch {
-      this.copyFallback.set(url.toString());
-    }
-  }
-  copyFallback = signal("");
-  onScroll(event: Event) {
-    this.store.noteReaderScroll();
-    const d = this.document();
-    if (!d) return;
-    this.rememberPosition(
-      this.documentKey(d),
-      (event.target as HTMLElement).scrollTop,
-    );
-    this.remember(scrollSaveDelay);
-  }
-  rememberPosition(key: string, top: number) {
-    this.store.rememberDocumentPosition(key, top);
   }
   async openMatch(match: Match) {
     const change = this.catalog()?.changes.find(
       (c) => c.sourceId === match.sourceId && c.variant === match.variant,
     );
     if (change) await this.openChange(change, match.path, "line-" + match.line);
-  }
-  async openItem(item: Row | Insight, day?: string, ongoing = false) {
-    const epoch = ++this.detailEpoch;
-    const row =
-      "id" in item
-        ? item
-        : {
-            id: item.itemId,
-            title: item.title,
-            repository: item.repository,
-            tickets: item.tickets ?? [],
-          };
-    this.detail.set(row);
-    this.detailDay.set(day ?? null);
-    this.observations.set([]);
-    this.observationNext.set(null);
-    this.detailLoading.set(true);
-    this.detailQuery = ongoing ? this.ongoingQuery : this.historyQuery;
-    try {
-      if (this.detailQuery) {
-        const page = await api<ObservationPage>("observations", {
-          query: this.detailQuery,
-          id: row.id,
-          day: day ?? null,
-        });
-        if (epoch !== this.detailEpoch) return;
-        this.observations.set(page.entries);
-        this.observationNext.set(page.nextOffset);
-        this.observationTotal.set(page.total);
-      }
-    } catch (error) {
-      this.report(error);
-    } finally {
-      if (epoch === this.detailEpoch) this.detailLoading.set(false);
-    }
-  }
-  async moreObservations() {
-    const d = this.detail();
-    if (!d || !this.detailQuery || this.observationNext() === null) return;
-    const epoch = this.detailEpoch;
-    this.detailLoading.set(true);
-    try {
-      const page = await api<ObservationPage>("observations", {
-        query: this.detailQuery,
-        id: d.id,
-        offset: this.observationNext(),
-        day: this.detailDay(),
-      });
-      if (epoch !== this.detailEpoch) return;
-      this.observations.update((e) => [...e, ...page.entries]);
-      this.observationNext.set(page.nextOffset);
-    } catch (error) {
-      this.report(error);
-    } finally {
-      if (epoch === this.detailEpoch) this.detailLoading.set(false);
-    }
-  }
-  async showAllObservations() {
-    const d = this.detail();
-    if (!d) return;
-    await this.openItem({
-      itemId: d.id,
-      title: d.title,
-      repository: d.repository,
-      at: "",
-      tickets: d.tickets,
-    });
-  }
-  /** Copies the open work item as Markdown, loading further observation pages up to the bounded maximum first. */
-  async copyMarkdown() {
-    const d = this.detail();
-    if (!d || !this.detailQuery || this.markdownBusy()) return;
-    const epoch = this.detailEpoch;
-    this.markdownBusy.set(true);
-    try {
-      let entries = [...this.observations()];
-      let next = this.observationNext();
-      while (next !== null && entries.length < markdownObservationLimit) {
-        const page = await api<ObservationPage>("observations", {
-          query: this.detailQuery,
-          id: d.id,
-          offset: next,
-          day: this.detailDay(),
-        });
-        if (epoch !== this.detailEpoch) return;
-        entries = entries.concat(page.entries);
-        next = page.nextOffset;
-      }
-      const text = workItemMarkdown({
-        title: d.title,
-        repository: d.repository,
-        repositoryLabel: this.repositoryLabel(d.repository),
-        tickets: d.tickets ?? [],
-        changes: d.changes ?? [],
-        firstAt: d.firstAt,
-        lastAt: d.lastAt,
-        status: d.status,
-        day: this.detailDay(),
-        entries,
-        total: this.observationTotal(),
-        timezone: this.timezone,
-        formatDate: (v) => this.formatDate(v),
-        formatDateTime: (v) => this.formatDate(v) + " " + this.formatTime(v),
-        statusLabel: (v) => this.statusLabel(v),
-      });
-      await this.store.copy(text, "Copy this Markdown", "Markdown copied.", true);
-    } catch (error) {
-      if (epoch === this.detailEpoch) this.report(error);
-    } finally {
-      this.markdownBusy.set(false);
-    }
-  }
-  associatedChanges() {
-    const names = new Set([
-      ...(this.detail()?.changes ?? []),
-      ...this.observations()
-        .map((e) => e.change)
-        .filter((x): x is string => x !== null),
-    ]);
-    return this.filteredChanges().filter(
-      (c) =>
-        names.has(c.name) &&
-        c.repositories.includes(this.detail()?.repository ?? ""),
-    );
   }
   private remember(delay = 350) {
     this.store.rememberPreferences(delay);
@@ -1211,74 +501,11 @@ export class App implements OnDestroy, AfterViewInit {
   }
   @HostListener("document:keydown", ["$event"])
   keyboard(event: KeyboardEvent) {
-    if (
-      (event.key === "[" || event.key === "]") &&
-      this.document() &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      !(event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]"))
-    ) {
-      this.navigateChange(event.key === "]" ? 1 : -1);
-      event.preventDefault();
+    if (this.store.detail()) {
+      this.detailDrawer?.handleKeyboard(event);
       return;
     }
-    if (event.key === "Escape") {
-      const target = event.target instanceof Element ? event.target : null;
-      const field = target?.closest("textarea,input,select,.review-delete-confirm");
-      if (field && (this.document() || this.copies().length || this.detail())) {
-        // Escape leaves the field or the confirmation first; it closes the reader only from outside them.
-        if (event.isComposing) return;
-        if (this.deletingReview()) this.store.clearDeleteReview();
-        else if (this.selection() && !this.comment().trim() && !this.editingReview())
-          this.store.setReaderSelection(null);
-        if (field instanceof HTMLElement && field.matches("textarea,input,select")) field.blur();
-        document
-          .querySelector<HTMLElement>(".reader")
-          ?.focus({ preventScroll: true });
-        event.preventDefault();
-        return;
-      }
-      if (this.detail()) {
-        this.detail.set(null);
-        return;
-      }
-      if (this.mobileDocumentNavigationOpen()) {
-        this.closeMobileDocumentNavigation();
-        event.preventDefault();
-        return;
-      }
-      if (this.document() || this.copies().length) {
-        void this.closeDocument();
-        return;
-      }
-      this.repoMenu.set(false);
-    }
-    if (event.key !== "Tab") return;
-    const modal =
-      document.querySelector<HTMLElement>(".activity-detail") ??
-      document.querySelector<HTMLElement>(".reader");
-    if (!modal) return;
-    const nodes = Array.from(
-      modal.querySelectorAll<HTMLElement>(
-        'button:not([disabled]),a[href],input:not([disabled]),textarea,select,[tabindex="0"]',
-      ),
-    ).filter((e) => e.getClientRects().length > 0);
-    const first = nodes[0],
-      last = nodes.at(-1);
-    if (!first || !last) return;
-    if (
-      event.shiftKey &&
-      (document.activeElement === first || document.activeElement === modal)
-    ) {
-      last.focus();
-      event.preventDefault();
-    } else if (
-      !event.shiftKey &&
-      (document.activeElement === last || document.activeElement === modal)
-    ) {
-      first.focus();
-      event.preventDefault();
-    }
+    if (this.readerOverlay.handleKeyboard(event)) return;
+    if (event.key === "Escape") this.repoMenu.set(false);
   }
 }

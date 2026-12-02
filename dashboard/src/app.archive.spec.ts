@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -7,6 +8,7 @@ import { AppStore } from "./state/app-store";
 import { ArchiveView } from "./views/archive-view";
 import type { Catalog, Change, DocumentContent } from "./models";
 import { seed } from "./state/app-store.testing";
+import { ReaderOverlay } from "./components/reader-overlay";
 
 function archived(name: string, archivedOn: string | null): Change {
   return {
@@ -46,7 +48,11 @@ function setup() {
     notices: [],
     journalSnapshot: 0,
   } as Catalog });
-  return { app, fixture, navigate };
+  const reader = () => {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
+  };
+  return { app, fixture, navigate, reader };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -141,40 +147,42 @@ describe("Archive view and Open in editor", () => {
   it("remembers the editor preset in the preferences and ignores unknown values", () => {
     const { app, fixture } = setup();
     app.setEditor("system");
-    expect(app.editor()).toBe("system");
+    expect(app.store.editor()).toBe("system");
     expect(app.preferences.editor).toBe("system");
     app.setEditor("notepad");
-    expect(app.editor()).toBe("vscode");
+    expect(app.store.editor()).toBe("vscode");
     fixture.destroy();
   });
 
   it("opens the reader's document at the first block at or below the top edge, in read and source views", async () => {
-    const { app, fixture } = setup();
-    seed({ document: document_ });
-    const reader = window.document.createElement("section");
-    reader.className = "reader";
-    reader.innerHTML = '<div class="document-scroll"><article class="markdown"><h1 data-start="0">A</h1><p data-start="2">B</p><p data-start="6">C</p></article><pre class="source-text">x</pre></div>';
-    window.document.body.append(reader);
-    const scroller = reader.querySelector<HTMLElement>(".document-scroll")!;
+    const { app, fixture, reader: getReader } = setup();
+    const positionedDocument = { ...document_, text: "# Design\n\nBody\n\n## Later\n\nLast body" };
+    seed({ document: positionedDocument });
+    const reader = getReader();
+    TestBed.inject(AppStore).renderDocument(positionedDocument);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const scroller = root.querySelector<HTMLElement>(".document-scroll")!;
     scroller.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
-    const tops = [-50, 90, 140];
-    reader.querySelectorAll<HTMLElement>("[data-start]").forEach((e, i) => (e.getBoundingClientRect = () => ({ top: tops[i] }) as DOMRect));
-    expect(app.readerLine()).toBe(6);
+    const tops = [-50, 90, 99, 140];
+    root.querySelectorAll<HTMLElement>(".markdown [data-start]").forEach((e, i) => (e.getBoundingClientRect = () => ({ top: tops[i] }) as DOMRect));
+    expect(reader.readerLine()).toBe(6);
     tops[1] = 100;
-    expect(app.readerLine()).toBe(2);
+    expect(reader.readerLine()).toBe(2);
     const bodies: { document: { variant: string }; line: number }[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_path, options) => {
       bodies.push(JSON.parse(options!.body as string));
       return new Response(null, { status: 204 });
     });
-    await app.openCurrentInEditor();
-    await app.openCurrentInEditor(4);
+    await reader.openCurrentInEditor();
+    await reader.openCurrentInEditor(4);
     expect(bodies.map((b) => [b.document.variant, b.line])).toEqual([["v-old", 2], ["v-old", 4]]);
     seed({ sourceView: true });
+    fixture.detectChanges();
     scroller.scrollTop = 0;
-    expect(app.readerLine()).toBe(0);
+    expect(reader.readerLine()).toBe(0);
     // The text starts above the top edge and wraps: the line is the one holding the character at the top edge.
-    const pre = reader.querySelector<HTMLElement>(".source-text")!;
+    const pre = root.querySelector<HTMLElement>(".source-text")!;
     pre.textContent = "# A\n\nvery long wrapped paragraph\nnext";
     pre.getBoundingClientRect = () => ({ top: -300, left: 0 }) as DOMRect;
     scroller.getBoundingClientRect = () => ({ top: 100, left: 0, right: 500 }) as DOMRect;
@@ -183,11 +191,11 @@ describe("Archive view and Open in editor", () => {
     const caret = vi.fn(() => ({ startContainer: node, startOffset: 20 }) as unknown as Range);
     Object.defineProperty(window.document, "caretRangeFromPoint", { value: caret, configurable: true });
     Object.defineProperty(window.document, "caretPositionFromPoint", { value: undefined, configurable: true });
-    expect(app.readerLine()).toBe(2);
+    expect(reader.readerLine()).toBe(2);
     expect(caret).toHaveBeenCalled();
     // Text still below the top edge: the document's first line.
     pre.getBoundingClientRect = () => ({ top: 150, left: 0 }) as DOMRect;
-    expect(app.readerLine()).toBe(0);
+    expect(reader.readerLine()).toBe(0);
     fixture.destroy();
   });
 });

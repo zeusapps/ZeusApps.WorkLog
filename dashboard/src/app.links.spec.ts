@@ -73,19 +73,19 @@ describe("ticket and repository links", () => {
       id: "e1", repository: "github.com/acme/api", change: null, status: "in_progress", summary: "Did work", occurredAt: "2026-10-27T10:00:00Z",
       agent: null, branch: "feature/DEP-12", tickets: [linked], extractedTicketId: "EXT-9",
     };
-    app.detail.set({ id: "a", title: "DEP-12", repository: "github.com/acme/api", tickets: [linked] });
-    app.observations.set([entry]);
+    seed({ detail: { id: "a", title: "DEP-12", repository: "github.com/acme/api", tickets: [linked], changes: ["recent"] }, observations: [{ ...entry, change: "recent" }] });
     fixture.detectChanges();
     expect(element.querySelector(".activity-detail .repository-web-link")?.getAttribute("href")).toBe("https://github.com/acme/api");
     expect(element.querySelector(".activity-detail .branch-link")?.getAttribute("href")).toBe("https://github.com/acme/api/tree/feature/DEP-12");
     expect(element.querySelector(".observation .ticket-link")?.getAttribute("href")).toBe("https://company.atlassian.net/browse/DEP-12");
     expect(element.querySelector(".observation .ticket-id")?.textContent).toBe("EXT-9");
-    app.detail.set({ id: "b", title: "DEP-12", repository: "local:abc" });
-    app.observations.set([{ ...entry, repository: "local:abc" }]);
+    expect(app.store.associatedChanges().map((item) => item.name)).toContain("recent");
+    seed({ detail: { id: "b", title: "DEP-12", repository: "local:abc" }, observations: [{ ...entry, repository: "local:abc" }] });
     fixture.detectChanges();
     expect(element.querySelector(".activity-detail .repository-web-link")).toBeNull();
     expect(element.querySelector(".activity-detail .branch-link")).toBeNull();
     expect(element.querySelector(".branch-line code")?.textContent).toBe("feature/DEP-12");
+    expect(app.store.associatedChanges()).toEqual([]);
     fixture.destroy();
   });
 

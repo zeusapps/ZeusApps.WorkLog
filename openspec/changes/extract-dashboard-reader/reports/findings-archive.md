@@ -62,3 +62,8 @@
 - 2026-12-01: QA-102 physical output containment is verified by QA-011's independent outside-sandbox probes for both redirected output parents, plus QA-010's ordinary output/refusal checks. Both sentinels remained untouched.
 
 - 2026-11-30: Redacted a machine-specific absolute repository path from the failed capture log under `evidence/baseline/`. The underlying failure and earlier evidence remain intact; no implementation was changed.
+
+- 2026-12-02: ANALYSIS141 from analysis-008 is deferred as a nonblocking suggestion: captureLoad enumerates scoped ID-bearing nodes per heading. No measured latency or accepted behavior failure is established. Reconsider during reader profiling or a future heading-lookup change; preserve exact IDs, host scoping, first-match DOM order and transient lookup lifetime.
+
+- 2026-12-02: ANALYSIS161 (duplicate QA-341) from analysis-009/qa-018 was corrected by DEV029 busy release when live refresh invalidates a copy. Corrected regression fixtures fail four copy/page/clipboard cases on the verified old source, then pass all27 after correction. QA019 and analysis010 independently verify old completions cannot clear a newer copy; source f0010af67fd9 /9/4ffd4fa1730a and full541 units pass.
+- 2026-12-02: ANALYSIS162 (duplicate QA-342) from analysis-009/qa-018 was corrected by DEV029 separate session liveness and detail currentness for error reporting. Seven actual superseded401 cases fail before and pass after, covering initial/page/live/copy paths; stale non401/state and disposal remain suppressed. QA019 and analysis010 independently verify the same corrected target. No required behavior was deferred.

@@ -1,0 +1,66 @@
+@if(store.detail();as row){
+<div class="detail-backdrop" (click)="store.closeDetail()"></div>
+<aside class="activity-detail" role="dialog" aria-modal="true" aria-label="Recorded work detail">
+  <header>
+    <div>
+      <div class="eyebrow">RECORDED ACTIVITY</div>
+      <h2>{{humanize(row.title)}}</h2>
+      <p>
+        @if(repositoryUrl(row.repository);as repoUrl){<a class="repository-web-link" [href]="repoUrl" target="_blank" rel="noopener noreferrer" (click)="openExternal($event,repoUrl)">{{store.repositoryLabel(row.repository)}}</a>}@else{<span>{{store.repositoryLabel(row.repository)}}</span>}
+      </p>
+      <ticket-list [tickets]="row.tickets" />
+      <button class="text-button copy-markdown" [disabled]="store.detailLoading()||store.markdownBusy()" (click)="store.copyMarkdown()">
+        {{store.markdownBusy()?'Preparing Markdown...':'Copy as Markdown'}}
+      </button>
+    </div>
+    <button class="icon-button" aria-label="Close activity detail" (click)="store.closeDetail()">&times;</button>
+  </header>
+  @if(row.firstAt){
+  <div class="detail-metrics">
+    <div><small>First recorded</small><strong>{{store.formatDate(row.firstAt)}}</strong></div>
+    <div><small>Latest recorded</small><strong>{{store.formatDate(row.lastAt!)}}</strong></div>
+    <div><small>Observed span</small><strong>{{elapsed(row.elapsedSeconds!)}}</strong></div>
+    <div><small>Recorded status</small><strong>{{store.statusLabel(row.status!)}}</strong></div>
+  </div>
+  }
+  @if(store.associatedChanges().length){
+  <div class="associated-docs">
+    <div class="eyebrow">CHANGE DOCUMENTS</div>
+    @for(change of store.associatedChanges();track change.variant){<button (click)="openChange.emit(change);store.closeDetail()">
+      {{humanize(change.name)}} &#8599;</button>}
+  </div>
+  }
+  <div class="observation-heading">
+    <h3>{{store.detailDay()?'Activity on '+store.detailDay():'Activity history'}}</h3>
+    @if(store.detailDay()){<button class="text-button" (click)="store.showAllObservations()">Show all</button>}
+  </div>
+  <div class="observation-list">
+    @for(entry of store.visibleObservations();track entry.id){
+    <article class="observation">
+      <span class="event-dot" [class.complete]="entry.status==='done'"></span>
+      <div class="event-top">
+        <strong>{{store.statusLabel(entry.status)}}</strong>
+        <time>{{store.formatDate(entry.occurredAt)}} · {{store.formatTime(entry.occurredAt)}}</time>
+      </div>
+      <p>{{entry.summary??'No summary recorded.'}}</p>
+      <small>{{entry.agent??'Agent not recorded'}} @if(entry.change){· {{entry.change}}}</small>
+      @if(entry.branch){<small class="branch-line">Branch
+        @if(branchUrl(entry.repository,entry.branch);as url){<a class="branch-link" [href]="url" target="_blank" rel="noopener noreferrer" (click)="openExternal($event,url)">{{entry.branch}}</a>}@else{<code>{{entry.branch}}</code>}
+      </small>}
+      <ticket-list [tickets]="entry.tickets" [extracted]="entry.extractedTicketId" />
+    </article>
+    }
+    @if(store.detailLoading()){
+    <p class="muted" role="status">Loading observations...</p>
+    }@else if(!store.visibleObservations().length){
+    <p class="muted">No observations on the loaded page match this date.</p>
+    }
+    @if(store.observationNext()!==null){<button class="load-more" [disabled]="store.detailLoading()" (click)="store.moreObservations()">
+      Load more observations</button>}
+    <p class="detail-footnote">
+      {{store.observations().length}} of {{store.observationTotal()}} observations loaded.
+      These records measure activity, not working hours.
+    </p>
+  </div>
+</aside>
+}

@@ -6,7 +6,7 @@ import { boardWindowDays, BoardCard, MoveAction, Stage } from "../board";
 import { quietDays } from "../quiet";
 import { changeKey, groupReviews, updatedDocuments } from "../reviews";
 import { TicketList } from "../components/ticket-list";
-import { ReviewItem, Row, Insight, Change } from "../models";
+import { ReviewItem, Change } from "../models";
 import { AppStore } from "../state/app-store";
 import type { ViewName } from "../state/with-view-state";
 import { editorPresets, validEditor } from "../archive";
@@ -28,8 +28,6 @@ export class OngoingView {
   readonly openReview = output<ReviewItem>();
   readonly openEditor = output<{ item: ReviewItem; line: number }>();
   readonly openChange = output<{ change: Change; path?: string }>();
-  readonly selectCopies = output<{ copies: Change[]; path?: string }>();
-  readonly openItem = output<{ item: Row | Insight; day?: string; direct?: boolean }>();
   readonly navigate = output<ViewName>();
   readonly rememberBoard = output<string[]>();
 
@@ -93,12 +91,14 @@ export class OngoingView {
   openCard(card: BoardCard, path?: string) {
     const copies = path ? card.copies.filter((copy) => copy.documents.some((doc) => doc.path === path)) : card.copies;
     if (copies.length > 1) {
-      this.selectCopies.emit({ copies, path });
+      this.store.showReaderCopies(copies, path);
     } else if (copies[0] ?? card.change) {
       this.openChange.emit({ change: copies[0] ?? card.change!, path });
     }
   }
-  selectItem(item: Row | Insight, direct = false) { this.openItem.emit({ item, direct }); }
+  selectItem(item: import("../models").Row | import("../models").Insight, direct = false) {
+    void this.store.openDetail(item, undefined, direct);
+  }
 
   moveCard(card: BoardCard, action: MoveAction) {
     const order = this.store.moveBoardCard(card.key, action);

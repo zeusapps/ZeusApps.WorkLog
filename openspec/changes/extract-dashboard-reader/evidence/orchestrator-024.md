@@ -1,0 +1,16 @@
+# Browser and documentation recovery
+
+The main session completed a bounded installed-Chrome launch probe outside the execution sandbox after QA-017 recorded two Edge preflight failures. The probe used the existing Playwright dependency, `chromium.launch({channel: "chrome", headless: true, timeout: 20000})`, opened `about:blank`, and closed its browser. It exited 0 and reported Chrome version `158.0.8127.89`. No application server, real data directory, personal configuration, browser download, or installed WorkLog payload was used. This is a browser-launch diagnostic, not reader acceptance or a visual comparison.
+
+Current documentation was retrieved with Context7 in the main session:
+
+- Angular version-specific lookup `/angular/angular/v21.2.25` returned component-ID examples rather than the requested styling guide. The official [Angular styling guide](https://angular.dev/guide/components/styling#viewencapsulationemulated) was therefore read directly. It describes template attributes and selector rewriting for emulated encapsulation, and permits global styles to affect component elements. Keeping generated descendants global follows from the template-only scope; actual cascade equivalence still needs browser evidence.
+- Context7 resolved Playwright to `/microsoft/playwright` with the installed version `v1.64.1` available. Its [versioned browser documentation](https://github.com/microsoft/playwright/blob/v1.64.1/docs/src/browsers.md) and [channel parameter](https://github.com/microsoft/playwright/blob/v1.64.1/docs/src/api/params.md) support installed stable Chrome through `channel: "chrome"`. The documentation also warns that branded-browser policies can affect launch; no such policy was diagnosed here.
+
+The existing capture harness and Playwright configuration already accept `WORKLOG_BROWSER_CHANNEL`. Final application validation can select `chrome` with that existing setting and must record its channel/version and any baseline differences. No harness or product modification was needed for this fallback.
+
+The earlier external lookups were interrupted by the orchestrator after stalled waits. A client response saying “aborted by user” is not an explicit user refusal or cancellation of the requested feature.
+
+For the detail-store integration compile error, Context7 resolved NgRx to `/ngrx/platform` with installed version `21.1.1` available. The [versioned custom-feature guide](https://github.com/ngrx/platform/blob/21.1.1/projects/www/src/app/pages/guide/signals/signal-store/custom-store-features.md) demonstrates `signalStoreFeature` composition and documents static-input type-inference limitations. The implementation also checked the installed declarations' ordered feature-composition overload. Grouping existing reader/detail features preserves their runtime order while reducing the number of top-level features; no dependency version was changed.
+
+Playwright's pinned [CLI documentation](https://github.com/microsoft/playwright/blob/v1.64.1/docs/src/test-cli-js.md), fetched through Context7, confirms `--global-timeout` bounds the complete run and non-option file patterns select one suite. The final acceptance plan uses a bounded complete run and a separate realtime-file repeat, through the existing `chrome` setting.

@@ -136,6 +136,7 @@ export function withReader() {
       selection: null as Selection | null,
       comment: "",
       commentStatus: "",
+      readerCopyFallback: "",
       saving: false,
     }),
     withComputed((store) => ({
@@ -391,6 +392,8 @@ export function withReader() {
         closeMobileReaderNavigation() { patchState(store, { mobileDocumentNavigationOpen: false }); },
         setReaderSourceView(value: boolean) { patchState(store, { sourceView: value }); },
         setReaderComment(value: string) { patchState(store, { comment: value }); },
+        setReaderCopyFallback(value: string) { patchState(store, { readerCopyFallback: value }); },
+        clearReaderCopyFallback() { patchState(store, { readerCopyFallback: "" }); },
         clearDeleteReview() { patchState(store, { deletingReview: null }); },
         setReaderSelection(value: Selection | null) { patchState(store, { selection: value }); },
         setChangeNavigation(count: number, position: number) {

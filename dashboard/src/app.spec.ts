@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -8,6 +9,8 @@ import { DocumentContent } from "./models";
 import { renderMarkdown } from "./markdown";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
 import { seed, bumpNavigationEpoch } from "./state/app-store.testing";
+import { AppStore } from "./state/app-store";
+import { ReaderOverlay } from "./components/reader-overlay";
 const change: Change = {
   sourceId: "s",
   name: "demo",
@@ -52,7 +55,11 @@ function setup() {
     notices: [],
     journalSnapshot: 0,
   } as Catalog });
-  return { app, navigate, fixture };
+  const reader = () => {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
+  };
+  return { app, navigate, fixture, reader };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -60,7 +67,7 @@ afterEach(() => {
 });
 describe("Angular workspace behavior", () => {
   it("retains an existing-note edit across document navigation and a conflict reload", async () => {
-    const { app, fixture } = setup();
+    const { app, fixture, reader } = setup();
     const text = 'Passage\n\n<!-- REVIEW: id=123456781234123412341234567890ab\nTarget: preceding passage\nQuote: Passage\nComment:\nOriginal note\n-->';
     const design: DocumentContent = {
       sourceId: "s", change: "demo", path: "design.md", location: "project",
@@ -68,7 +75,7 @@ describe("Angular workspace behavior", () => {
     };
     seed({ document: design });
     const review = renderMarkdown(text, true).reviews[0];
-    app.editReview(review);
+    reader().editReview(review);
     seed({ comment: "Keep this unsaved edit" });
     const tasks = { ...design, path: "tasks.md", text: "# Tasks" };
     const changed = { ...design, revision: "after", text: text.replace("Original note", "Agent edited note") };
@@ -82,17 +89,17 @@ describe("Angular workspace behavior", () => {
       if (path === "/api/document") return Response.json(JSON.parse(options!.body as string).path === "tasks.md" ? tasks : changed);
       throw new Error("Unexpected request: " + path);
     });
-    await app["loadDocument"](tasks);
-    await app["loadDocument"](design);
-    expect(app.comment()).toBe("Keep this unsaved edit");
-    expect(app.editingReview()?.marker).toBe(review.marker);
-    await app.saveComment();
-    expect(app.comment()).toBe("Keep this unsaved edit");
-    expect(app.commentStatus()).toContain("changed");
-    expect(app.editingReview()?.marker).toBe(review.marker);
-    app.cancelReviewEdit();
-    expect(app.comment()).toBe("");
-    expect(app.editingReview()).toBeNull();
+    await app.store.loadDocument(tasks);
+    await app.store.loadDocument(design);
+    expect(app.store.comment()).toBe("Keep this unsaved edit");
+    expect(app.store.editingReview()?.marker).toBe(review.marker);
+    await reader().saveComment();
+    expect(app.store.comment()).toBe("Keep this unsaved edit");
+    expect(app.store.commentStatus()).toContain("changed");
+    expect(app.store.editingReview()?.marker).toBe(review.marker);
+    reader().cancelReviewEdit();
+    expect(app.store.comment()).toBe("");
+    expect(app.store.editingReview()).toBeNull();
     fixture.destroy();
   });
   it("keeps a document switch when an earlier catalog notification finishes during loading", async () => {
@@ -118,13 +125,13 @@ describe("Angular workspace behavior", () => {
     primeLiveRevision(app);
     const refresh = sendRevision(app, { catalog: 2, dirty: ["catalog"] });
     bumpNavigationEpoch();
-    const navigation = app["loadDocument"](proposal);
+    const navigation = app.store.loadDocument(proposal);
     finishCatalog(Response.json(app.catalog()!));
     await refresh;
     finishProposal(Response.json(proposal));
     await navigation;
-    expect(app.document()?.path).toBe("proposal.md");
-    expect(app.documentLoading()).toBe(false);
+    expect(app.store.document()?.path).toBe("proposal.md");
+    expect(app.store.documentLoading()).toBe(false);
     fixture.destroy();
   });
   it("defaults to design and honors the remembered task document", async () => {
@@ -144,7 +151,7 @@ describe("Angular workspace behavior", () => {
       { path: "specs/billing/spec.md", label: "spec", fingerprint: "1:3" },
       { path: "notes/rollout/plan.md", label: "plan", fingerprint: "1:4" },
     ];
-    app["selectChange"]({ ...change, documents });
+    TestBed.inject(AppStore).selectReaderChange({ ...change, documents });
     seed({ document: {
       sourceId: "s", change: "demo", path: "specs/billing/spec.md", location: "project", revision: "r1",
       text: "# Billing", archived: false, canComment: true, tasks: [],
@@ -157,7 +164,7 @@ describe("Angular workspace behavior", () => {
     expect(fixture.nativeElement.querySelectorAll(".document-picker-desktop .document-link")).toHaveLength(1);
     expect(fixture.nativeElement.querySelector(".document-current")?.textContent).toContain("specs/billing/spec.md");
 
-    app["selectChange"](null);
+    TestBed.inject(AppStore).selectReaderChange(null);
     seed({ documentFilter: "" });
     seed({ document: {
       sourceId: "s", change: "@source", path: "standards/guidance.md", location: "project", revision: "r2",
@@ -174,13 +181,13 @@ describe("Angular workspace behavior", () => {
       sourceId: "s", change: "demo", path: "design.md", location: "project", revision: "r1",
       text: "# Design", archived: false, canComment: true, tasks: [],
     } });
-    app["selectChange"](change);
+    TestBed.inject(AppStore).selectReaderChange(change);
     seed({ mobileDocumentNavigationOpen: true });
     fixture.detectChanges();
     const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
     app.keyboard(event);
     fixture.detectChanges();
-    expect(app.mobileDocumentNavigationOpen()).toBe(false);
+    expect(app.store.mobileDocumentNavigationOpen()).toBe(false);
     expect(fixture.nativeElement.querySelector(".reader")).not.toBeNull();
     fixture.destroy();
   });

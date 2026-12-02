@@ -1,6 +1,6 @@
-import { TestBed } from "@angular/core/testing";
-import { Router } from "@angular/router";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
@@ -12,6 +12,7 @@ import { validTimezone } from "./range";
 import { Catalog, Change, DailyDigest, DocumentContent, Row, Timeline } from "./models";
 import { HistoryView } from "./views/history-view";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
+import { ReaderOverlay } from "./components/reader-overlay";
 
 const change: Change = {
   sourceId: "s",
@@ -43,6 +44,11 @@ const design: DocumentContent = {
   archived: false,
   canComment: true,
   tasks: [],
+};
+
+const readerOf = (fixture: ComponentFixture<App>) => {
+  fixture.detectChanges();
+  return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
 };
 
 interface Call {
@@ -130,7 +136,11 @@ function setup() {
   const app = fixture.componentInstance;
   seed({ catalog: server.catalog });
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
-  return { app, fixture, server, events, hidden };
+  const reader = () => {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
+  };
+  return { app, fixture, server, events, hidden, reader };
 }
 afterEach(() => {
   vi.useRealTimers();
@@ -175,7 +185,7 @@ describe("history range", () => {
     element.querySelector<HTMLButtonElement>(".row-label")!.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(app.detail()?.id).toBe("work-1");
+    expect(store.detail()?.id).toBe("work-1");
     expect(element.querySelector(".activity-detail h2")?.textContent).toContain("History work");
     element.querySelector<HTMLButtonElement>(".associated-docs button")!.click();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(["/history"], expect.objectContaining({
@@ -194,7 +204,7 @@ describe("history range", () => {
     };
     seed({ selectedChange: selected });
     seed({ document: design });
-    app["renderDocument"](design);
+    app.store.renderDocument(design);
     fixture.detectChanges();
     const navigationControl = fixture.nativeElement.querySelector(".document-link") as HTMLButtonElement;
     const filter = fixture.nativeElement.querySelector("#document-filter-desktop") as HTMLInputElement;
@@ -208,7 +218,7 @@ describe("history range", () => {
     vi.mocked(globalThis.fetch).mockImplementation((input, options) =>
       String(input) === "/api/document" ? pendingDocument : serve(input, options),
     );
-    const navigation = app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
+    const navigation = app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     filter.focus();
     finishDocument(Response.json({ ...design, path: "tasks.md", revision: "r2" }));
     await navigation;
@@ -236,8 +246,8 @@ describe("history range", () => {
     app["evaluate"]();
     await app.loadHistory();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-28", "2026-10-27"]);
-    expect(app.historyQuery?.from).toBe("2026-09-28T00:00:00.000Z");
-    expect(app.historyQuery?.to).toBe("2026-10-28T00:00:00.000Z");
+    expect(app.store.historyQuery()?.from).toBe("2026-09-28T00:00:00.000Z");
+    expect(app.store.historyQuery()?.to).toBe("2026-10-28T00:00:00.000Z");
     fixture.destroy();
   });
 
@@ -401,13 +411,13 @@ describe("history range", () => {
     app["evaluate"]();
     await app.loadHistory();
     const before = TestBed.inject(AppStore).historyTimeline();
-    const historyQuery = app.historyQuery;
+    const historyQuery = app.store.historyQuery();
     server.calls.length = 0;
     await acceptHistoryTimezone(app, "+02:00");
     expect(TestBed.inject(AppStore).historyTimezoneError()).toContain("+02:00");
     expect(app.timezone).toBe("UTC");
     expect(TestBed.inject(AppStore).historyTimeline()).toBe(before);
-    expect(app.historyQuery).toBe(historyQuery);
+    expect(app.store.historyQuery()).toBe(historyQuery);
     expect(app.error()).toBe("");
     expect(server.calls.map((c) => c.path)).toEqual(["/api/timeline"]);
     await app["persist"]();
@@ -520,14 +530,14 @@ describe("bounded preferences", () => {
     const { app, server, fixture } = setup();
     for (let i = 0; i < 150; i++) {
       seed({ document: { ...design, change: "c" + i } });
-      app.onScroll({ target: { scrollTop: i } } as unknown as Event);
+      readerOf(fixture).onScroll({ target: { scrollTop: i } } as unknown as Event);
     }
     const positions = Object.keys(app.preferences.positions!);
     expect(positions).toHaveLength(positionLimit);
     expect(positions.at(-1)).toBe("s:c149:design.md:");
     expect(app.preferences.positions!["s:c149:design.md:"]).toBe(149);
     expect(app.preferences.positions!["s:c0:design.md:"]).toBeUndefined();
-    for (let i = 0; i < 250; i++) await app["loadDocument"]({ sourceId: "s", change: "d" + i, path: "design.md" });
+    for (let i = 0; i < 250; i++) await app.store.loadDocument({ sourceId: "s", change: "d" + i, path: "design.md" });
     const documents = Object.keys(app.preferences.documents!);
     expect(documents).toHaveLength(documentLimit);
     expect(documents.at(-1)).toBe("s:d249");
@@ -588,7 +598,7 @@ describe("revision-driven updates", () => {
     const store = TestBed.inject(AppStore);
     store.setSearchText("needle");
     await store.search();
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
     primeLiveRevision(app);
     server.calls.length = 0;
   }
@@ -724,20 +734,21 @@ describe("revision-driven updates", () => {
 
   it("attaches task anchors again after the rendered document is replaced by a read-baseline refresh", async () => {
     const { app, fixture } = setup();
-    const host = document.createElement("div");
-    host.className = "markdown";
-    host.innerHTML = '<ul><li data-start="3">1.2 Implement</li></ul>';
-    document.body.appendChild(host);
+    fixture.detectChanges();
     try {
-      const tasks = { ...design, tasks: [{ number: "1.2", text: "Implement", line: 3 }] };
+      const tasks = { ...design, tasks: [{ number: "1.2", text: "Implement", line: 2 }] };
       seed({ document: tasks });
-      app["renderDocument"](tasks);
-      host.querySelector("li")!.removeAttribute("id");
-      app["renderDocument"](tasks);
+      app.store.renderDocument(tasks);
+      fixture.detectChanges();
       await new Promise((done) => setTimeout(done, 5));
-      expect(host.querySelector("li")!.id).toBe("task-1.2");
+      const host = fixture.nativeElement.querySelector("reader-overlay .markdown");
+      const block = host.querySelector('[data-start="2"]') as HTMLElement;
+      expect(block.id).toBe("task-1.2");
+      block.removeAttribute("id");
+      app.store.renderDocument(tasks);
+      await new Promise((done) => setTimeout(done, 5));
+      expect(host.querySelector('[data-start="2"]')!.id).toBe("task-1.2");
     } finally {
-      host.remove();
       fixture.destroy();
     }
   });
@@ -746,15 +757,15 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     await open(app, server, clock);
-    const rendered = app.html();
-    const current = app.document();
+    const rendered = app.store.html();
+    const current = app.store.document();
     const same = TestBed.inject(LiveSyncService).revisionTracker.desired()!;
     await TestBed.inject(LiveSyncService).receiveRevision(same);
     await TestBed.inject(LiveSyncService).receiveRevision({ ...same, dirty: ["documents", "journal"] });
     expect(server.calls).toEqual([]);
     expect(puts(server)).toHaveLength(0);
-    expect(app.html()).toBe(rendered);
-    expect(app.document()).toBe(current);
+    expect(app.store.html()).toBe(rendered);
+    expect(app.store.document()).toBe(current);
     expect("timer" in app).toBe(false);
     fixture.destroy();
   });
@@ -983,7 +994,7 @@ describe("revision-driven updates", () => {
         reads: 1,
         dirty: [],
       };
-      const selectionEpoch = app["selectionEpoch"];
+      const selectionEpoch = app.store.navigationEpoch();
       const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
       await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
 
@@ -998,7 +1009,7 @@ describe("revision-driven updates", () => {
         clock.now = new Date("2026-03-29T00:00:01.000Z");
         TestBed.inject(AppStore).reevaluateTime();
       }
-      expect(app["selectionEpoch"]).toBe(selectionEpoch);
+      expect(app.store.navigationEpoch()).toBe(selectionEpoch);
       if (scopeChange === "timezone") await vi.waitFor(() => expect(app.timezone).toBe("Europe/Warsaw"));
       expect(server.count("/api/daily")).toBe(1);
       responses[0](Response.json({ day: "2026-03-25", previousDay: null, nextDay: null, items: [], today: [] }));
@@ -1114,7 +1125,7 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/reads/summary")).toBe(1);
     expect(server.count("/api/catalog")).toBe(1);
     expect(server.count("/api/document")).toBe(1);
-    expect(app.document()?.text).toContain("Updated");
+    expect(app.store.document()?.text).toContain("Updated");
     expect(app.lastSuccessfulRefresh()).not.toBeNull();
     fixture.destroy();
   });
@@ -1124,8 +1135,8 @@ describe("revision-driven updates", () => {
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     app.ready.set(true);
     setNow(() => clock.now);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
-    expect(app.document()?.revision).toBe(server.document.revision);
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    expect(app.store.document()?.revision).toBe(server.document.revision);
     primeLiveRevision(app);
     server.calls.length = 0;
     server.catalog = { ...server.catalog, revision: "2" };
@@ -1151,12 +1162,12 @@ describe("revision-driven updates", () => {
     } as any;
     const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
-    await vi.waitFor(() => expect(app.document()?.revision).toBe("r-next"));
+    await vi.waitFor(() => expect(app.store.document()?.revision).toBe("r-next"));
     finishBaseline(Response.json({ revision: stored.revision, text: stored.text }));
 
     await refresh;
-    expect(app.document()?.text).toContain("Latest text");
-    expect(app.baseline()?.revision).toBe(stored.revision);
+    expect(app.store.document()?.text).toContain("Latest text");
+    expect(app.store.baseline()?.revision).toBe(stored.revision);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     expect(server.count("/api/reads/get")).toBe(2);
@@ -1166,7 +1177,7 @@ describe("revision-driven updates", () => {
   it("keeps a comment draft and pending revisions when the baseline retry fails", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Unsaved comment" });
     primeLiveRevision(app);
     server.calls.length = 0;
@@ -1193,12 +1204,12 @@ describe("revision-driven updates", () => {
 
     const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
-    await vi.waitFor(() => expect(app.document()?.revision).toBe("r-next"));
+    await vi.waitFor(() => expect(app.store.document()?.revision).toBe("r-next"));
     finishBaseline(Response.json(stored));
     await refresh;
 
-    expect(app.comment()).toBe("Unsaved comment");
-    expect(app.document()?.text).toContain("Latest text");
+    expect(app.store.comment()).toBe("Unsaved comment");
+    expect(app.store.document()?.text).toContain("Latest text");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual(["documents", "reads"]);
     expect(app.liveStatus()).toBe("paused");
     fixture.destroy();
@@ -1208,11 +1219,11 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
     seed({ selectedChange: change });
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     fixture.detectChanges();
     const navFilter = fixture.nativeElement.querySelector(".document-navigation input") as HTMLInputElement;
     navFilter.focus();
-    const captures = () => app["readerBridgeElements"].size;
+    const captures = () => readerOf(fixture).retainedFocusCaptureCount;
     const baselineSize = captures();
     let failDocument = true;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1226,12 +1237,12 @@ describe("revision-driven updates", () => {
       return realFetch(input, options);
     });
 
-    expect(await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" })).toBe(false);
+    expect(await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" })).toBe(false);
     expect.soft(captures()).toBe(baselineSize);
 
     const pane = fixture.nativeElement.querySelector(".document-scroll") as HTMLElement;
     pane.querySelector<HTMLElement>("[data-start]")!.focus();
-    expect(await app["refreshOpenBaseline"](app["selectionEpoch"])).toBe(false);
+    expect(await app.store.refreshOpenBaseline(app.store.navigationEpoch())).toBe(false);
     expect.soft(captures()).toBe(baselineSize);
     fixture.destroy();
   });
@@ -1240,18 +1251,18 @@ describe("revision-driven updates", () => {
     const { app, fixture } = setup();
     app.ready.set(true);
     seed({ selectedChange: change });
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     const navFilter = fixture.nativeElement.querySelector(".document-navigation input") as HTMLInputElement;
     navFilter.focus();
     vi.useFakeTimers();
 
-    expect(await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" })).toBe(true);
-    expect(app["readerBridgeElements"].size).toBe(1);
+    expect(await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" })).toBe(true);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(1);
     app.store.clearReaderDocument();
     await vi.runOnlyPendingTimersAsync();
-    expect(app["readerBridgeElements"].size).toBe(0);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(0);
     fixture.destroy();
   });
 
@@ -1259,12 +1270,12 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
     seed({ selectedChange: change });
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     vi.useFakeTimers();
 
-    const hostA = app["createReaderPresentationBridge"]();
+    const hostA = readerOf(fixture).createPresentationBridge();
     app.store.detachReaderPresentation();
     app.store.attachReaderPresentation(hostA);
     const scheduleA = vi.spyOn(hostA, "scheduleLoadRestore");
@@ -1278,40 +1289,40 @@ describe("revision-driven updates", () => {
         return new Promise<Response>((resolve) => { finishDocument = resolve; });
       return realFetch(input, options);
     });
-    const opening = app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
+    const opening = app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     await vi.waitFor(() => expect(finishDocument).toBeTypeOf("function"));
 
     app.store.detachReaderPresentation();
-    const hostB = app["createReaderPresentationBridge"]();
+    const hostB = readerOf(fixture).createPresentationBridge();
     app.store.attachReaderPresentation(hostB);
     const scheduleBaselineB = vi.spyOn(hostB, "scheduleBaselineRestore");
     const pane = fixture.nativeElement.querySelector(".document-scroll") as HTMLElement;
     pane.querySelector<HTMLElement>("[data-start]")!.focus();
-    const baseline = app["refreshOpenBaseline"](app["selectionEpoch"]);
+    const baseline = app.store.refreshOpenBaseline(app.store.navigationEpoch());
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBeGreaterThanOrEqual(1));
     await baseline;
     expect(scheduleBaselineB).toHaveBeenCalledOnce();
-    expect(app["readerBridgeElements"].size).toBe(1);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(1);
 
     finishDocument(Response.json({ ...server.document, path: "tasks.md" }));
     expect(await opening).toBe(true);
     expect(scheduleA).not.toHaveBeenCalled();
-    expect(app["readerBridgeElements"].size).toBe(1);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(1);
     expect(app.store.readerHasPendingPositionRestore()).toBe(false);
     await vi.runOnlyPendingTimersAsync();
-    expect(app["readerBridgeElements"].size).toBe(0);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(0);
     fixture.destroy();
   });
 
   it("does not revive the same adapter object for a baseline read started in its old attachment", async () => {
     const { app, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     vi.useFakeTimers();
 
-    const hostA = app["createReaderPresentationBridge"]();
+    const hostA = readerOf(fixture).createPresentationBridge();
     app.store.detachReaderPresentation();
     app.store.attachReaderPresentation(hostA);
     const scheduleA = vi.spyOn(hostA, "scheduleBaselineRestore");
@@ -1325,7 +1336,7 @@ describe("revision-driven updates", () => {
         return new Promise<Response>((resolve) => { finishBaseline = resolve; });
       return realFetch(input, options);
     });
-    const refresh = app["refreshOpenBaseline"](app["selectionEpoch"]);
+    const refresh = app.store.refreshOpenBaseline(app.store.navigationEpoch());
     await vi.waitFor(() => expect(finishBaseline).toBeTypeOf("function"));
 
     app.store.detachReaderPresentation();
@@ -1335,9 +1346,9 @@ describe("revision-driven updates", () => {
     expect(readScrollA).not.toHaveBeenCalled();
     expect(scheduleA).not.toHaveBeenCalled();
     expect(app.store.readerHasPendingPositionRestore()).toBe(false);
-    expect(app["readerBridgeElements"].size).toBe(0);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(0);
     await vi.runOnlyPendingTimersAsync();
-    expect(app["readerBridgeElements"].size).toBe(0);
+    expect(readerOf(fixture).retainedFocusCaptureCount).toBe(0);
     fixture.destroy();
   });
 
@@ -1352,13 +1363,13 @@ describe("revision-driven updates", () => {
       return realFetch(input, options);
     });
 
-    const opening = app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    const opening = app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await vi.waitFor(() => expect(finishBaseline).toBeTypeOf("function"));
     app.store.clearReaderDocument();
     finishBaseline(Response.json({ revision: "r1", text: "# Design" }));
     expect(await opening).toBe(false);
-    expect(app.document()).toBeNull();
-    expect(app.baseline()).toBeNull();
+    expect(app.store.document()).toBeNull();
+    expect(app.store.baseline()).toBeNull();
     fixture.destroy();
   });
 
@@ -1375,18 +1386,18 @@ describe("revision-driven updates", () => {
       return realFetch(input, options);
     });
 
-    const openingA = app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    const openingA = app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await vi.waitFor(() => expect(held.map((item) => item.path)).toEqual(["design.md"]));
-    const openingB = app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
+    const openingB = app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     await vi.waitFor(() => expect(held.map((item) => item.path)).toEqual(["design.md", "tasks.md"]));
     held[1].resolve(Response.json({ revision: "r1", text: "# Tasks" }));
     expect(await openingB).toBe(true);
-    expect(app.document()?.path).toBe("tasks.md");
-    expect(app.baseline()?.text).toBe("# Tasks");
+    expect(app.store.document()?.path).toBe("tasks.md");
+    expect(app.store.baseline()?.text).toBe("# Tasks");
     held[0].resolve(Response.json({ revision: "r1", text: "# Design" }));
     expect(await openingA).toBe(true);
-    expect(app.document()?.path).toBe("tasks.md");
-    expect(app.baseline()?.text).toBe("# Tasks");
+    expect(app.store.document()?.path).toBe("tasks.md");
+    expect(app.store.baseline()?.text).toBe("# Tasks");
     fixture.destroy();
   });
 
@@ -1401,13 +1412,13 @@ describe("revision-driven updates", () => {
       return realFetch(input, options);
     });
 
-    const opening = app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    const opening = app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await vi.waitFor(() => expect(finishBaseline).toBeTypeOf("function"));
     TestBed.inject(LiveSyncService).invalidateAuthorization();
     finishBaseline(Response.json(null));
     expect(await opening).toBe(false);
-    expect(app.document()).toBeNull();
-    expect(app.baseline()).toBeNull();
+    expect(app.store.document()).toBeNull();
+    expect(app.store.baseline()).toBeNull();
     expect(server.count("/api/reads/mark")).toBe(0);
     fixture.destroy();
   });
@@ -1415,7 +1426,7 @@ describe("revision-driven updates", () => {
   it("rejects an old selection baseline and follows up for the newer logical document", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
     let finishBaseline!: (response: Response) => void;
@@ -1443,8 +1454,8 @@ describe("revision-driven updates", () => {
     finishBaseline(Response.json({ revision: "stale", text: "old selection baseline" }));
     await refresh;
 
-    expect(app.document()?.path).toBe("tasks.md");
-    expect(app.baseline()?.revision).toBe("current-baseline");
+    expect(app.store.document()?.path).toBe("tasks.md");
+    expect(app.store.baseline()?.revision).toBe("current-baseline");
     expect(server.count("/api/reads/get")).toBe(2);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
@@ -1454,7 +1465,7 @@ describe("revision-driven updates", () => {
   it("reconciles a newer selected document after an overlapped baseline is superseded", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
     let finishOldBaseline!: (response: Response) => void;
@@ -1476,12 +1487,12 @@ describe("revision-driven updates", () => {
     const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     bumpNavigationEpoch();
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     finishOldBaseline(Response.json({ revision: "stale", text: "# Old design" }));
     await refresh;
 
-    expect(app.document()?.path).toBe("tasks.md");
-    expect(app.baseline()?.revision).toBe("tasks-baseline");
+    expect(app.store.document()?.path).toBe("tasks.md");
+    expect(app.store.baseline()?.revision).toBe("tasks-baseline");
     expect(server.count("/api/reads/get")).toBe(3);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
@@ -1491,7 +1502,7 @@ describe("revision-driven updates", () => {
   it("reconciles a documents-only revision after navigation and an identical checkpoint", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
     let finishFirstCatalog!: (response: Response) => void;
@@ -1515,13 +1526,13 @@ describe("revision-driven updates", () => {
     const refresh = sendRevision(app, documentsCheckpoint);
     await vi.waitFor(() => expect(server.count("/api/catalog")).toBe(1));
     bumpNavigationEpoch();
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
     finishFirstCatalog(Response.json(server.catalog));
     await refresh;
 
     const catalogCount = server.count("/api/catalog");
     await sendRevision(app, documentsCheckpoint);
-    expect(app.document()?.path).toBe("tasks.md");
+    expect(app.store.document()?.path).toBe("tasks.md");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.liveStatus()).toBe("live");
     expect(catalogCount).toBeGreaterThanOrEqual(2);
@@ -1532,7 +1543,7 @@ describe("revision-driven updates", () => {
   it("does not steal focus or scroll changed while a read baseline is loading", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Draft" });
     seed({ selection: { start: 0, end: 5, text: "Design" } });
     fixture.detectChanges();
@@ -1550,7 +1561,7 @@ describe("revision-driven updates", () => {
       return new Promise<Response>((resolve) => { finishBaseline = resolve; });
     });
 
-    const refresh = app["refreshOpenBaseline"](app["selectionEpoch"]);
+    const refresh = app.store.refreshOpenBaseline(app.store.navigationEpoch());
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     textarea.focus();
     seed({ comment: "Draft newer input" });
@@ -1570,7 +1581,7 @@ describe("revision-driven updates", () => {
   it("keeps a newer connected input focused when the delayed reader-focus restore runs", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ selection: { start: 0, end: 5, text: "Design" } });
     fixture.detectChanges();
     const pane = fixture.nativeElement.querySelector(".document-scroll") as HTMLElement;
@@ -1586,7 +1597,7 @@ describe("revision-driven updates", () => {
       return new Promise<Response>((resolve) => { finishBaseline = resolve; });
     });
 
-    const refresh = app["refreshOpenBaseline"](app["selectionEpoch"]);
+    const refresh = app.store.refreshOpenBaseline(app.store.navigationEpoch());
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     finishBaseline(Response.json(null));
     await refresh;
@@ -1742,7 +1753,7 @@ describe("revision-driven updates", () => {
   it("stops revision follow-up after a protected reconciliation request returns 401", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1797,8 +1808,8 @@ describe("revision-driven updates", () => {
     const read = server.calls.find((c) => c.path === "/api/document");
     expect(read).toBeDefined();
     expect(read!.body).not.toHaveProperty("knownRevision");
-    expect(app.document()?.archived).toBe(true);
-    expect(app.document()?.canComment).toBe(false);
+    expect(app.store.document()?.archived).toBe(true);
+    expect(app.store.document()?.canComment).toBe(false);
     fixture.destroy();
   });
 
@@ -1813,15 +1824,15 @@ describe("revision-driven updates", () => {
     const read = server.calls.find((c) => c.path === "/api/document");
     expect(read).toBeDefined();
     expect(read!.body.knownRevision).toBe(design.revision);
-    expect(app.document()?.archived).toBe(false);
-    expect(app.document()?.canComment).toBe(true);
+    expect(app.store.document()?.archived).toBe(false);
+    expect(app.store.document()?.canComment).toBe(true);
     fixture.destroy();
   });
 
   it("retains document invalidation during comment saving and reads it after the save settles", async () => {
     const { app, server, fixture } = setup();
     app.ready.set(true);
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
     primeLiveRevision(app);
     server.document = { ...server.document, revision: "r2", text: "# Design\n\nSaved after external edit" };
     seed({ saving: true });
@@ -1831,10 +1842,10 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/document")).toBe(0);
     expect(app.liveStatus()).toBe("reconnecting");
     seed({ saving: false });
-    app["releaseForegroundWaiters"]();
+    app.store.releaseForegroundWaiters();
     await refresh;
     expect(server.count("/api/document")).toBe(1);
-    expect(app.document()?.text).toContain("Saved after external edit");
+    expect(app.store.document()?.text).toContain("Saved after external edit");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
     expect(app.lastSuccessfulRefresh()).not.toBeNull();
     fixture.destroy();
@@ -1862,7 +1873,7 @@ describe("revision-driven updates", () => {
     async function openReader() {
       const ctx = setup();
       ctx.app.ready.set(true);
-      await ctx.app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md" });
+      await ctx.app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
       ctx.fixture.detectChanges();
       return ctx;
     }
@@ -1901,7 +1912,7 @@ describe("revision-driven updates", () => {
       TestBed.inject(LiveSyncService).liveConnection = { retry, stop } as never;
       TestBed.inject(LiveSyncService).setLiveStatus("paused");
       fixture.detectChanges();
-      const before = app.document();
+      const before = app.store.document();
       const button = reader(fixture).querySelector("button") as HTMLButtonElement;
       expect(button.type).toBe("button");
       // A pointer press must not steal focus from an active review draft.
@@ -1911,14 +1922,14 @@ describe("revision-driven updates", () => {
       button.click();
       await vi.waitFor(() => expect(retry).toHaveBeenCalledTimes(1));
       await fixture.whenStable();
-      expect(app.document()).toBe(before);
+      expect(app.store.document()).toBe(before);
       expect(fixture.nativeElement.querySelector(".reader")).not.toBeNull();
       fixture.destroy();
     });
 
     it("restores the header status live region when the reader closes", async () => {
       const { app, fixture } = await openReader();
-      app.closeDocument();
+      readerOf(fixture).closeDocument();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector(".reader-live")).toBeNull();
       expect((fixture.nativeElement.querySelector("[data-testid=live-announcer]") as HTMLElement).getAttribute("role")).toBe("status");
@@ -2155,7 +2166,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture, hidden } = setup();
     app.ready.set(true);
     seed({ view: "ongoing" });
-    await app["loadDocument"]({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
+    await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Keep this draft" });
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
@@ -2235,14 +2246,14 @@ describe("revision-driven updates", () => {
     expect(app.liveStatus()).toBe("live");
     expect(app.lastSuccessfulRefresh()).toBe(new Date().toISOString());
     expect(app.view()).toBe("ongoing");
-    expect(app.document()?.path).toBe("design.md");
-    expect(app.comment()).toBe("Keep this draft");
+    expect(app.store.document()?.path).toBe("design.md");
+    expect(app.store.comment()).toBe("Keep this draft");
     expect(app["store"].quiet(app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!)).toBe(true);
     expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
     expect(server.count("/api/catalog")).toBe(1);
     expect(server.count("/api/state", "PUT")).toBe(0);
     expect(server.calls.some((call) => call.path.includes("observations"))).toBe(false);
-    expect(app.observations()).toEqual([]);
+    expect(app.store.observations()).toEqual([]);
     fixture.destroy();
     expect(TestBed.inject(AppStore).timeRefreshRunning()).toBe(false);
   });

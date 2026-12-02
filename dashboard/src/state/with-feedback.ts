@@ -37,12 +37,14 @@ export function withFeedback() {
 
       return {
         /** Copies the text, and confirms it with the toast; without clipboard access it offers the text for copying by hand. */
-        async copy(text: string, title: string, done: string, multiline = false) {
+        async copy(text: string, title: string, done: string, multiline = false, isCurrent: () => boolean = () => true) {
           try {
             await navigator.clipboard.writeText(text);
+            if (!isCurrent()) return;
             patchState(store, { manualCopy: null });
             showToast(done);
           } catch {
+            if (!isCurrent()) return;
             patchState(store, { manualCopy: { title, text, multiline } });
           }
         },

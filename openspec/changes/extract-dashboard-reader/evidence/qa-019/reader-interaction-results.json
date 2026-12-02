@@ -1,0 +1,55 @@
+{
+  "checks": [
+    {
+      "name": "Release DLL identity",
+      "result": "passed",
+      "detail": "actual=03E98A3331C28E66EFC49100427657D0722E1E2C6824884C89AA7286577B171C"
+    },
+    {
+      "name": "synthetic fixture creation",
+      "result": "passed",
+      "detail": "exit=0"
+    },
+    {
+      "name": "fixture authorization",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "IME Escape preserves reader and draft",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "bracket typing remains in editor",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "normal Escape retains draft and reader",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "visible reader focusables identified",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "reader Shift+Tab wraps to last focusable",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "reader Tab wraps to first focusable",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "Escape cancels delete confirmation without deleting review",
+      "result": "failed",
+      "detail": ""
+    }
+  ],
+  "failure": "Escape cancels delete confirmation without deleting review"
+}

@@ -41,6 +41,7 @@ export function seed(patch: {
   selection?: import("../models").Selection | null;
   comment?: string;
   commentStatus?: string;
+  readerCopyFallback?: string;
   saving?: boolean;
   activity?: ChangeActivity[];
   activityScope?: string | null;
@@ -49,6 +50,7 @@ export function seed(patch: {
   unlinked?: import("../models").Entry[];
   unlinkedTruncated?: boolean;
   ongoingQuery?: import("../models").TimelineQuery | null;
+  historyQuery?: import("../models").TimelineQuery | null;
   ongoingScope?: string | null;
   boardFilter?: string;
   boardOrder?: string[];
@@ -61,7 +63,18 @@ export function seed(patch: {
   readSummary?: import("../models").ReadSummary["entries"];
   timezone?: string;
   dailyDay?: string | null;
+  historyFrom?: string;
+  historyTo?: string;
   historyTimeline?: import("../models").Timeline | null;
+  detail?: (Partial<import("../models").Row> & { id: string; title: string; repository: string }) | null;
+  detailDay?: string | null;
+  detailQuery?: import("../models").TimelineQuery | null;
+  detailSnapshot?: number | null;
+  observations?: import("../models").Entry[];
+  observationNext?: number | null;
+  observationTotal?: number;
+  detailLoading?: boolean;
+  markdownBusy?: boolean;
 }) {
   patchState(unprotected(TestBed.inject(AppStore)), patch);
 }
@@ -93,14 +106,6 @@ export function seedLiveRevision(snapshot: RevisionSnapshot) {
   sync.revisionTracker.accept(snapshot);
   sync.revisionTracker.markApplied(snapshot.instance, snapshot, ["catalog", "documents", "journal", "digests", "reads"] satisfies LiveDomain[]);
   sync.seedSnapshot(snapshot.journal, snapshot.digests);
-}
-
-/**
- * Registers the remaining shell-owned refresh part so a spec of a slice can run the declared jobs without constructing `App`.
- */
-export function registerShellParts() {
-  const sync = TestBed.inject(LiveSyncService);
-  sync.register({ name: "journal-view", part: "detail", run: () => Promise.resolve(true) });
 }
 
 /** The time source object, for spying. */

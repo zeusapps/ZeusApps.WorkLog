@@ -1,0 +1,2066 @@
+{
+  "browserChannel": "chrome",
+  "browserVersion": "158.0.8127.89",
+  "appSha256": "AE5883178311CC8C80786F81EBA6A2275A57D7EBB7FEA59523E8A1D9988C8EE4",
+  "port": 47966,
+  "checks": [
+    {
+      "name": "Release DLL identity",
+      "result": "passed",
+      "detail": "actual=AE5883178311CC8C80786F81EBA6A2275A57D7EBB7FEA59523E8A1D9988C8EE4"
+    },
+    {
+      "name": "synthetic fixture creation",
+      "result": "passed",
+      "detail": "exit=0"
+    },
+    {
+      "name": "fixture authorization",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "IME Escape preserves reader and draft",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "bracket typing remains in editor",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "normal Escape retains draft and reader",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "visible reader focusables identified",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "reader Shift+Tab wraps to last focusable",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "reader Tab wraps to first focusable",
+      "result": "passed",
+      "detail": ""
+    },
+    {
+      "name": "Escape cancels delete confirmation without deleting review",
+      "result": "passed",
+      "detail": "confirmationDetached=true; reviewRemains=true; focus=section.reader"
+    },
+    {
+      "name": "computed reader/shared cascade states recorded",
+      "result": "passed",
+      "detail": "10 theme/width combinations include reader, generated Markdown, ticket-list, focus, hover, disabled control, and synthetic changed-passage class"
+    },
+    {
+      "name": "reader and detail overlays coexist for priority probe",
+      "result": "passed",
+      "detail": "ongoingTicketActions=21; detailVisible=true; readerVisible=true"
+    },
+    {
+      "name": "Escape closes detail before reader",
+      "result": "passed",
+      "detail": ""
+    }
+  ],
+  "computedCascade": [
+    {
+      "theme": "dark",
+      "width": 1440,
+      "reader": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          1170,
+          852
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(192, 206, 217)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          834,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          834,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          990,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(164, 179, 193)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(164, 179, 193)",
+        "outline": "rgb(164, 179, 193) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.97353)",
+        "border": "rgb(192, 206, 217) rgb(192, 206, 217) rgb(192, 206, 217) rgb(122, 205, 187)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          834,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(207, 218, 227)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 1100,
+      "reader": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          990,
+          852
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(192, 206, 217)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          682,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          682,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          717,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(164, 179, 193)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(164, 179, 193)",
+        "outline": "rgb(164, 179, 193) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.153318)",
+        "border": "rgb(192, 206, 217) rgb(192, 206, 217) rgb(192, 206, 217) rgb(122, 205, 187)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          682,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(207, 218, 227)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 850,
+      "reader": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          826,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(192, 206, 217)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          774,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          774,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          597,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(164, 179, 193)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(164, 179, 193)",
+        "outline": "rgb(164, 179, 193) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.001363)",
+        "border": "rgb(192, 206, 217) rgb(192, 206, 217) rgb(192, 206, 217) rgb(122, 205, 187)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          774,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(207, 218, 227)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 600,
+      "reader": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          576,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(192, 206, 217)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          534,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          534,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          383,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(164, 179, 193)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(164, 179, 193)",
+        "outline": "rgb(164, 179, 193) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          67,
+          28
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          112,
+          33
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.000171137)",
+        "border": "rgb(192, 206, 217) rgb(192, 206, 217) rgb(192, 206, 217) rgb(122, 205, 187)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          534,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(207, 218, 227)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "reader": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          366,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(192, 206, 217)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          324,
+          365
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          324,
+          138
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(223, 191, 130)",
+        "background": "rgb(54, 47, 33)",
+        "border": "rgb(102, 83, 52) rgb(102, 83, 52) rgb(102, 83, 52) rgb(207, 178, 107)",
+        "outline": "rgb(223, 191, 130) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          173,
+          110
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(164, 179, 193)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(164, 179, 193)",
+        "outline": "rgb(164, 179, 193) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "rgb(21, 34, 45)",
+        "border": "rgb(48, 65, 79)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          67,
+          28
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          112,
+          33
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(192, 206, 217)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.0000500704)",
+        "border": "rgb(192, 206, 217) rgb(192, 206, 217) rgb(192, 206, 217) rgb(122, 205, 187)",
+        "outline": "rgb(192, 206, 217) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          324,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(207, 218, 227)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(207, 218, 227)",
+        "outline": "rgb(207, 218, 227) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "reader": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          1170,
+          852
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(82, 108, 123)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          834,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          834,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          990,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(101, 121, 135)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(101, 121, 135)",
+        "outline": "rgb(101, 121, 135) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 0.00000131602)",
+        "border": "rgb(82, 108, 123) rgb(82, 108, 123) rgb(82, 108, 123) rgb(25, 126, 118)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          834,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(38, 53, 65)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1100,
+      "reader": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          990,
+          852
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(82, 108, 123)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          682,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          682,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          717,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(101, 121, 135)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(101, 121, 135)",
+        "outline": "rgb(101, 121, 135) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 7.78819e-7)",
+        "border": "rgb(82, 108, 123) rgb(82, 108, 123) rgb(82, 108, 123) rgb(25, 126, 118)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          682,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(38, 53, 65)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 850,
+      "reader": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          826,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(82, 108, 123)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          774,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          774,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          597,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(101, 121, 135)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(101, 121, 135)",
+        "outline": "rgb(101, 121, 135) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          83,
+          32
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          116,
+          37
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 3.29388e-7)",
+        "border": "rgb(82, 108, 123) rgb(82, 108, 123) rgb(82, 108, 123) rgb(25, 126, 118)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          774,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(38, 53, 65)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 600,
+      "reader": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          576,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(82, 108, 123)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          534,
+          347
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          534,
+          120
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          383,
+          76
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(101, 121, 135)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(101, 121, 135)",
+        "outline": "rgb(101, 121, 135) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          67,
+          28
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          112,
+          33
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 2.25347e-7)",
+        "border": "rgb(82, 108, 123) rgb(82, 108, 123) rgb(82, 108, 123) rgb(25, 126, 118)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          534,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(38, 53, 65)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "reader": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "fixed",
+        "rect": [
+          366,
+          876
+        ]
+      },
+      "markdown": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(82, 108, 123)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          324,
+          365
+        ]
+      },
+      "reviewNote": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          324,
+          138
+        ]
+      },
+      "reviewEntry": {
+        "present": true,
+        "color": "rgb(128, 106, 54)",
+        "background": "rgb(253, 248, 233)",
+        "border": "rgb(227, 211, 166) rgb(227, 211, 166) rgb(227, 211, 166) rgb(207, 178, 107)",
+        "outline": "rgb(128, 106, 54) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          173,
+          110
+        ]
+      },
+      "focusedRefresh": {
+        "present": true,
+        "color": "rgb(101, 121, 135)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(101, 121, 135)",
+        "outline": "rgb(101, 121, 135) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          29,
+          29
+        ]
+      },
+      "hoveredAction": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "rgb(255, 255, 255)",
+        "border": "rgb(223, 230, 235)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          67,
+          28
+        ]
+      },
+      "disabledSave": {
+        "present": true,
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(34, 127, 115)",
+        "border": "rgb(26, 115, 104)",
+        "outline": "rgb(255, 255, 255) none 3px",
+        "opacity": "0.5",
+        "position": "static",
+        "rect": [
+          112,
+          33
+        ]
+      },
+      "changedPassage": {
+        "present": true,
+        "color": "rgb(82, 108, 123)",
+        "background": "oklab(0.304718 -0.0359893 0.00111578 / 2.09500e-7)",
+        "border": "rgb(82, 108, 123) rgb(82, 108, 123) rgb(82, 108, 123) rgb(25, 126, 118)",
+        "outline": "rgb(82, 108, 123) none 3px",
+        "opacity": "1",
+        "position": "relative",
+        "rect": [
+          324,
+          27
+        ]
+      },
+      "ticketList": {
+        "present": true,
+        "color": "rgb(38, 53, 65)",
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgb(38, 53, 65)",
+        "outline": "rgb(38, 53, 65) none 3px",
+        "opacity": "1",
+        "position": "static",
+        "rect": [
+          0,
+          0
+        ]
+      },
+      "selectorMatches": [
+        ".reader-backdrop, .detail-backdrop",
+        ".reader",
+        ".reader-header",
+        ".reader-header h2",
+        ".reader-header .eyebrow",
+        ".reader-provenance",
+        ".reader-actions",
+        ".reader-meta",
+        ".reader-meta",
+        ".reader-meta > span",
+        ".reader-meta .live-dot",
+        ".reader-meta .live-dot[data-state=\"connecting\"]",
+        ".reader-meta .live-dot[data-state=\"reconnecting\"]",
+        ".reader-meta .live-dot[data-state=\"paused\"]",
+        ".reader-live",
+        ".reader-live[data-state=\"live\"]",
+        ".reader-live[data-state=\"paused\"]",
+        ".reader-live-refresh",
+        ".reader-live .secondary-button",
+        ".reader-body",
+        ".markdown",
+        ".markdown > *",
+        ".markdown h1",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown h4",
+        ".markdown p",
+        ".markdown ul, .markdown ol",
+        ".markdown li",
+        ".markdown li p",
+        ".markdown strong",
+        ".markdown code",
+        ".markdown pre",
+        ".markdown pre code",
+        ".markdown table",
+        ".markdown th",
+        ".markdown td, .markdown th",
+        ".markdown blockquote",
+        ".markdown [data-start]",
+        ".markdown [data-start]:hover",
+        ".markdown [data-start]:focus",
+        ".markdown input[type=\"checkbox\"]",
+        ".review-note",
+        ".review-note strong",
+        ".review-note p",
+        ".review-note-header",
+        ".review-note-actions",
+        ".review-note-actions button",
+        ".review-note .review-reference",
+        ".activity-detail",
+        ".activity-detail > header",
+        ".activity-detail h2",
+        ".activity-detail header p",
+        ".markdown",
+        ".markdown h2",
+        ".markdown h3",
+        ".markdown table, .markdown pre",
+        ".reader-toast",
+        ".review-entry",
+        ".review-entry:hover",
+        ".review-entry .review-quote",
+        ".review-entry .review-comment-text",
+        ".changed-since-read",
+        "tr.changed-since-read",
+        ".changed-since-read::before",
+        ".source-text .changed-since-read",
+        ".source-text .changed-since-read::before",
+        ".document-scroll > .markdown.changed-since-read, .document-scroll > .source-text.changed-since-read",
+        ".review-note.changed-since-read",
+        ".search-result-row, .review-entry-row",
+        ".search-result-row > .search-result, .review-entry-row > .review-entry",
+        ".row-head > ticket-list > .ticket-links",
+        ".work-item > ticket-list > .ticket-links",
+        ".insight-item > ticket-list > .ticket-links",
+        ".activity-detail header .ticket-links",
+        ".copy-markdown"
+      ]
+    }
+  ],
+  "note": "Synthetic fixture and dashboard only; no user data or personal paths recorded."
+}

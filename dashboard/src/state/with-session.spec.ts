@@ -5,7 +5,7 @@ import { ApiError } from "../api";
 import type { HubConnectionLike } from "../live-connection";
 import type { RevisionSnapshot } from "../live-updates";
 import { AppStore } from "./app-store";
-import { registerShellParts, seedLiveRevision } from "./app-store.testing";
+import { seedLiveRevision } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 import { NewestLoads } from "./newest-loads";
 
@@ -66,7 +66,6 @@ describe("withSession", () => {
   });
 
   it("moves a REST 401 into controller authorization loss and requires explicit proof before recovery", async () => {
-    registerShellParts();
     const store = TestBed.inject(AppStore);
     const live = TestBed.inject(LiveSyncService);
     seedLiveRevision(revision);

@@ -7,6 +7,8 @@ import { seed } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { reconnectingGraceMs, LiveSyncService } from "./state/live-sync";
 import { Catalog } from "./models";
+import { ReaderOverlay } from "./components/reader-overlay";
+import { By } from "@angular/platform-browser";
 
 const catalog = {
   repositories: [{ id: "r", label: "Project" }],
@@ -423,7 +425,7 @@ describe("keyboard focus during Retry updates (ANALYSIS-705)", () => {
     expect(document.activeElement).toBe(fixture.nativeElement.querySelector(".reader"));
     fixture.detectChanges();
     expect(document.activeElement).toBe(fixture.nativeElement.querySelector(".reader"));
-    expect(app.liveRetrying()).toBe(true);
+    expect(fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance.liveRetrying()).toBe(true);
     fixture.destroy();
   });
 

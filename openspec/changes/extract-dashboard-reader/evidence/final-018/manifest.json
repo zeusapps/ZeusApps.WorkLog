@@ -1,0 +1,1750 @@
+{
+  "format": 1,
+  "captureId": "final-018",
+  "subject": "src/WorkLog/bin/Release/net10.0/worklog.dll",
+  "expectedSha256": "03E98A3331C28E66EFC49100427657D0722E1E2C6824884C89AA7286577B171C",
+  "evidenceSource": "immutable application executable with synthetic fixture data",
+  "viewportHeight": 960,
+  "states": [
+    {
+      "state": "active",
+      "theme": "dark",
+      "width": 390,
+      "file": "active-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "88CC0D31E77DB711275BE50AE6D897E94E5396C00AD238E00148E8CA09B06017"
+    },
+    {
+      "state": "active",
+      "theme": "dark",
+      "width": 600,
+      "file": "active-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "8BE3A4B4E2011705EC24370750C197F4D7D10BEA41FCF4CCE1FD5F06349CBDC4"
+    },
+    {
+      "state": "active",
+      "theme": "dark",
+      "width": 850,
+      "file": "active-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "2F7DC352EF476B55CC36249FBA69C0470CA46AF457178269288B196CE1831068"
+    },
+    {
+      "state": "active",
+      "theme": "dark",
+      "width": 1100,
+      "file": "active-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "C52EFC3D2B869E3911C38F5FB27490537AD00D7D8217CFDECC854108AA14B690"
+    },
+    {
+      "state": "active",
+      "theme": "dark",
+      "width": 1440,
+      "file": "active-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "F9D493D9A442B76318ADDA539B42C0D80DD562D98A3A75EFA67931D768E137BE"
+    },
+    {
+      "state": "active",
+      "theme": "light",
+      "width": 390,
+      "file": "active-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "A0CCB46CDD8DDC338284C2B546495D1A537ED6D7A1E888834CA6602AE3128DA9"
+    },
+    {
+      "state": "active",
+      "theme": "light",
+      "width": 600,
+      "file": "active-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "6CCA6D28AE64F9580E215FED6AF93C5F0416C84B0854FCEC98F7A0AAD4F831D5"
+    },
+    {
+      "state": "active",
+      "theme": "light",
+      "width": 850,
+      "file": "active-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "789ADE4D728FA9B4E51D156D019A053D80B2EC2144FD1353E75E3D97665D1CEB"
+    },
+    {
+      "state": "active",
+      "theme": "light",
+      "width": 1100,
+      "file": "active-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "0B7B015C7AC39846BF86F68C307D9D387181D8238F876ED799D2B3603F00CDD0"
+    },
+    {
+      "state": "active",
+      "theme": "light",
+      "width": 1440,
+      "file": "active-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "DAEA2F09F0296E44A1847AA57B745809C5E4D9FFF3A7BDA82EBB9CE6780CC4C5"
+    },
+    {
+      "state": "archived",
+      "theme": "dark",
+      "width": 390,
+      "file": "archived-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "7341094B036F2AFE5549F9B45157BEDD8BAEF17FCD55317875334DC69EE71B76"
+    },
+    {
+      "state": "archived",
+      "theme": "dark",
+      "width": 600,
+      "file": "archived-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "D7A466262528759FB2DFFF46AECA0E51E274C7DEB5A5E4480D2D2CC284AC20E6"
+    },
+    {
+      "state": "archived",
+      "theme": "dark",
+      "width": 850,
+      "file": "archived-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "AB28BCA401C9AC2D1A01EF5E252220D2020FD90B27DE67FD3B96AC5C6C8E7CF9"
+    },
+    {
+      "state": "archived",
+      "theme": "dark",
+      "width": 1100,
+      "file": "archived-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "F88678B196F06592CF01C3A75ED79D61423245DB80E9E24C5BFB1BBDEFE629B8"
+    },
+    {
+      "state": "archived",
+      "theme": "dark",
+      "width": 1440,
+      "file": "archived-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "5DCBE942469C66F064131EF3C13001B77895EC18F9A830781C28D25B7D74FDF8"
+    },
+    {
+      "state": "archived",
+      "theme": "light",
+      "width": 390,
+      "file": "archived-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "0244A0A03903D25AED5C6B642F4EED1B224F171903E4882B1B2CF12C5CC76DB0"
+    },
+    {
+      "state": "archived",
+      "theme": "light",
+      "width": 600,
+      "file": "archived-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "42962CB0FFC60D782637A470F5B9E481DA05AD86F2F228D8886B23392EEB889E"
+    },
+    {
+      "state": "archived",
+      "theme": "light",
+      "width": 850,
+      "file": "archived-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "92BCA438E9252A30CE43606E1BF4C42D8AB07B3EFEAB4CF718D6D772776C556A"
+    },
+    {
+      "state": "archived",
+      "theme": "light",
+      "width": 1100,
+      "file": "archived-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "87E6E584AF3E804B1990DC8F9E7569680B5C072A52C3C0C433E60D3D5EE6842B"
+    },
+    {
+      "state": "archived",
+      "theme": "light",
+      "width": 1440,
+      "file": "archived-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-archived",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "971B0C57CDFCD9D01EA68B39B24D712805543FBAFE80F3907CB5C33CC3945E28"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "dark",
+      "width": 390,
+      "file": "changed-removed-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "DDCD1F0D6ABBF7CB5A326B78323BC9B47511519C3723FBECBBA2C43FAABCEE16"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "dark",
+      "width": 600,
+      "file": "changed-removed-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "6C3BB06740CA39FC2D34BEF26F1FDA7DD2DFF539350472F87D38635730ACC422"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "dark",
+      "width": 850,
+      "file": "changed-removed-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "B21ABAA24781E95DDACE078CE1C72D5BE2FEAF6A62C14E51EF27DDCE12B89EAB"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "dark",
+      "width": 1100,
+      "file": "changed-removed-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "8DA13F2C038D1177F37B40DBB32999F5C0EDBA2283C9F3600D8920D0F573528F"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "dark",
+      "width": 1440,
+      "file": "changed-removed-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "AC7EA625DC5FEB695152C531CD6F4432F2D0F800739D4138F344F6C933A12351"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "light",
+      "width": 390,
+      "file": "changed-removed-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "47C382AB0660612BAA8B20C30D32FA1753E52899D80E93E167A829C363DFB832"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "light",
+      "width": 600,
+      "file": "changed-removed-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "9430E97ABA4853534D98CB51509D04A0B94A41F8A0881DD2897F26E90D3D3947"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "light",
+      "width": 850,
+      "file": "changed-removed-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "8BD13B3E47DD6C806137B29B03741285675422693CF3F5BAFEEE62B9CB560BE3"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "light",
+      "width": 1100,
+      "file": "changed-removed-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "B413EDCADBADE38749938C6CA3BD3A86D456334C7C01B7F88DAA0BB37BE9B1AE"
+    },
+    {
+      "state": "changed-removed",
+      "theme": "light",
+      "width": 1440,
+      "file": "changed-removed-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "5DB935ED41087A6E736C82D84373FAC8CD2BA56A71472C343ABB06B6ADF13289"
+    },
+    {
+      "state": "chooser",
+      "theme": "dark",
+      "width": 390,
+      "file": "chooser-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "6EB4D07238740B0CFED104CA7D040B6BF725DEB27AEAB80F48FF945B4DC91B27"
+    },
+    {
+      "state": "chooser",
+      "theme": "dark",
+      "width": 600,
+      "file": "chooser-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "C32C42AE1611EF22798E30EBACF6DFABF2F9EC82A43FF3ADB465B162CAFF5A53"
+    },
+    {
+      "state": "chooser",
+      "theme": "dark",
+      "width": 850,
+      "file": "chooser-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "FDAE471881C2A6B23AED509EF6B827ADFDBB6E7EBDD6A89D846F64360501C76F"
+    },
+    {
+      "state": "chooser",
+      "theme": "dark",
+      "width": 1100,
+      "file": "chooser-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "08ED286FCAB0D18B3A8F949EF1C3022300DC9210856E89B0DABCCB9228E4674A"
+    },
+    {
+      "state": "chooser",
+      "theme": "dark",
+      "width": 1440,
+      "file": "chooser-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "D630D6C9B8ABDE55C43C5348B7C8906F5489C7E2B6C9C57B739C41AB3CB5720A"
+    },
+    {
+      "state": "chooser",
+      "theme": "light",
+      "width": 390,
+      "file": "chooser-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "5BC697D17D8DA19472052C3AD676F1E566145D75528A385F197DAABB3BBF9E7F"
+    },
+    {
+      "state": "chooser",
+      "theme": "light",
+      "width": 600,
+      "file": "chooser-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "25090057D0D98B725489D12AF6669667CA62D8D27D3D5CDC784530CA2921B572"
+    },
+    {
+      "state": "chooser",
+      "theme": "light",
+      "width": 850,
+      "file": "chooser-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "2AB5CBFD70569B11863A7CE2B39629A92065C95A9ADFF14ECAC5456A0273A2E9"
+    },
+    {
+      "state": "chooser",
+      "theme": "light",
+      "width": 1100,
+      "file": "chooser-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "9AA6341D3E169590C239C425860BA25430B59C1D13694F5D1127437B0A354EF3"
+    },
+    {
+      "state": "chooser",
+      "theme": "light",
+      "width": 1440,
+      "file": "chooser-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "044FF53C2F302349DA941125DDB11B5149B672DE4E819186E5B387F137CBF0D5"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "dark",
+      "width": 390,
+      "file": "copy-fallback-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "99A54957AF8E1D0A9C0520869639683F1FCF72ACD39020F825E6329136140E70"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "dark",
+      "width": 600,
+      "file": "copy-fallback-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "98C6D90C82D895292EB2E605A06F888E270492F5E7D509DD5485B3F2EE1BE793"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "dark",
+      "width": 850,
+      "file": "copy-fallback-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "99E9331BF7E53A939CF7D66FA4F997468D5E030EE1B5E08BFC3BDA867DC40B46"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "dark",
+      "width": 1100,
+      "file": "copy-fallback-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "FEF2EF5F4C31C66E4ACFF3F15B0136936D34E44E428C58F8B393110C52DCF99E"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "dark",
+      "width": 1440,
+      "file": "copy-fallback-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "0B42C7041B4BEEFBE8B4296D683AD50C90CEDE0D7A6C861075D54A125BB112D7"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "light",
+      "width": 390,
+      "file": "copy-fallback-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "CA15F530935C0BEFD8706BB2A3D2F38A713CE1C85AC883F9513F5CC315106960"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "light",
+      "width": 600,
+      "file": "copy-fallback-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "576FFCF4FDDE1C7ADA823CE11ADF91CE3267B21CD3083577C5792FEF0AC36F74"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "light",
+      "width": 850,
+      "file": "copy-fallback-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "5422027C35F5F7D9119AA9031014C247C3BB953742AA02069A1A76B53F37472A"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "light",
+      "width": 1100,
+      "file": "copy-fallback-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "AC34C63CBA56AE9FC82248627B839745EA1A1C2116CB9AE56AFE04DD65997BF9"
+    },
+    {
+      "state": "copy-fallback",
+      "theme": "light",
+      "width": 1440,
+      "file": "copy-fallback-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "EBD8E50129F3C48246D64D845680914BEA6A7F2DA3C85F8D0260036C23DEEAB1"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "dark",
+      "width": 390,
+      "file": "detail-paging-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "8293440376CBA53C0805C339913F2C55A8509C1C9A385CC3CAB62A4BBA7FBEB7"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "dark",
+      "width": 600,
+      "file": "detail-paging-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "36F58913478993AC49099560D83095188A0B6C8C7CA850884FEA6786D60422B1"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "dark",
+      "width": 850,
+      "file": "detail-paging-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "429A92EBFFDAB3034E8D5EFD68D56E94C0B56142575A77AA8E0BFA45F4D7CAA2"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "dark",
+      "width": 1100,
+      "file": "detail-paging-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "BE53CB6AAE9C03CE9DD7EC9110621A72CBDC21A5C3B57C59BB8A9EF680AFF290"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "dark",
+      "width": 1440,
+      "file": "detail-paging-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "DE5111A66E1569194A564417E8461088875C779B13038F75B65E7E29F494E412"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "light",
+      "width": 390,
+      "file": "detail-paging-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "070A86509B75D0F6D697B394BFFED689DA0F79B7CCC3CE0985392BF31DF43FF9"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "light",
+      "width": 600,
+      "file": "detail-paging-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "57783098E2F73E18DDEA2B3047FD02ACE6C8BBAD4068BA7893E94BE8F1322971"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "light",
+      "width": 850,
+      "file": "detail-paging-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "D89FC498CC2E8C73019287B1DCC2B876859B3F26518D9E319BA50004122353A4"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "light",
+      "width": 1100,
+      "file": "detail-paging-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "5EED47A5672661829F97497B1BAF0F9916067E227C63DE3C6B72E7998E513A27"
+    },
+    {
+      "state": "detail-paging",
+      "theme": "light",
+      "width": 1440,
+      "file": "detail-paging-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": null,
+      "redactions": [],
+      "sha256": "A0CB9B5326D7D4DCDFA03A98018CA50E926E9D2C876CE2B81040A6A0C238C10E"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "dark",
+      "width": 390,
+      "file": "incomplete-comparison-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "D5F123109711AB814B3D98DB219783CBFF0D320020CD0989199655B899497F76"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "dark",
+      "width": 600,
+      "file": "incomplete-comparison-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "30D238C3F86999978CAD86B505B12F3D0B44D307766A40220308896BA6B2D50D"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "dark",
+      "width": 850,
+      "file": "incomplete-comparison-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "39AA6EB24F51B5A4266119BFCFD26E95E40EAFCBCC782434F084077C66BABD5E"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "dark",
+      "width": 1100,
+      "file": "incomplete-comparison-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "1B3B08FA4D10E9E13522E122DBA4DC24F6AC6B024D5FAE9FD31F2036F7230ABE"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "dark",
+      "width": 1440,
+      "file": "incomplete-comparison-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "56EE195E7C99F2808713860319455715C86C39C00B18306428CA5BDAB4C78B51"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "light",
+      "width": 390,
+      "file": "incomplete-comparison-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "E49B74720780F79B8B733A0476BE730749901C6198F91F9475B9644ED04182E0"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "light",
+      "width": 600,
+      "file": "incomplete-comparison-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "84BBE29FC78C331856E60FE4D020315C3DBB9254D77CE24A71CBB4A166F929FC"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "light",
+      "width": 850,
+      "file": "incomplete-comparison-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "16D2672B9BA8A6B05ED4C1219F362F6C6269DA6B1D4E2521FF4F615B5F634169"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "light",
+      "width": 1100,
+      "file": "incomplete-comparison-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "23FE0B428838716E953ADD7DF5B7399B420FB4760366009F55B01B502DF1C2FD"
+    },
+    {
+      "state": "incomplete-comparison",
+      "theme": "light",
+      "width": 1440,
+      "file": "incomplete-comparison-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-large",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "3D4BE48115F78C95E8303469AB20EBBC0590369335A9EBFA6F3D1D6AD6231B7F"
+    },
+    {
+      "state": "navigation",
+      "theme": "dark",
+      "width": 390,
+      "file": "navigation-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "8E42B1E59FC6D1EBDA109719A76CA10DEDCD567D029AEEF08753C99D76C75E03"
+    },
+    {
+      "state": "navigation",
+      "theme": "dark",
+      "width": 600,
+      "file": "navigation-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "98603BA04DC3ED1C1C7C6F520DA2B339D0898F1DCB269C5DF52BA09C7EC6F2E7"
+    },
+    {
+      "state": "navigation",
+      "theme": "dark",
+      "width": 850,
+      "file": "navigation-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "CF98B92E1D0C03348909BAE31641543DE61E23378590A521F40920C51136157B"
+    },
+    {
+      "state": "navigation",
+      "theme": "dark",
+      "width": 1100,
+      "file": "navigation-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "97AB578F830666841DA4384E08F0A1C4650E8A7411333940F4D8D85F45F76FED"
+    },
+    {
+      "state": "navigation",
+      "theme": "dark",
+      "width": 1440,
+      "file": "navigation-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "C01E9BCEC09A8F1D192653B7278931A5B098C0A89AEED2C0B5F7630F93FC140C"
+    },
+    {
+      "state": "navigation",
+      "theme": "light",
+      "width": 390,
+      "file": "navigation-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "C51F7F3100AD9B55A99269A22CE95443F23917D11EA4C90AE9131A226C0BB42F"
+    },
+    {
+      "state": "navigation",
+      "theme": "light",
+      "width": 600,
+      "file": "navigation-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "0994F4AC085D2C8EC8D8CC31FC1917F8E2B437CC62951F9065A08C5DE83C3BDE"
+    },
+    {
+      "state": "navigation",
+      "theme": "light",
+      "width": 850,
+      "file": "navigation-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "6E9B9F6FBF7127D44662BC4015E92F079EEC172F83A28E1F580A27394D98BBA4"
+    },
+    {
+      "state": "navigation",
+      "theme": "light",
+      "width": 1100,
+      "file": "navigation-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "BDC7B68516F507452944BCDA82EF5767B9C9881C53F8F0C92A4060E455A38795"
+    },
+    {
+      "state": "navigation",
+      "theme": "light",
+      "width": 1440,
+      "file": "navigation-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "activity-timeline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "77D136CFA9F0FE83856DBA61EE8096CF3399D864F15ADD7A4CC3C3944F817ED9"
+    },
+    {
+      "state": "rendered",
+      "theme": "dark",
+      "width": 390,
+      "file": "rendered-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "88CC0D31E77DB711275BE50AE6D897E94E5396C00AD238E00148E8CA09B06017"
+    },
+    {
+      "state": "rendered",
+      "theme": "dark",
+      "width": 600,
+      "file": "rendered-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "DB42BC55C5984CCB481F869BBC5E6DB93A4197E6ECD193D1AA43B7400F69F272"
+    },
+    {
+      "state": "rendered",
+      "theme": "dark",
+      "width": 850,
+      "file": "rendered-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "E407214C737D96811406B63B431AED049DA9D0A8CD3AE0F0CE62ED1848DDF75C"
+    },
+    {
+      "state": "rendered",
+      "theme": "dark",
+      "width": 1100,
+      "file": "rendered-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "7444A879EAE7E657690C1DD670F54C74C3C2FCFBF6AB34FE86ABA738201A8FFC"
+    },
+    {
+      "state": "rendered",
+      "theme": "dark",
+      "width": 1440,
+      "file": "rendered-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "F9D493D9A442B76318ADDA539B42C0D80DD562D98A3A75EFA67931D768E137BE"
+    },
+    {
+      "state": "rendered",
+      "theme": "light",
+      "width": 390,
+      "file": "rendered-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "C44AF8C02F80F713A09F3B5CAE2A7A1BF89F2295FE4286D8EFDB563B667AD84A"
+    },
+    {
+      "state": "rendered",
+      "theme": "light",
+      "width": 600,
+      "file": "rendered-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "1BE790F4442A0B147B6BAEEE4D31A8C5FFE29CD6CB43D8CC5CF47EAC16B1029D"
+    },
+    {
+      "state": "rendered",
+      "theme": "light",
+      "width": 850,
+      "file": "rendered-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "789ADE4D728FA9B4E51D156D019A053D80B2EC2144FD1353E75E3D97665D1CEB"
+    },
+    {
+      "state": "rendered",
+      "theme": "light",
+      "width": 1100,
+      "file": "rendered-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "0B7B015C7AC39846BF86F68C307D9D387181D8238F876ED799D2B3603F00CDD0"
+    },
+    {
+      "state": "rendered",
+      "theme": "light",
+      "width": 1440,
+      "file": "rendered-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "DAEA2F09F0296E44A1847AA57B745809C5E4D9FFF3A7BDA82EBB9CE6780CC4C5"
+    },
+    {
+      "state": "reviews",
+      "theme": "dark",
+      "width": 390,
+      "file": "reviews-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "88CC0D31E77DB711275BE50AE6D897E94E5396C00AD238E00148E8CA09B06017"
+    },
+    {
+      "state": "reviews",
+      "theme": "dark",
+      "width": 600,
+      "file": "reviews-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "DB42BC55C5984CCB481F869BBC5E6DB93A4197E6ECD193D1AA43B7400F69F272"
+    },
+    {
+      "state": "reviews",
+      "theme": "dark",
+      "width": 850,
+      "file": "reviews-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "E407214C737D96811406B63B431AED049DA9D0A8CD3AE0F0CE62ED1848DDF75C"
+    },
+    {
+      "state": "reviews",
+      "theme": "dark",
+      "width": 1100,
+      "file": "reviews-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "C52EFC3D2B869E3911C38F5FB27490537AD00D7D8217CFDECC854108AA14B690"
+    },
+    {
+      "state": "reviews",
+      "theme": "dark",
+      "width": 1440,
+      "file": "reviews-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "130E8F8E79516B13A9DAA5C760110BB081971794BC40A7682EF95B0CA9C67F9C"
+    },
+    {
+      "state": "reviews",
+      "theme": "light",
+      "width": 390,
+      "file": "reviews-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "A0CCB46CDD8DDC338284C2B546495D1A537ED6D7A1E888834CA6602AE3128DA9"
+    },
+    {
+      "state": "reviews",
+      "theme": "light",
+      "width": 600,
+      "file": "reviews-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "1BE790F4442A0B147B6BAEEE4D31A8C5FFE29CD6CB43D8CC5CF47EAC16B1029D"
+    },
+    {
+      "state": "reviews",
+      "theme": "light",
+      "width": 850,
+      "file": "reviews-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "789ADE4D728FA9B4E51D156D019A053D80B2EC2144FD1353E75E3D97665D1CEB"
+    },
+    {
+      "state": "reviews",
+      "theme": "light",
+      "width": 1100,
+      "file": "reviews-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "EB2BED918083B02F9D4B344B535975106B1EF193C6AF03790CA5DAB4B9E8375D"
+    },
+    {
+      "state": "reviews",
+      "theme": "light",
+      "width": 1440,
+      "file": "reviews-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "BD4AF4BDF94A3E1B824021D12E3ADD2A8CD6D9FE5248B544438B70CD7214E0C8"
+    },
+    {
+      "state": "source",
+      "theme": "dark",
+      "width": 390,
+      "file": "source-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "5433EA998EE48084681D81BAC29B344DF5B39204C5CF0EE713D811F020D04862"
+    },
+    {
+      "state": "source",
+      "theme": "dark",
+      "width": 600,
+      "file": "source-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "C4DE738B7A6866BFB88020A9E6C2B3A772822FFD308EAB929681F3FA0D51914F"
+    },
+    {
+      "state": "source",
+      "theme": "dark",
+      "width": 850,
+      "file": "source-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "92F64E88051247D91EF88E870FDCEA4624730B9E845D1B8A36FD72858BE4D93C"
+    },
+    {
+      "state": "source",
+      "theme": "dark",
+      "width": 1100,
+      "file": "source-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "D084A44FC26FFADCC397811C3CB93F86A031E3150730935B0C85FA5C7A89D0EF"
+    },
+    {
+      "state": "source",
+      "theme": "dark",
+      "width": 1440,
+      "file": "source-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "B7EE5FD049220F28E571881A241280273FE431D035053BBBA49EFF3A60D0A083"
+    },
+    {
+      "state": "source",
+      "theme": "light",
+      "width": 390,
+      "file": "source-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "67710811A7D62ABB90669928383E216EDB054657CFED585F2FACB2DB76CC4F07"
+    },
+    {
+      "state": "source",
+      "theme": "light",
+      "width": 600,
+      "file": "source-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "89A281F1F60CFF0905A2AC31CAD93EF9E684C131B1282D79459789206F2A1502"
+    },
+    {
+      "state": "source",
+      "theme": "light",
+      "width": 850,
+      "file": "source-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "862CD379943F222D04F33DBA64B7135689765AD36A512ED642BBC94055513446"
+    },
+    {
+      "state": "source",
+      "theme": "light",
+      "width": 1100,
+      "file": "source-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "F8BEF9DA3B8AF6B990241A2AAD3C93F1BFBA455DEE05CD3C7AB4CE3589F6600E"
+    },
+    {
+      "state": "source",
+      "theme": "light",
+      "width": 1440,
+      "file": "source-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "reader-baseline",
+        "path": "design.md"
+      },
+      "redactions": [],
+      "sha256": "0FE0E32F25131392A808111432335FA88DB247EA064503D7BBDE40167CE61077"
+    },
+    {
+      "state": "source-reference",
+      "theme": "dark",
+      "width": 390,
+      "file": "source-reference-dark-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "719CA977DAAD96AA45A3E423CF0818838E21CD95CB73775613CF17EE0DC7182F",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "E93DB85141458FAAD8CC40134EE903A23AA16CDF6FB43FCC55F7FFC04DAECABD"
+    },
+    {
+      "state": "source-reference",
+      "theme": "dark",
+      "width": 600,
+      "file": "source-reference-dark-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "570899A16906824C7A35F5F2CC440CE24EB7F688C24340FCE6674F0EF477BC4E",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "36750BFC051954AACB57379A36230E67E9F9FD966E197CD4A1257414727737BC"
+    },
+    {
+      "state": "source-reference",
+      "theme": "dark",
+      "width": 850,
+      "file": "source-reference-dark-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D34E4A90E5FC2D3DEA0B7A5E5E5F5F2362D57802353D8E38269D33646C7F9711",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "A56F86C0164103C33FEE7C68585EDB43865B455FD6225CEB9B0635944993B3EC"
+    },
+    {
+      "state": "source-reference",
+      "theme": "dark",
+      "width": 1100,
+      "file": "source-reference-dark-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "28AB006364F578A2183A91ECC00DC8D6A97025BDCA8CFF784320994FEFD325CF",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "98F3A3BB653704095A08D403095479448C002A51D2036A3F0A6C1CB240C966FE"
+    },
+    {
+      "state": "source-reference",
+      "theme": "dark",
+      "width": 1440,
+      "file": "source-reference-dark-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4D6444C5D23501489933B25B232816BC845553D51DC4900E2193F91D7734D8E5",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "E96FA81F124AA30F5C35A22C02E7732611867363ABBA1EA723D6A2C38430DABF"
+    },
+    {
+      "state": "source-reference",
+      "theme": "light",
+      "width": 390,
+      "file": "source-reference-light-390.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "4A0788FFBFACF2611116E95404899F352986370C948BFF2FC328BCE5E52562D9",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "52627A8BF30F2F02BAE389AF6E110623F3CCB01A475FDDFE8E9388135E467C24"
+    },
+    {
+      "state": "source-reference",
+      "theme": "light",
+      "width": 600,
+      "file": "source-reference-light-600.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "D42FB31753CA49440AC841C877F87317C042F642A3253FA92F8E8B9554C044AB",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "EA5E1C5318D4ED1A5B8C0B46B5C54D336DEE5FCC9567F0F1A1F11B2F878346AB"
+    },
+    {
+      "state": "source-reference",
+      "theme": "light",
+      "width": 850,
+      "file": "source-reference-light-850.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "C32587483B1010297ED57A6CB8AF0B187F1F0AC1417676BB32334EB8CE837B3B",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "DF3C9818CEBC1D751CEE21A6472CE93C5AB63326620B2DF2BFB7C20908171E76"
+    },
+    {
+      "state": "source-reference",
+      "theme": "light",
+      "width": 1100,
+      "file": "source-reference-light-1100.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "E0CC054996763D91276660428FD5683A31D8033F61866102F480EFD320F55367",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "606061861EA9C28C88F725A4887F1B58C7F3B9EC1DDB1E29F4042AECE1D9F3FA"
+    },
+    {
+      "state": "source-reference",
+      "theme": "light",
+      "width": 1440,
+      "file": "source-reference-light-1440.png",
+      "evidence": "synthetic-fixture-fed application",
+      "documentIdentity": {
+        "source": "A70C6660471885C0E14B5D9FEB03DDBC1B79A21EB6EAF7AE0DFB9AB452CE7158",
+        "change": "@source",
+        "path": "specs/reference-guide.md"
+      },
+      "redactions": [
+        "local paths or hosts in visible text"
+      ],
+      "sha256": "D174637674E140EFA434F765D9BC9525B3701C8DCD5B5BE74CDA33FB3022E9D9"
+    }
+  ]
+}

@@ -15,7 +15,9 @@ state (one AppStore, a signalStore built from feature slices)
   withClock         clock tick, replaceable time source
   withViewState     current view, navigation epoch
   withActivity      per-change first/latest activity
-  withDaily, withHistory, withOngoingData, withReader, withPreferences   (added by steps 2-5)
+  withDaily, withHistory, withOngoingData, withPreferences, withReviewState,
+  withReader, withSession                                      (steps 2-5)
+  withDetail                                                   (delivered in step 5)
 services
   LiveSyncService   live connection, status, declared refresh jobs, queue
   NewestLoads       newest-call supersession of the loaders
@@ -51,7 +53,7 @@ These apply to every step unless a change records a justified exception.
    - `withLiveRefresh` is valid only in slices composed into `AppStore`. Its parts and scopes run against the injected instance, so that spies reach them. A slice method that needs that instance gets it from `injectStoreSelf()` (in `state/app-store.ts`); nothing else resolves the store-self token. Modules in the `app-store` import cycle keep cross-references inside function bodies and keep feature factories as function declarations.
    - A refresh scope that reads `now()` or another value no signal announces stays a plain method, evaluated when the refresh compares it, not a `computed` (step 2, `dailyScope`).
 4. **Views are child components inside the existing `view()` switch.** The router mapping already works, and the unit specs stub the `Router`. Converting to routed components and lazy loading is an optional step at the end (step 6).
-5. **Transition aliases.** While a signal's consumers are still in `App`, `App` exposes the moved signal as the same instance, for example `catalog = inject(AppStore).catalog`. Methods are not aliased, with one exception: while `App`'s own template still calls a moved method, `App` keeps a one-line delegate until the last template that uses it moves. Each step removes the aliases it makes unnecessary, and step 5 removes the remaining ones.
+5. **Transition aliases.** While a signal's consumers remain in `App`, `App` may expose the moved signal as the same instance, for example `catalog = inject(AppStore).catalog`. Methods are not aliased, with one exception: while `App`'s own template still calls a moved method, `App` keeps a one-line delegate until the last template that uses it moves. Each step removes aliases it makes unnecessary. Step 5's final ownership audit removes reader/detail aliases and delegates; shell-only aliases and browser adapters remain for a separate shell extraction follow-up.
 6. **Boundary rule.** A view injects what has already moved. Anything still in `App` reaches the view through inputs and outputs, which later steps replace with injection.
 7. **View state survives view switches.** View components are recreated on every switch. State that lived on `App` for the whole page lifetime (filters, inputs, selected day, search text) moves to a root store, not to component-local fields, unless the change records the reset as an accepted behavior change. Templates call injected stores (`protected readonly`) directly for pure lookups such as labels and formatting. Component methods are kept for view logic and boundary adapters only. Only root stores and the shell register refreshes with `LiveSyncService`; view components never do.
 8. **Tests move with behavior.** Unit specs covering moved behavior are retargeted to the new owner, with assertions unchanged in substance. Specs for behavior still in `App` keep working through the aliases. Any assertion change beyond retargeting is justified in the change.
@@ -78,7 +80,7 @@ These apply to every step unless a change records a justified exception.
 | 2 | [`extract-dashboard-daily-view`](../../openspec/changes/archive/2026-11-15-extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
 | 3 | [`extract-dashboard-history-view`](../../openspec/changes/archive/2026-11-28-extract-dashboard-history-view/proposal.md) | History range, timezone, timeline, search, `HistoryView` | done (2026-11-21) |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | done (2026-11-30) |
-| 5 | `extract-dashboard-reader` | Reader, read marks, reviews, comments, detail drawer, `ReaderOverlay`, `DetailDrawer`; removes the remaining aliases | planned |
+| 5 | [`extract-dashboard-reader`](../../openspec/changes/extract-dashboard-reader/proposal.md) | `withSession`, `withPreferences`, `withReviewState`, `withReader`, `withDetail`; `ReaderOverlay` and `DetailDrawer` with component-owned DOM and styles | done |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
 | 7 | `make-dashboard-installable` | Web app manifest, service worker, "WorkLog is not running" screen | planned |
 
@@ -86,23 +88,21 @@ Step 2 takes the board as an input of `DailyView`: the board's inputs are tied t
 
 Steps 2-5 go in this order: from least to most coupled to live sync, with the reader last because it carries the most recently stabilized behavior (History paging and reader position across live refreshes). Step 7 doesn't depend on the split and can be moved earlier if needed.
 
-## Step 4 outcome and remaining work
+## Step 4 outcome (historical)
 
-Step 4 extracts `OngoingView` inside the existing `view()` switch and completes the Ongoing data, board, Daily projection and time-refresh ownership described above. The view owns its board interactions, drag/focus handling and scoped inbox groups. The shell still supplies the shared review inbox, read summary and editor preference through typed inputs, and receives typed navigation, reader, copy-selection and preference outputs. Shared inbox loading, reader state and mutations, debounced preference persistence, global error/authorization policy and the reader overlay remain shell-owned and are carried into step 5. Repository palette rules and shared `TicketList` internals remain global.
+At the end of step 4, `OngoingView` owned its board interactions, drag/focus handling and scoped inbox groups. The shell still supplied the shared review inbox, read summary and editor preference through typed inputs and received typed navigation, reader, copy-selection and preference outputs. Those were the ownership boundaries carried into step 5 at that time. Repository palette rules and shared `TicketList` internals remain global.
 
-## Carried into step 5
+## Current step 5 ownership
 
-Steps 2 and 3 keep the single root `AppStore`, the one `NewestLoads` host, explicit refresh slots, and the current job names, scope and order. `HistoryView` and shared search now read their state from their slices; the shell still coordinates data that has not moved. The remaining ownership boundaries are:
+The single root `AppStore`, its one `NewestLoads` host, and the existing live refresh slots, names, scopes and ordering remain in use. Session reporting and disposal, preference persistence, shared review/read-summary state, reader selection/loading/mutations/lifecycle, and activity-detail state/paging/copy preparation now have store feature owners. Ongoing and Archive read the shared review state directly. `ReaderOverlay` owns reader presentation and DOM adapters; `DetailDrawer` owns detail markup and component styles. Final acceptance for this step is complete.
 
-- **Mixed journal dispatcher — completed in step 4.** `withOngoingData` now participates in the shared journal refresh through the existing store and preserves its scope, part order and guards.
-- **Clock timer, board and Daily projections — completed in step 4.** `withTimeRefresh` owns the late root timer composed after clock and data slices. It removes the former armer/install-arm API and preserves elapsed-time, visibility, timezone and lifecycle guards. Daily Today lines, presentations and blockers are store selectors; `DailyView` reads the store directly. The two `daily-digest` runs (`loadDaily` and guarded `guardedDaily`) remain distinct.
-- **Preferences and reader/reporting policy — step 5.** `App` still owns the debounced bounded preference save path and editor selection persistence. Ongoing receives its editor value through an input and emits changes back to the shell. Step 5 adds `withPreferences` and moves the reader, read marks, shared inbox loading, reviews, comments and detail drawer. The shell's global error and authorization policy stays with `App.report`, `authorizationLost` and `authorizationRestored` until that step moves those intents and `LiveSyncHost`'s remaining `retry`/`resume`, `seed` and authorization state.
-- **Copy and shared components.** `TicketList` remains shared by every view; its copy calls use `withFeedback`, so views need no copy output. Reader copy-link fallback (`copyFallback` and its own box) remains separate from `withFeedback.copy` until step 5 resolves the reader boundary.
-- **Remaining aliases.** `catalog`, `selectedRepos`, `view`, `activity`, `timezone`, `selectionEpoch`, and feedback reads (`notice`, `copyToast`, `manualCopy`) stay on `App` only while its shell or later-moving views still consume them; step 4 and step 5 remove each with its final consumer. `day()` and last-refresh formatting already live in `withDisplay`.
+`App` remains responsible for startup sequencing, route and router-event handling, browser focus/visibility events, theme application and shell navigation. It still exposes shell-facing aliases and delegates for repository selection, current view, activity/display values, global feedback, live status and shell recovery. The final ownership audit checked and removed reader transition aliases. The single global document keyboard dispatcher remains in `App` and delegates to detail first, then reader, preserving modal priority.
 
-## Open questions
+`TicketList` remains shared by the views and uses `withFeedback` for its copy behavior. Reader-specific link-copy fallback remains separate from general copy feedback. Repository palette rules, generated Markdown/source rules, shared review entries, shared primitives and `TicketList` internals remain global; only template-owned overlay and drawer rules move to component SCSS. The change record linked above tracks implementation evidence and remaining acceptance.
 
-- **Shell extraction** (ANALYSIS-027). The target state has a `Shell` component, but no step extracts it, so the live-status aliases the sidebar and topbar read have no removal step. Options: fold the shell into step 5, or add a separate step.
+## Separate shell extraction follow-up
+
+Shell extraction remains a separate planned follow-up, as selected for step 5. It will move the sidebar, topbar, repository menu, search surface, startup screen, source notices and footer out of `App`, then remove the shell-only aliases and browser adapters with their final consumers. Routed views and the installable PWA are later planned steps and are not delivered by the current reader extraction.
 
 ## Step 7 outline: installable dashboard
 

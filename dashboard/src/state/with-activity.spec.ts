@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Change, ChangeActivity } from "../models";
 import { AppStore } from "./app-store";
-import { registerShellParts, seed, seedLiveSnapshot } from "./app-store.testing";
+import { seed, seedLiveSnapshot } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 
 const record = (change: string): ChangeActivity => ({
@@ -110,8 +110,6 @@ describe("withActivity", () => {
     const sync = TestBed.inject(LiveSyncService);
     vi.spyOn(store, "loadOngoing").mockResolvedValue(true);
     vi.spyOn(store, "loadHistory").mockResolvedValue(true);
-    // The other slots of the declared table belong to the shell: fill them so the job set is complete.
-    registerShellParts();
     expect(await sync.runNow("journal-view")).toBe(true);
     expect(requests).toHaveLength(1);
     store.navigated("history");

@@ -1,5 +1,5 @@
 import { inject, InjectionToken, Injector } from "@angular/core";
-import { signalStore } from "@ngrx/signals";
+import { signalStore, signalStoreFeature, type } from "@ngrx/signals";
 import { withActivity } from "./with-activity";
 import { withCatalog } from "./with-catalog";
 import { withClock } from "./with-clock";
@@ -12,7 +12,51 @@ import { withOngoingData } from "./with-ongoing-data";
 import { withSearch } from "./with-search";
 import { withSession } from "./with-session";
 import { withReviewState } from "./with-review-state";
+import { withDetail } from "./with-detail";
 import { withReader } from "./with-reader";
+import type { Catalog, Change, Preferences, ReviewList, TimelineQuery } from "../models";
+import type { ViewName } from "./with-view-state";
+
+/** Keep the root store's feature list within its type overload while preserving reader-before-detail dependencies. */
+function withReaderAndDetail() {
+  return signalStoreFeature(
+    {
+      state: type<{
+        selectedRepos: string[] | null;
+        boardOrder: string[];
+        dailyFormat: "text" | "markdown";
+        dailyLinks: boolean;
+        catalog: Catalog | null;
+        inbox: ReviewList | null;
+        readSummary: Record<string, string>;
+        sessionIsDisposed: boolean;
+        navigationEpoch: number;
+        view: ViewName;
+        historyQuery: TimelineQuery | null;
+        ongoingQuery: TimelineQuery | null;
+        timezone: string;
+      }>(),
+      props: type<{ filteredChanges: import("@angular/core").Signal<Change[]> }>(),
+      methods: type<{
+        historyPreference(): Preferences["history"];
+        fitBoardOrder(order: string[]): void;
+        reportError(error: unknown): void;
+        notify(message: string): void;
+        catalogLoaded(catalog: Catalog): void;
+        noteReadFingerprint(key: string, fingerprint: string): void;
+        loadReviews(): Promise<boolean>;
+        sessionDisposed(): boolean;
+        repositoryLabel(repository: string): string;
+        formatDate(value: string): string;
+        formatTime(value: string): string;
+        statusLabel(value: string): string;
+        day(value: string): string;
+      }>(),
+    },
+    withReader(),
+    withDetail(),
+  );
+}
 import { withTimeRefresh } from "./with-time-refresh";
 import { withViewState } from "./with-view-state";
 
@@ -37,7 +81,7 @@ export const AppStore = signalStore(
   withSearch(),
   withSession(),
   withReviewState(),
-  withReader(),
+  withReaderAndDetail(),
 );
 export type AppStore = InstanceType<typeof AppStore>;
 
