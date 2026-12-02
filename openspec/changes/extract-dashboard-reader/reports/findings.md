@@ -6,13 +6,13 @@
 - Session identity: codex-reader-apply-20261202
 - Since (UTC): 2026-12-02T18:52:32Z
 - Previous owner: codex-reader-apply-20261201; explicit continue request after the status handoff authorizes resumption; earlier specialist assignments are historical and inactive.
-- Status: active; apply authorized, shell extraction excluded.
+- Status: finished; reader/detail implementation accepted and committed. Shell extraction remains a separate follow-up.
 
 ## Current state
 
-- Accepted29/30 tasks; only the local checkpoint/completion record remains. QA019 and analysis010 accept unchanged implementation source31/88da026d2abe /9/4ffd4fa1730a. QA020 accepts final docs2/1b7293cdde6d; combined final target33/dd356e88f4d3 /9/4ffd4fa1730a, baseline77b03f8. All product findings verified; all required execution/visual/hygiene checks pass.
+- Accepted30/30 tasks. Implementation checkpoint b2f8ec22effe6dc40982be926949961bff736f57 contains the approved source/docs/evidence; this final tracking update records completion. QA019/analysis010 cover unchanged implementation and QA020 covers final docs status. All required execution/visual/hygiene checks pass; all blocking findings are verified.
 - Root paired frozen probe75DBE passes all keyboard checks on both final004 and baseline002, including real reader/detail coexistence and detail-first Escape. QA019 accepts ten paired computed style cases and all120visuals, documents52fixture/raster/timing differences, and passes current image/text hygiene. See evidence/orchestrator-030.md and QA019; baselineEdge version/100ms synthetic sample limits are documented, not missing stable visual coverage.
-- Branch: change/extract-dashboard-reader; original baseline d7d11a3; session/preferences checkpoint ea2f43f1e509de130cb5088344142bb4a53c3306; shared-review checkpoint8b2dee20990da1da568a376958c0aab2b166a8c9. Accepted baseline/reader-state checkpoint/current HEAD77b03f8c6654bf8721924ff00be8b63bd941c241; use it for subsequent product reviews.
+- Branch: change/extract-dashboard-reader; original baseline d7d11a3; session/preferences checkpoint ea2f43f1e509de130cb5088344142bb4a53c3306; shared-review checkpoint8b2dee20990da1da568a376958c0aab2b166a8c9; reader-state review baseline77b03f8c6654bf8721924ff00be8b63bd941c241. Final implementation checkpoint b2f8ec22effe6dc40982be926949961bff736f57; no source changes follow it.
 - Baseline013 is complete: 120 actual fixture-fed application images, 12 states x2 themes x5 widths, all hashes/dimensions/subject/hygiene independently accepted by QA-013. Subject artifacts/reader-baseline/app/worklog.dll remains pinned to AE5883178311CC8C80786F81EBA6A2275A57D7EBB7FEA59523E8A1D9988C8EE4.
 - Baseline013 used capture script3060a683; current harness cd62e544 adds explicit subject/hash arguments, helper35b63127 unchanged. Its final018 run captured120actual-app states on final DLL03E98A3331C28E66EFC49100427657D0722E1E2C6824884C89AA7286577B171C. Both subjects are framework-dependent Release fixtures, not packaged/live installations.
 - All baseline harness findings are verified (QA-013, carrying QA-102 probes from QA-011); earlier failed attempts and reports remain historical evidence. Baseline browser suites previously passed61/61 outside sandbox; source/reports classify that as copied framework-dependent Release fixture, not a packaged release.
@@ -127,5 +127,5 @@ No open blocking findings. Verified, duplicate and deferred history is in findin
 - Findings: every finding triaged; no blocking or required deferred behavior remains. ANALYSIS141 is nonblocking and reconsidered only on future reader profiling/heading-lookup work.
 - Hygiene: QA019 covers all new images and current text; QA020 covers final docs/report delta. Main post-report privacy search has zero sensitive candidates; new tracking additions are checked again before each commit.
 - Limits: immutable baseline Edge version unavailable; final Chrome158 and paired same-Chrome computed probes establish stable styling. Synthetic transition sampling is explicitly limited; stable genuine changed/removed states are visually accepted. No packaged/live installation acceptance is claimed or required here.
-- Commit: pending the scoped local implementation checkpoint; archive, publication, installation and push are separate operations.
-- Tasks:29/30 accepted;7.5 awaits recording the actual scoped commit. No source or feature work remains.
+- Commit: scoped implementation checkpoint `b2f8ec22effe6dc40982be926949961bff736f57` on `change/extract-dashboard-reader`; the following tracking-only commit records this assessment. Archive, publication, installation and push remain separate operations.
+- Tasks:30/30 complete;7.5 records the actual accepted implementation checkpoint and current reports. No required source, migration, testing or feature work remains. ANALYSIS141 is the documented nonblocking follow-up.
