@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md) and the [roadmap](../../../docs/roadmaps/dashboard-modernization.md). Baseline source is local `main` at `d7d11a3`. `AppStore` already owns display, catalog, clock, navigation, activity, feedback, Daily, History, Ongoing, shared time refresh and search. `App` still owns the reader, inbox/read-summary loaders, preferences, detail drawer and the live host callbacks.
+See [proposal.md](proposal.md) and the [roadmap](../../../../docs/roadmaps/dashboard-modernization.md). Baseline source is local `main` at `d7d11a3`. `AppStore` already owns display, catalog, clock, navigation, activity, feedback, Daily, History, Ongoing, shared time refresh and search. `App` still owns the reader, inbox/read-summary loaders, preferences, detail drawer and the live host callbacks.
 
 Observed coupling that this extraction must preserve:
 

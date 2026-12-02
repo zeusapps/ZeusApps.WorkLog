@@ -1,6 +1,6 @@
 # Tasks
 
-Prerequisite: the completed Ongoing extraction is present at baseline `d7d11a3`. Follow [design.md](design.md), the shared [roadmap](../../../docs/roadmaps/dashboard-modernization.md) and the delegated repository workflow. This checklist authorizes no implementation by itself. Shell extraction is a separate follow-up.
+Prerequisite: the completed Ongoing extraction is present at baseline `d7d11a3`. Follow [design.md](design.md), the shared [roadmap](../../../../docs/roadmaps/dashboard-modernization.md) and the delegated repository workflow. This checklist authorizes no implementation by itself. Shell extraction is a separate follow-up.
 
 This change has `skip_specs: true`; existing `openspec-browser`, `document-feedback` and `work-dashboard` requirements govern acceptance. Preserve assertions in substance and both existing browser suites unchanged. Each completed implementation group and the completion target require both independent role reports on the current target, with all findings triaged; use the workflow's lighter tier for isolated harness/docs corrections. Required checks are included in a later apply authorization.
 

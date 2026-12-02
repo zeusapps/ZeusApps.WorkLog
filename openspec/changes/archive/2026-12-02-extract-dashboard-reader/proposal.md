@@ -2,7 +2,7 @@
 
 ## Why
 
-After the Ongoing extraction, the document reader, review/read state, activity detail and preference persistence still share `App` with startup and shell markup. This is step 5 of the [dashboard modernization roadmap](../../../docs/roadmaps/dashboard-modernization.md): separate those responsibilities without changing the recently stabilized reading and live-refresh behavior.
+After the Ongoing extraction, the document reader, review/read state, activity detail and preference persistence still share `App` with startup and shell markup. This is step 5 of the [dashboard modernization roadmap](../../../../docs/roadmaps/dashboard-modernization.md): separate those responsibilities without changing the recently stabilized reading and live-refresh behavior.
 
 ## What Changes
 

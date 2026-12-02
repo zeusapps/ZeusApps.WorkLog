@@ -80,7 +80,7 @@ These apply to every step unless a change records a justified exception.
 | 2 | [`extract-dashboard-daily-view`](../../openspec/changes/archive/2026-11-15-extract-dashboard-daily-view/proposal.md) | `withDaily` and `withFeedback` slices, `DailyView`, the shared `TicketList`; fail-loud installers | done (2026-11-15) |
 | 3 | [`extract-dashboard-history-view`](../../openspec/changes/archive/2026-11-28-extract-dashboard-history-view/proposal.md) | History range, timezone, timeline, search, `HistoryView` | done (2026-11-21) |
 | 4 | `extract-dashboard-ongoing-view` | Ongoing rows, board order and drag/drop, review inbox, `OngoingView` | done (2026-11-30) |
-| 5 | [`extract-dashboard-reader`](../../openspec/changes/extract-dashboard-reader/proposal.md) | `withSession`, `withPreferences`, `withReviewState`, `withReader`, `withDetail`; `ReaderOverlay` and `DetailDrawer` with component-owned DOM and styles | done |
+| 5 | [`extract-dashboard-reader`](../../openspec/changes/archive/2026-12-02-extract-dashboard-reader/proposal.md) | `withSession`, `withPreferences`, `withReviewState`, `withReader`, `withDetail`; `ReaderOverlay` and `DetailDrawer` with component-owned DOM and styles | done |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
 | 7 | `make-dashboard-installable` | Web app manifest, service worker, "WorkLog is not running" screen | planned |
 
