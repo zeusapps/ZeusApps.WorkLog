@@ -4,7 +4,7 @@ import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
 import { By } from "@angular/platform-browser";
-import { seed, seedLiveSnapshot, setNow } from "./state/app-store.testing";
+import { seed, seedLiveSnapshot, setNow, seedCoordinatorDataLoaded } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { DailyView } from "./views/daily-view";
 import { LiveSyncService } from "./state/live-sync";
@@ -81,11 +81,11 @@ function setup(options: { daily?: DailyDigest; query?: Record<string, string>; f
   } as Catalog;
   const served = { catalog };
   seed({ catalog: catalog });
-  app.ready.set(true);
+  app.store.setReady(true);
   seed({ activityScope: "[]" });
   seed({ activity: [activity("add-work-dashboard", daysAgo(1)), activity("quiet-one", daysAgo(20))] });
   seed({ ongoing: [row("exp-identity", "DEP-1240", [dep1240], hoursAgo(2))], ongoingScope: "[]" });
-  app["dataLoaded"] = true;
+  seedCoordinatorDataLoaded();
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input);
     calls.push({ path, method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined });

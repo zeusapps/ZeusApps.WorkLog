@@ -32,7 +32,7 @@ function setup(url = "/ongoing") {
     repositories: [{ id: "github.com/acme/api", label: "api" }], sources: [], changes: [change("recent"), change("old"), change("never")],
     launchRepository: null, revision: "1", notices: [], journalSnapshot: 0,
   } as Catalog });
-  app.ready.set(true);
+  app.store.setReady(true);
   return { app, fixture, element: fixture.nativeElement as HTMLElement };
 }
 afterEach(() => {

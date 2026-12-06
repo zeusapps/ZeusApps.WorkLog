@@ -65,7 +65,7 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
     launchRepository: null, revision: "1", notices: [], journalSnapshot: 3,
   } as Catalog;
   seed({ catalog: catalog });
-  app.ready.set(true);
+  app.store.setReady(true);
   seed({ activityScope: "[]" });
   seed({ activity: [activity("busy", 1), activity("second", 4)] });
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {

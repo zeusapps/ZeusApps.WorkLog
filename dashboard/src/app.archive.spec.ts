@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App } from "./app";
+import { DashboardCoordinator } from "./dashboard-coordinator";
 import { AppStore } from "./state/app-store";
 import { ArchiveView } from "./views/archive-view";
 import type { Catalog, Change, DocumentContent } from "./models";
@@ -79,7 +80,7 @@ describe("Archive view and Open in editor", () => {
   it("keeps the name filter and the filtered list when the view switches away and back", async () => {
     const { app, fixture } = setup();
     seed({ selectedRepos: ["r"] });
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "archive" });
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -131,16 +132,21 @@ describe("Archive view and Open in editor", () => {
       calls.push({ path: String(path), body: JSON.parse(options!.body as string) });
       return calls.length === 1 ? new Response(null, { status: 204 }) : Response.json({ error: "Could not open Cursor. Choose another editor." }, { status: 503 });
     });
-    await app.openInEditor({ sourceId: "s", change: "old", path: "design.md", variant: "v-old" }, 11);
+    const coordinator = TestBed.inject(DashboardCoordinator);
+    await coordinator.openInEditor({ sourceId: "s", change: "old", path: "design.md", variant: "v-old" }, 11);
     expect(calls[0]).toEqual({
       path: "/api/open",
       body: { document: { sourceId: "s", change: "old", path: "design.md", variant: "v-old" }, line: 11, editor: "vscode" },
     });
     expect(app.notice()).toBe("");
     TestBed.inject(AppStore).setEditorPreference("cursor");
-    await app.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 0);
+    await coordinator.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 0);
     expect((calls[1].body as { editor: string }).editor).toBe("cursor");
     expect(app.notice()).toBe("Could not open Cursor. Choose another editor.");
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(Response.json({ error: "Authorization expired." }, { status: 401 }));
+    await coordinator.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 4);
+    expect(app.store.error()).toBe("Authorization expired.");
+    expect(app.unauthorized()).toBe(true);
     fixture.destroy();
   });
 

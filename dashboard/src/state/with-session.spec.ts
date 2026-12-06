@@ -30,6 +30,17 @@ class FakeHubConnection implements HubConnectionLike {
 afterEach(() => TestBed.resetTestingModule());
 
 describe("withSession", () => {
+  it("keeps shell readiness, retry, and version presentation behind session intents", () => {
+    const store = TestBed.inject(AppStore);
+    expect(store.ready()).toBe(false);
+    expect(store.startupRetrying()).toBe(false);
+    expect(store.versionLabel()).toBe("");
+    store.setStartupRetrying(true);
+    store.setVersionLabel("test-version");
+    store.setReady(true);
+    expect([store.ready(), store.startupRetrying(), store.versionLabel()]).toEqual([true, true, "test-version"]);
+  });
+
   it("installs one live host and one NewestLoads configuration, and rejects duplicate shell adapters", () => {
     const store = TestBed.inject(AppStore);
     const live = TestBed.inject(LiveSyncService);

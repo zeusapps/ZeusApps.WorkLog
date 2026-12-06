@@ -5,6 +5,9 @@ import { defaultRange, effectiveRange, HistoryRange, normalizeRange, validDate, 
 import { Preferences, Row, Timeline, TimelineQuery } from "../models";
 import { NewestLoads } from "./newest-loads";
 import { ViewName } from "./with-view-state";
+import { injectStoreSelf } from "./app-store";
+
+type HistorySession = { sessionDisposed(): boolean };
 
 /** History's persistent-view state. Search remains application-wide and has its own owner. */
 export function withHistory() {
@@ -44,8 +47,9 @@ export function withHistory() {
         return selected.length === 1 ? store.repositoryLabel(selected[0]) : selected.length + " repositories";
       }),
     })),
-    withMethods((store, loads = inject(NewestLoads)) => {
+    withMethods((store, loads = inject(NewestLoads), current = injectStoreSelf<HistorySession>()) => {
       let epoch = 0;
+      let restoreEpoch = 0;
       let morePending = false;
 
       function query(): TimelineQuery {
@@ -147,11 +151,13 @@ export function withHistory() {
           return value;
         },
         restoreHistory(preferences: Preferences["history"] | undefined, configuredTimezone: string): Promise<void> {
+          const mine = ++restoreEpoch;
           return (async () => {
             const savedZone = validTimezone(preferences?.timezone) &&
               (preferences!.timezone === configuredTimezone || await serverAcceptsTimezone(preferences!.timezone!).catch(() => true))
               ? preferences!.timezone!
               : undefined;
+            if (mine !== restoreEpoch || current().sessionDisposed()) return;
             store.setTimezone(savedZone ?? configuredTimezone);
             patchState(store, {
               historyRememberedTimezone: savedZone ?? null,
@@ -224,7 +230,7 @@ export function withHistory() {
         async loadHistory(more = false): Promise<boolean> {
           return loads.run(more ? "history-more" : "history", (newest) => loadHistoryNow(newest, more));
         },
-        invalidateHistoryLoads() { epoch++; morePending = false; patchState(store, { historyLoading: false }); },
+        invalidateHistoryLoads() { epoch++; restoreEpoch++; morePending = false; patchState(store, { historyLoading: false }); },
       };
 
       async function loadHistoryNow(newest: (error?: unknown) => Promise<boolean>, more: boolean): Promise<boolean> {

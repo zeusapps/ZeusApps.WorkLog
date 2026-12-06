@@ -1,0 +1,55 @@
+Before analysis
+HEAD: a3048975208dea3fe4fde1f500796c2bebc03a52
+Baseline: a3048975208dea3fe4fde1f500796c2bebc03a52
+Paths: dashboard/src
+Manifest (A added, M modified, D deleted, ? untracked):
+  ? dashboard/src/dashboard-coordinator.spec.ts
+  ? dashboard/src/dashboard-coordinator.ts
+  M dashboard/src/app.archive.spec.ts
+  M dashboard/src/app.board.spec.ts
+  M dashboard/src/app.daily.spec.ts
+  M dashboard/src/app.links.spec.ts
+  M dashboard/src/app.live-status.spec.ts
+  M dashboard/src/app.reader-position.spec.ts
+  M dashboard/src/app.reliability.spec.ts
+  M dashboard/src/app.reviews.spec.ts
+  M dashboard/src/app.ts
+  M dashboard/src/state/app-store.testing.ts
+  M dashboard/src/state/with-history.spec.ts
+  M dashboard/src/state/with-history.ts
+  M dashboard/src/state/with-session.spec.ts
+  M dashboard/src/state/with-session.ts
+Tracked diff SHA-256: 7e3fa53dd1476f13996b0fa085210ef36e2fc189d99c5be6ae2dc1d0d8247761
+Untracked file SHA-256:
+  79a7a6eb4ba861a0346f136cca243e687127f83bcf74eabefc230333b74d967a  dashboard/src/dashboard-coordinator.spec.ts
+  b31191959456fd6ecd148219ced6104a69886dfd306774a8ffa2b4f9e6661ebf  dashboard/src/dashboard-coordinator.ts
+Summary: head=a304897 baseline=a304897 files=16 diff=7e3fa53dd147 untracked=2/afea60c4084f
+
+After analysis
+HEAD: a3048975208dea3fe4fde1f500796c2bebc03a52
+Baseline: a3048975208dea3fe4fde1f500796c2bebc03a52
+Paths: dashboard/src
+Manifest (A added, M modified, D deleted, ? untracked):
+  ? dashboard/src/dashboard-coordinator.spec.ts
+  ? dashboard/src/dashboard-coordinator.ts
+  M dashboard/src/app.archive.spec.ts
+  M dashboard/src/app.board.spec.ts
+  M dashboard/src/app.daily.spec.ts
+  M dashboard/src/app.links.spec.ts
+  M dashboard/src/app.live-status.spec.ts
+  M dashboard/src/app.reader-position.spec.ts
+  M dashboard/src/app.reliability.spec.ts
+  M dashboard/src/app.reviews.spec.ts
+  M dashboard/src/app.ts
+  M dashboard/src/state/app-store.testing.ts
+  M dashboard/src/state/with-history.spec.ts
+  M dashboard/src/state/with-history.ts
+  M dashboard/src/state/with-session.spec.ts
+  M dashboard/src/state/with-session.ts
+Tracked diff SHA-256: 7e3fa53dd1476f13996b0fa085210ef36e2fc189d99c5be6ae2dc1d0d8247761
+Untracked file SHA-256:
+  79a7a6eb4ba861a0346f136cca243e687127f83bcf74eabefc230333b74d967a  dashboard/src/dashboard-coordinator.spec.ts
+  b31191959456fd6ecd148219ced6104a69886dfd306774a8ffa2b4f9e6661ebf  dashboard/src/dashboard-coordinator.ts
+Summary: head=a304897 baseline=a304897 files=16 diff=7e3fa53dd147 untracked=2/afea60c4084f
+
+Comparison: exact equality.

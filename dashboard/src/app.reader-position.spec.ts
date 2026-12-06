@@ -21,7 +21,7 @@ function setup() {
   const app = fixture.componentInstance;
   fixture.detectChanges();
   seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
-  app.ready.set(true);
+  app.store.setReady(true);
   return { app, fixture };
 }
 /** A scroll pane that clamps like a browser would not: it keeps exactly the value assigned. */

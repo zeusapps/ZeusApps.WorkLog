@@ -34,6 +34,9 @@ export function withSession() {
     withState({
       error: "",
       sessionIsDisposed: false,
+      ready: false,
+      startupRetrying: false,
+      versionLabel: "",
     }),
     withMethods((store, liveSync = inject(LiveSyncService)) => {
       let shellAdapter: SessionShellAdapter | undefined;
@@ -58,6 +61,9 @@ export function withSession() {
         clearError() {
           patchState(store, { error: "" });
         },
+        setReady(ready: boolean) { patchState(store, { ready }); },
+        setStartupRetrying(startupRetrying: boolean) { patchState(store, { startupRetrying }); },
+        setVersionLabel(versionLabel: string) { patchState(store, { versionLabel }); },
         sessionDisposed() {
           return disposed;
         },

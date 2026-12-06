@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { Router } from "@angular/router";
+import { NavigationEnd, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { App, documentLimit, positionLimit } from "./app";
+import { DashboardCoordinator } from "./dashboard-coordinator";
 import { seed, seedLiveSnapshot, setNow, bumpNavigationEpoch } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
@@ -156,9 +157,20 @@ const puts = (server: ReturnType<typeof setup>["server"]) =>
   server.calls.filter((c) => c.path === "/api/state" && c.method === "PUT");
 
 describe("history range", () => {
+  it("starts through the App view lifecycle adapter exactly once", async () => {
+    const { app, fixture } = setup();
+    const coordinator = TestBed.inject(DashboardCoordinator);
+    const start = vi.spyOn(coordinator, "start").mockResolvedValue();
+    vi.spyOn(App.prototype, "ngAfterViewInit").mockRestore();
+    fixture.detectChanges();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(app.ready()).toBe(false);
+    fixture.destroy();
+  });
+
   it("recreates History from store state and routes selected work into the shell detail and reader", async () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     const store = TestBed.inject(AppStore);
     const row: Row = {
       id: "work-1", repository: "r", title: "History work", status: "in_progress", firstAt: "2026-10-27T10:00:00Z", startedAt: null,
@@ -236,7 +248,7 @@ describe("history range", () => {
       history: { from: "2026-01-01", to: "2026-01-31", timezone: "UTC", groupBy: "ticket", scale: "day" },
     };
     setNow(() => new Date("2026-10-24T12:00:00Z"));
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     expect(TestBed.inject(AppStore).historyRange()).toEqual({ kind: "relative", days: 30 });
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-25", "2026-10-24"]);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
@@ -254,7 +266,7 @@ describe("history range", () => {
   it("shows the server's version label in the footer", async () => {
     const { app, server, fixture } = setup();
     server.info = { timezone: "UTC", version: "0.3.9001 dev 50df7b8 (2026-10-28 09:12 UTC)" } as typeof server.info;
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector(".page-footer .version-label")?.textContent).toBe(
       "0.3.9001 dev 50df7b8 (2026-10-28 09:12 UTC)",
@@ -264,7 +276,7 @@ describe("history range", () => {
 
   it("shows no version label when the server sends none", async () => {
     const { app, fixture } = setup();
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     fixture.detectChanges();
     expect(app.versionLabel()).toBe("");
     expect(fixture.nativeElement.querySelector(".version-label")).toBeNull();
@@ -280,7 +292,7 @@ describe("history range", () => {
         ? Response.json({ error: "Launch token expired." }, { status: 401 })
         : serve(input, options));
 
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
 
     expect(server.calls.filter((call) => call.path === "/api/info")).toHaveLength(1);
     expect(app.ready()).toBe(true);
@@ -299,7 +311,7 @@ describe("history range", () => {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     });
 
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
 
     expect(requests).toEqual(["/api/bootstrap", "/api/info"]);
     expect(app.ready()).toBe(false);
@@ -318,14 +330,14 @@ describe("history range", () => {
       return serve(input, options);
     });
 
-    await Promise.all([app["start"](), app["start"]()]);
+    await Promise.all([TestBed.inject(DashboardCoordinator).start(), TestBed.inject(DashboardCoordinator).start()]);
 
     expect(catalogCalls).toBe(1);
     expect(app.ready()).toBe(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain("Could not open your workspace");
     expect(fixture.nativeElement.textContent).toContain("Retry");
-    await app.retryStartup();
+    await TestBed.inject(DashboardCoordinator).retryStartup();
     expect(app.ready()).toBe(true);
     fixture.destroy();
   });
@@ -349,13 +361,13 @@ describe("history range", () => {
     });
     const interval = vi.spyOn(globalThis, "setInterval");
 
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     expect(app.ready()).toBe(false);
     expect(app.error()).toContain("Failed to fetch");
     expect(window.location.hash).toBe("");
 
-    const retry = app.retryStartup();
-    const duplicateRetry = app.retryStartup();
+    const retry = TestBed.inject(DashboardCoordinator).retryStartup();
+    const duplicateRetry = TestBed.inject(DashboardCoordinator).retryStartup();
     expect(bootstrapCalls).toBe(2);
     expect(tokens).toEqual(["retryable-token", "retryable-token"]);
     finishBootstrap(Response.json({}));
@@ -369,7 +381,7 @@ describe("history range", () => {
 
   it("does not write dates when History loads and saves the timezone only after the user chose it", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     await app.loadHistory();
     await app.loadHistory();
@@ -390,7 +402,7 @@ describe("history range", () => {
 
   it("rejects an invalid timezone inline without querying or remembering it", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     await app.loadHistory();
     server.calls.length = 0;
@@ -407,7 +419,7 @@ describe("history range", () => {
     const { app, server, fixture } = setup();
     server.rejectedZones = ["+02:00"];
     expect(validTimezone("+02:00")).toBe(true);
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     await app.loadHistory();
     const before = TestBed.inject(AppStore).historyTimeline();
@@ -432,7 +444,7 @@ describe("history range", () => {
 
   it("invalidates a delayed History response when the application shell is destroyed", async () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     let finish!: (response: Response) => void;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -451,7 +463,7 @@ describe("history range", () => {
     const { app, server, fixture } = setup();
     server.rejectedZones = ["America/Ciudad_Juarez"];
     server.state = { schemaVersion: 1, history: { timezone: "America/Ciudad_Juarez" } };
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     expect(app.timezone).toBe("UTC");
     await app["persist"]();
     expect(puts(server)[0].body.history).not.toHaveProperty("timezone");
@@ -462,7 +474,7 @@ describe("history range", () => {
     const { app, server, fixture } = setup();
     server.timelineFailure = { status: 503, error: "Journal unavailable." };
     server.state = { schemaVersion: 1, history: { timezone: "Europe/Warsaw" } };
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     expect(app.ready()).toBe(true);
     expect(TestBed.inject(AppStore).timeRefreshRunning()).toBe(true);
     expect(app.timezone).toBe("Europe/Warsaw");
@@ -475,7 +487,7 @@ describe("history range", () => {
     const { app, server, fixture } = setup();
     server.timelineFailure = { status: 400, error: "Something else is wrong." };
     server.state = { schemaVersion: 1, history: { timezone: "Europe/Warsaw" } };
-    await app["start"]();
+    await TestBed.inject(DashboardCoordinator).start();
     expect(app.ready()).toBe(true);
     expect(app.timezone).toBe("Europe/Warsaw");
     await acceptHistoryTimezone(app, "Asia/Tokyo");
@@ -486,7 +498,7 @@ describe("history range", () => {
 
   it("rejects a range whose start follows its end before querying", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     server.calls.length = 0;
     const before = TestBed.inject(AppStore).historyRange();
@@ -506,7 +518,7 @@ describe("history range", () => {
 
   it("keeps a focused day transient so the remembered range survives", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
     app["evaluate"]();
     TestBed.inject(AppStore).selectHistoryPreset(90);
@@ -521,6 +533,77 @@ describe("history range", () => {
     await TestBed.inject(AppStore).loadHistory();
     expect(TestBed.inject(AppStore).historyFocusedDay()).toBeNull();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-07-30", "2026-10-27"]);
+    fixture.destroy();
+  });
+});
+
+describe("coordinator teardown boundaries", () => {
+  it("ignores a delayed bootstrap completion after session disposal", async () => {
+    const { app, fixture, server } = setup();
+    window.history.replaceState(null, "", "/ongoing#connect=one-shot");
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { finish = resolve; });
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      String(input) === "/api/bootstrap" ? pending : Promise.reject(new Error("Unexpected request after disposal")),
+    );
+    const start = TestBed.inject(DashboardCoordinator).start();
+    await Promise.resolve();
+    TestBed.inject(AppStore).disposeSession();
+    finish(Response.json({}));
+    await start;
+
+    expect(app.ready()).toBe(false);
+    expect(app.startupRetrying()).toBe(false);
+    expect(server.calls).toEqual([]);
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
+  it("does not publish catalog, preferences, or startup completion after parallel loads finish post-disposal", async () => {
+    const { app, fixture, server } = setup();
+    const originalCatalog = app.store.catalog();
+    let finishCatalog!: (response: Response) => void;
+    const pendingCatalog = new Promise<Response>((resolve) => { finishCatalog = resolve; });
+    const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation((input, options) =>
+      String(input) === "/api/catalog" ? pendingCatalog : serve(input, options),
+    );
+    const start = TestBed.inject(DashboardCoordinator).start();
+    await Promise.resolve();
+    TestBed.inject(AppStore).disposeSession();
+    finishCatalog(Response.json({ ...server.catalog, revision: "late" }));
+    await start;
+
+    expect(app.store.catalog()).toBe(originalCatalog);
+    expect(app.versionLabel()).toBe("");
+    expect(app.ready()).toBe(false);
+    expect(server.count("/api/timeline")).toBe(0);
+    fixture.destroy();
+  });
+
+  it("does not activate a live scope when visibility resume completes after disposal", async () => {
+    const { app, fixture } = setup();
+    app.store.setReady(true);
+    const live = TestBed.inject(LiveSyncService);
+    let finish!: () => void;
+    vi.spyOn(live, "resume").mockImplementation(() => new Promise<boolean>((resolve) => { finish = () => resolve(true); }));
+    const activate = vi.spyOn(TestBed.inject((await import("./dashboard-coordinator")).DashboardCoordinator), "activateLiveScope");
+    const visible = app.visibilityChanged();
+    await Promise.resolve();
+    app.store.disposeSession();
+    finish();
+    await visible;
+    expect(activate).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it("unsubscribes the sole router listener so late navigation events cannot start work", () => {
+    const { app, fixture, events, server } = setup();
+    expect(events.observers).toHaveLength(1);
+    app.store.disposeSession();
+    events.next(new NavigationEnd(1, "/history", "/history"));
+    expect(events.observers).toHaveLength(0);
+    expect(server.calls).toEqual([]);
     fixture.destroy();
   });
 });
@@ -548,7 +631,7 @@ describe("bounded preferences", () => {
 
   it("reports repeated save failures once, without the global error", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     server.stateStatus = 413;
     await app["persist"]();
     expect(app.preferencesNotice()).toContain("could not be saved");
@@ -591,7 +674,7 @@ describe("shared Search shell teardown", () => {
 
 describe("revision-driven updates", () => {
   async function open(app: App, server: ReturnType<typeof setup>["server"], clock: { now: Date }) {
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => clock.now);
     app["evaluate"]();
     seedLiveSnapshot(server.catalog.journalSnapshot);
@@ -631,7 +714,7 @@ describe("revision-driven updates", () => {
 
     it("ends Live with no new revision when a scope change reloads the reviews during a live reconcile", async () => {
       const { app, fixture } = setup();
-      app.ready.set(true);
+      app.store.setReady(true);
       primeLiveRevision(app);
       stubLive(app);
       const held = holdFirst("/api/reviews");
@@ -651,7 +734,7 @@ describe("revision-driven updates", () => {
 
     it("still fails the reconcile when the newer call genuinely fails", async () => {
       const { app, fixture } = setup();
-      app.ready.set(true);
+      app.store.setReady(true);
       primeLiveRevision(app);
       stubLive(app);
       const held = holdFirst("/api/reviews", () => Response.json({ error: "Reviews are unavailable." }, { status: 500 }));
@@ -670,7 +753,7 @@ describe("revision-driven updates", () => {
 
     it("sets App authorization state for a superseded search when the replacement is unauthorized", async () => {
       const { app, fixture } = setup();
-      app.ready.set(true);
+      app.store.setReady(true);
       stubLive(app);
       const store = TestBed.inject(AppStore);
       store.setSearchText("needle");
@@ -690,7 +773,7 @@ describe("revision-driven updates", () => {
 
     it("sets App authorization state for a search superseded by a cleared query", async () => {
       const { app, fixture } = setup();
-      app.ready.set(true);
+      app.store.setReady(true);
       stubLive(app);
       const store = TestBed.inject(AppStore);
       store.setSearchText("needle");
@@ -710,7 +793,7 @@ describe("revision-driven updates", () => {
       const { app, fixture } = setup();
       const clock = { now: new Date("2026-10-27T10:00:00Z") };
       seed({ view: "history" });
-      app.ready.set(true);
+      app.store.setReady(true);
       setNow(() => clock.now);
       app["evaluate"]();
       await app.loadHistory();
@@ -773,7 +856,7 @@ describe("revision-driven updates", () => {
   it("settles the startup Snapshot and keeps duplicate checkpoints Live", async () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => clock.now);
     seed({ view: "history" });
     app["evaluate"]();
@@ -808,7 +891,7 @@ describe("revision-driven updates", () => {
   it("uses one Daily read for the initial Snapshot, overlapping activation, and journal or digest revisions", async () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => clock.now);
     seed({ view: "daily" });
     app["evaluate"]();
@@ -871,7 +954,7 @@ describe("revision-driven updates", () => {
 
   it("keeps Daily journal and digest revisions pending when the single Daily read fails", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "daily" });
     app["evaluate"]();
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
@@ -910,7 +993,7 @@ describe("revision-driven updates", () => {
 
   it("does not publish a superseded Daily response while the latest selected day is pending", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
@@ -964,7 +1047,7 @@ describe("revision-driven updates", () => {
     async (scopeChange) => {
       const { app, server, fixture } = setup();
       const clock = { now: new Date("2026-03-28T23:59:59.000Z") };
-      app.ready.set(true);
+      app.store.setReady(true);
       setNow(() => clock.now);
       seed({ view: "daily" });
       seed({ dailyDay: "2026-03-25" });
@@ -1034,7 +1117,7 @@ describe("revision-driven updates", () => {
 
   it("drains the latest Daily scope after a stale error and keeps a current authorization failure real", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
     app["evaluate"]();
@@ -1086,7 +1169,7 @@ describe("revision-driven updates", () => {
 
   it("loads Daily once when the active view changes after journal and digest updates", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "history" });
     app["evaluate"]();
     vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
@@ -1133,7 +1216,7 @@ describe("revision-driven updates", () => {
   it("does not lose the reads revision when a same-document baseline response overlaps a document refresh", async () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => clock.now);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     expect(app.store.document()?.revision).toBe(server.document.revision);
@@ -1176,7 +1259,7 @@ describe("revision-driven updates", () => {
 
   it("keeps a comment draft and pending revisions when the baseline retry fails", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Unsaved comment" });
     primeLiveRevision(app);
@@ -1217,7 +1300,7 @@ describe("revision-driven updates", () => {
 
   it("releases reader focus captures after failed document and baseline requests", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ selectedChange: change });
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     fixture.detectChanges();
@@ -1249,7 +1332,7 @@ describe("revision-driven updates", () => {
 
   it("releases a captured navigation element when its queued render restore becomes stale", async () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ selectedChange: change });
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1268,7 +1351,7 @@ describe("revision-driven updates", () => {
 
   it("does not schedule through a detached document host or cancel the newer host capture", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ selectedChange: change });
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1316,7 +1399,7 @@ describe("revision-driven updates", () => {
 
   it("does not revive the same adapter object for a baseline read started in its old attachment", async () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
@@ -1354,7 +1437,7 @@ describe("revision-driven updates", () => {
 
   it("does not publish an initial baseline response after its document is closed", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     let finishBaseline!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -1375,7 +1458,7 @@ describe("revision-driven updates", () => {
 
   it("does not let an older initial baseline overwrite the document opened after it", async () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     const held: { path: string; resolve: (response: Response) => void }[] = [];
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -1403,7 +1486,7 @@ describe("revision-driven updates", () => {
 
   it("does not publish or auto-mark an initial baseline after authorization loss", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     let finishBaseline!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -1425,7 +1508,7 @@ describe("revision-driven updates", () => {
 
   it("rejects an old selection baseline and follows up for the newer logical document", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
@@ -1464,7 +1547,7 @@ describe("revision-driven updates", () => {
 
   it("reconciles a newer selected document after an overlapped baseline is superseded", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
@@ -1501,7 +1584,7 @@ describe("revision-driven updates", () => {
 
   it("reconciles a documents-only revision after navigation and an identical checkpoint", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
@@ -1542,7 +1625,7 @@ describe("revision-driven updates", () => {
 
   it("does not steal focus or scroll changed while a read baseline is loading", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Draft" });
     seed({ selection: { start: 0, end: 5, text: "Design" } });
@@ -1580,7 +1663,7 @@ describe("revision-driven updates", () => {
 
   it("keeps a newer connected input focused when the delayed reader-focus restore runs", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ selection: { start: 0, end: 5, text: "Design" } });
     fixture.detectChanges();
@@ -1613,7 +1696,7 @@ describe("revision-driven updates", () => {
 
   it("releases foreground revision waiters and ignores a catalog response after destruction", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ saving: true });
     let finishCatalog!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1665,7 +1748,7 @@ describe("revision-driven updates", () => {
       observationCount: 1, visibleCount: 1, clippedStart: false,
     };
 
-    const starting = app["start"]().finally(() => { startupFinished = true; });
+    const starting = TestBed.inject(DashboardCoordinator).start().finally(() => { startupFinished = true; });
     await vi.waitFor(() => expect(releaseState).toBeTypeOf("function"));
     fixture.destroy();
     deferLateReads = true;
@@ -1703,7 +1786,7 @@ describe("revision-driven updates", () => {
 
   it("does not request an Ongoing next page or unlinked entries after destruction during page one", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     server.calls.length = 0;
     let finishPage!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1726,7 +1809,7 @@ describe("revision-driven updates", () => {
 
   it("does not paginate or read unlinked entries after destruction during a later Ongoing page", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     server.calls.length = 0;
     let finishSecondPage!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1752,7 +1835,7 @@ describe("revision-driven updates", () => {
 
   it("stops revision follow-up after a protected reconciliation request returns 401", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     primeLiveRevision(app);
     server.calls.length = 0;
@@ -1782,7 +1865,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     const clock = { now: new Date("2026-10-27T10:00:00Z") };
     seed({ view: "history" });
-    app.ready.set(true);
+    app.store.setReady(true);
     setNow(() => clock.now);
     app["evaluate"]();
     await app.loadHistory();
@@ -1831,7 +1914,7 @@ describe("revision-driven updates", () => {
 
   it("retains document invalidation during comment saving and reads it after the save settles", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
     primeLiveRevision(app);
     server.document = { ...server.document, revision: "r2", text: "# Design\n\nSaved after external edit" };
@@ -1853,7 +1936,7 @@ describe("revision-driven updates", () => {
 
   it("shows an accessible paused status and preserves the last successful refresh", () => {
     const { app, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     TestBed.inject(LiveSyncService).setLiveStatus("paused");
     app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
     fixture.detectChanges();
@@ -1872,7 +1955,7 @@ describe("revision-driven updates", () => {
   describe("connection status inside the open reader", () => {
     async function openReader() {
       const ctx = setup();
-      ctx.app.ready.set(true);
+      ctx.app.store.setReady(true);
       await ctx.app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
       ctx.fixture.detectChanges();
       return ctx;
@@ -1943,7 +2026,7 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(start);
     const { app, server, fixture } = setup();
     setNow(() => new Date());
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ unlinked: [{
       id: "entry",
       repository: "r",
@@ -1970,7 +2053,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     setNow(() => new Date());
     app.timezone = "Europe/Warsaw";
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ activity: [{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }] });
     seed({ activityScope: "[]" });
     app["evaluate"]();
@@ -2003,7 +2086,7 @@ describe("revision-driven updates", () => {
     app.timezone = "Europe/Warsaw";
     seed({ view: "history" });
     TestBed.inject(AppStore).selectHistoryPreset(7);
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-23", "2026-03-29"]);
     expect(TestBed.inject(AppStore).nextTimeBoundary() - Date.now()).toBe(23 * 60 * 60 * 1000);
@@ -2051,7 +2134,7 @@ describe("revision-driven updates", () => {
     seed({ view: "history" });
     const store = TestBed.inject(AppStore);
     store.selectHistoryPreset(7);
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     const loadHistory = vi.spyOn(store, "loadHistory").mockResolvedValue(true);
     store.startTimeRefresh();
@@ -2092,7 +2175,7 @@ describe("revision-driven updates", () => {
     app.timezone = "Europe/Warsaw";
     seed({ view: "daily" });
     seed({ dailyDay: "2026-03-25" });
-    app.ready.set(true);
+    app.store.setReady(true);
     app["evaluate"]();
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
@@ -2164,7 +2247,7 @@ describe("revision-driven updates", () => {
 
   it("reevaluates a long-hidden Ongoing view before one authoritative resume while preserving its route and draft", async () => {
     const { app, server, fixture, hidden } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ view: "ongoing" });
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Keep this draft" });

@@ -1,0 +1,36 @@
+{
+  "probe": "startup saved-zone response after disposal",
+  "before": {
+    "timezone": "UTC",
+    "ready": false
+  },
+  "after": {
+    "timezone": "Europe/Warsaw",
+    "ready": false
+  },
+  "postDisposalWrites": [
+    {
+      "timezone": "Europe/Warsaw"
+    },
+    {
+      "historyRememberedTimezone": "Europe/Warsaw",
+      "historyTimezoneInput": "Europe/Warsaw",
+      "historyGroupBy": "ticket",
+      "historyTicket": "SYNTHETIC",
+      "historyTicketInput": "SYNTHETIC",
+      "historyScale": "day",
+      "historyRange": {
+        "kind": "relative",
+        "days": 30
+      }
+    },
+    {
+      "historyEvaluatedDate": "2026-12-06",
+      "historyFrom": "2026-11-07",
+      "historyTo": "2026-12-06",
+      "historyFromInput": "2026-11-07",
+      "historyToInput": "2026-12-06",
+      "historyRangeError": ""
+    }
+  ]
+}

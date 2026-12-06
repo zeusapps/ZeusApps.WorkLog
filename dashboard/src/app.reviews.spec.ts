@@ -3,6 +3,7 @@ import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { App } from "./app";
+import { DashboardCoordinator } from "./dashboard-coordinator";
 import { By } from "@angular/platform-browser";
 import { OngoingView } from "./views/ongoing-view";
 import { seed } from "./state/app-store.testing";
@@ -534,7 +535,7 @@ describe("updated since read", () => {
     const { app, server, fixture, ongoing } = setup();
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "tasks.md", 2, "Two"), item(archived, "design.md", 3, "Old")], unavailable: [] };
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
-    app.ready.set(true);
+    app.store.setReady(true);
     seed({ activityScope: "[]" });
     await app.refreshOverview();
     fixture.detectChanges();
@@ -557,7 +558,7 @@ describe("open review comments panel", () => {
       unavailable: ["demo/large.md: Document exceeds the 2 MiB read limit."],
     };
     seed({ selectedRepos: ["r"] });
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.loadReviews();
     expect(server.calls.find((c) => c.path === "/api/reviews")!.body).toEqual({ repositories: ["r"], scope: "all" });
     expect(ongoing().reviewTotal()).toBe(3);
@@ -588,7 +589,7 @@ describe("open review comments panel", () => {
     const { app, server, navigate, fixture } = setup();
     server.reviews = { items: [item(change, "design.md", 9, "Second")], unavailable: [] };
     await app.loadReviews();
-    await app.openReview(app.store.inbox()!.items[0]);
+    await TestBed.inject(DashboardCoordinator).openReview(app.store.inbox()!.items[0]);
     expect(navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({ source: "s", change: "demo", doc: "design.md", anchor: "note:9" });
     fixture.destroy();
   });
@@ -628,7 +629,7 @@ describe("open review comments panel", () => {
 
   it("refreshes the overview only when the document revision moves", async () => {
     const { app, server, fixture } = setup();
-    app.ready.set(true);
+    app.store.setReady(true);
     primeLiveRevision(app);
     for (let i = 0; i < 5; i++) await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(server.count("/api/reviews")).toBe(0);
@@ -645,7 +646,7 @@ describe("open review comments panel", () => {
   it("drops the comment from the overview after the agent removes its marker", async () => {
     const { app, server, fixture, ongoing } = setup();
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "design.md", 9, "Two")], unavailable: [] };
-    app.ready.set(true);
+    app.store.setReady(true);
     await app.loadReviews();
     primeLiveRevision(app);
     expect(ongoing().commentCount(change)).toBe(2);

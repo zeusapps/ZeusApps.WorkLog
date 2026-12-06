@@ -1,0 +1,47 @@
+Before analysis
+HEAD: a3048975208dea3fe4fde1f500796c2bebc03a52
+Baseline: a3048975208dea3fe4fde1f500796c2bebc03a52
+Paths: dashboard/src
+Manifest (A added, M modified, D deleted, ? untracked):
+  ? dashboard/src/dashboard-coordinator.ts
+  M dashboard/src/app.archive.spec.ts
+  M dashboard/src/app.board.spec.ts
+  M dashboard/src/app.daily.spec.ts
+  M dashboard/src/app.links.spec.ts
+  M dashboard/src/app.live-status.spec.ts
+  M dashboard/src/app.reader-position.spec.ts
+  M dashboard/src/app.reliability.spec.ts
+  M dashboard/src/app.reviews.spec.ts
+  M dashboard/src/app.ts
+  M dashboard/src/state/app-store.testing.ts
+  M dashboard/src/state/with-session.spec.ts
+  M dashboard/src/state/with-session.ts
+Tracked diff SHA-256: f2c8c4e38fa800af6240d102e9c9b94c92f240ef6f0f0e3696fd645ed5e6e6ef
+Untracked file SHA-256:
+  b31191959456fd6ecd148219ced6104a69886dfd306774a8ffa2b4f9e6661ebf  dashboard/src/dashboard-coordinator.ts
+Summary: head=a304897 baseline=a304897 files=13 diff=f2c8c4e38fa8 untracked=1/dd8dd38357cd
+
+After analysis
+HEAD: a3048975208dea3fe4fde1f500796c2bebc03a52
+Baseline: a3048975208dea3fe4fde1f500796c2bebc03a52
+Paths: dashboard/src
+Manifest (A added, M modified, D deleted, ? untracked):
+  ? dashboard/src/dashboard-coordinator.ts
+  M dashboard/src/app.archive.spec.ts
+  M dashboard/src/app.board.spec.ts
+  M dashboard/src/app.daily.spec.ts
+  M dashboard/src/app.links.spec.ts
+  M dashboard/src/app.live-status.spec.ts
+  M dashboard/src/app.reader-position.spec.ts
+  M dashboard/src/app.reliability.spec.ts
+  M dashboard/src/app.reviews.spec.ts
+  M dashboard/src/app.ts
+  M dashboard/src/state/app-store.testing.ts
+  M dashboard/src/state/with-session.spec.ts
+  M dashboard/src/state/with-session.ts
+Tracked diff SHA-256: f2c8c4e38fa800af6240d102e9c9b94c92f240ef6f0f0e3696fd645ed5e6e6ef
+Untracked file SHA-256:
+  b31191959456fd6ecd148219ced6104a69886dfd306774a8ffa2b4f9e6661ebf  dashboard/src/dashboard-coordinator.ts
+Summary: head=a304897 baseline=a304897 files=13 diff=f2c8c4e38fa8 untracked=1/dd8dd38357cd
+
+Comparison: exact equality.

@@ -3,6 +3,7 @@ import { patchState } from "@ngrx/signals";
 import { unprotected } from "@ngrx/signals/testing";
 import { ChangeActivity, Catalog } from "../models";
 import { AppStore } from "./app-store";
+import { DashboardCoordinator } from "../dashboard-coordinator";
 import { LiveSyncService } from "./live-sync";
 import type { LiveDomain, RevisionSnapshot } from "../live-updates";
 import { DASHBOARD_CLOCK } from "./with-clock";
@@ -106,6 +107,11 @@ export function seedLiveRevision(snapshot: RevisionSnapshot) {
   sync.revisionTracker.accept(snapshot);
   sync.revisionTracker.markApplied(snapshot.instance, snapshot, ["catalog", "documents", "journal", "digests", "reads"] satisfies LiveDomain[]);
   sync.seedSnapshot(snapshot.journal, snapshot.digests);
+}
+
+/** Seeds the coordinator's post-start data boundary without adding a production setter. */
+export function seedCoordinatorDataLoaded() {
+  (TestBed.inject(DashboardCoordinator) as unknown as { dataLoaded: boolean }).dataLoaded = true;
 }
 
 /** The time source object, for spying. */

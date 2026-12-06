@@ -83,6 +83,33 @@ describe("withHistory", () => {
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("does not publish saved History state when timezone validation completes after session disposal", async () => {
+    const { store } = setup();
+    store.setTimezone("UTC");
+    store.evaluateHistory();
+    const before = [store.timezone(), store.historyRememberedTimezone(), store.historyTimezoneInput(), store.historyTicket(), store.historyGroupBy(), store.historyScale(), store.historyRange(), store.historyFrom(), store.historyTo(), store.historyEvaluatedDate()];
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { finish = resolve; });
+    const fetch = vi.spyOn(globalThis, "fetch").mockReturnValue(pending);
+    const restore = store.restoreHistory({ timezone: "Europe/Warsaw", ticket: "DEP-12", groupBy: "repository", scale: "week", range: { kind: "relative", days: 7 } }, "UTC");
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    store.disposeSession();
+    finish(Response.json(page));
+    await restore;
+    expect([store.timezone(), store.historyRememberedTimezone(), store.historyTimezoneInput(), store.historyTicket(), store.historyGroupBy(), store.historyScale(), store.historyRange(), store.historyFrom(), store.historyTo(), store.historyEvaluatedDate()]).toEqual(before);
+  });
+
+  it("preserves configured-timezone fallback when the server rejects a saved timezone", async () => {
+    const { store } = setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ error: "Unknown reporting timezone." }, { status: 400 }));
+    await store.restoreHistory({ timezone: "Mars/Olympus", ticket: " DEP-12 ", scale: "week" }, "UTC");
+    expect(store.timezone()).toBe("UTC");
+    expect(store.historyRememberedTimezone()).toBeNull();
+    expect(store.historyTimezoneInput()).toBe("UTC");
+    expect(store.historyTicket()).toBe("DEP-12");
+    expect(store.historyScale()).toBe("week");
+  });
+
   it("clears the single host error on each History load and keeps the old result when a retry fails", async () => {
     const { store, report, clearError } = setup();
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(page)).mockResolvedValueOnce(Response.json({ error: "Journal unavailable." }, { status: 503 }));
