@@ -1,0 +1,20 @@
+Capture failed during startup-loading/light/1440: locator.waitFor: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('heading', { name: 'Opening your workspace' }) to be visible[22m
+
+{
+  "browser": {
+    "phase": "startup-loading/light/1440",
+    "pageErrors": [],
+    "failedRequests": [],
+    "url": "htt<local-path>",
+    "title": "WorkLog - Your work, in perspective",
+    "bodyText": "w\n.\nworklog\nYOUR LOCAL WORKSPACE\nWORKSPACE\n▦\nOngoing work\n4\n☼\nDaily\n◔\nWork history\n◫\nArchive\nREPOSITORIES\nAll repositories\nexample/bell-tower\nexample/board-demo\nexample/daily-demo\nexample/digest-demo\nexample/store-member\nexample/store-precedence\nexample/worklog\ngithub.com/example/links-demo\nlocal:links-demo-local\nPrivate by default\nStored on this device\nLOCAL\nWorkspace\n/\nOngoing work\n☾\nDark\nLocal journal\n↻\nME\nMAKE ROOM FOR FOCUS\nYour work, in motion.\n\nA clear view of what you are building, and the thinking behind it.\n\n◫\nexample/worklog\n⌄\n⚲\nActive changes\nAll changes\nArchived changes\nOPENSPEC\nActive changes\n4\nOpenSpec documents\n▦\nRecent work items\n23\nRecorded in the last 7 days\n◔\nIn progress\n17\nBoard cards with recorded work\n⇄\nDocument sources\n9\nOn this machine\n◫\nOpen review comments\n\nComments still present in change documents. Removing a comment's marker closes it.\n\nActive\nArchived\nAll\nVS Code\nCursor\nSystem default app\n1 open\nInline review comments\nActive\nexample/worklog\n1 comment\ndesign.md · 1\n“Write feedback where the agent already reads the design.”\nKeep comments beside their source passage.\nLine 7 ↗\nOpen in editor\nOngoing board\n\nColumns follow recorded work and ticked tasks. Order cards within a column to set your priorities.\n\nProposed\n0\n\nNothing proposed\n\nIn progress\n17\n◫\nActive change\n⋮⋮\nMove\nInline review comments\nexample/worklogworklog\n1 comment\nDesign ↗\nProposal ↗\nTasks ↗\nSpec ↗\nOpenSpec 1 / 3 tasks\nIn progress\nLatest 8 Dec 2026\n◫\nActive change\n⋮⋮\nMove\nActivity timeline\nexample/worklogworklog-worktree\nWL-142\nCopy ID\nDesign ↗\nProposal ↗\nTasks ↗\nSpec ↗\nOpenSpec 1 / 3 tasks\nIn progress\nLatest 7 Dec 2026\n◫\nActive change\n⋮⋮\nMove\nRepository filters\nexample/worklogworklog\nDesign ↗\nProposal ↗\nTasks ↗\nSpec ↗\nOpenSpec 1 / 3 tasks\nRecorded start\nLatest 5 Dec 2026\nTicket · no OpenSpec change\n⋮⋮\nMove\nWL-207\nexample/worklog\nWL-207\nCopy ID\nIn progress\nLatest 29 Nov 2026\nTicket · no OpenSpec change\n⋮⋮\nMove\nWL-247\nexample/worklog\nWL-247\nCopy ID\nIn progress\nLatest 29 Nov 202"
+  },
+  "server": {
+    "exitCode": null,
+    "signalCode": "SIGTERM",
+    "stdout": "htt<local-path>\r\n",
+    "stderr": ""
+  }
+}

@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { AppStore } from "./state/app-store";
 import { seed } from "./state/app-store.testing";
 
@@ -13,10 +13,10 @@ afterEach(() => {
 
 function setup() {
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: { events: new Subject(), navigate: vi.fn().mockResolvedValue(true), parseUrl: () => ({ queryParams: {} }), url: "/history" } }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const store = TestBed.inject(AppStore);
   seed({ detail: { id: "work-a", title: "DEP-12", repository: "local:one" } });
   fixture.detectChanges();
@@ -36,7 +36,7 @@ describe("DetailDrawer preparation", () => {
     fixture.destroy();
   });
 
-  it("uses App's one document keyboard dispatcher and preserves detail-first Escape handling", () => {
+  it("uses DashboardShell's one document keyboard dispatcher and preserves detail-first Escape handling", () => {
     const { fixture, store } = setup();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(store.detail()).toBeNull();

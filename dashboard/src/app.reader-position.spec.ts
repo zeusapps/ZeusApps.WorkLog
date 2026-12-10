@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import type { Catalog, DocumentContent } from "./models";
 import { seed } from "./state/app-store.testing";
 
@@ -14,10 +14,10 @@ const keyOf = (path: string) => `s:reader:${path}:v`;
 
 function setup() {
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: { events: new Subject(), navigate: vi.fn().mockResolvedValue(true), parseUrl: () => ({ queryParams: {} }), url: "/ongoing" } }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   fixture.detectChanges();
   seed({ catalog: { repositories: [], sources: [], changes: [], launchRepository: null, revision: "1", notices: [], journalSnapshot: 0 } as unknown as Catalog });
@@ -79,7 +79,7 @@ describe("reader position across a live read-baseline refresh", () => {
     await app.store.refreshOpenBaseline(app.store.navigationEpoch());
     vi.runAllTimers();
     expect(pane.scrollTop).toBe(700);
-    expect(app.preferences.positions![keyOf("design.md")]).toBe(700);
+    expect(app.store.preferences().positions![keyOf("design.md")]).toBe(700);
     fixture.destroy();
   });
 

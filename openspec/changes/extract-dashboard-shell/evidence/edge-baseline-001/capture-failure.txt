@@ -1,0 +1,14 @@
+Capture failed during preflight: Owned baseline server did not become ready in 20 seconds.
+{
+  "browser": {
+    "phase": "preflight",
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "server": {
+    "exitCode": null,
+    "signalCode": "SIGTERM",
+    "stdout": "htt<local-path>\r\n",
+    "stderr": ""
+  }
+}

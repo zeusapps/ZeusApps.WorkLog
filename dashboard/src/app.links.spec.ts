@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { seed, seedLiveSnapshot, setNow } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
@@ -22,10 +22,10 @@ const row = (id: string, tickets: Ticket[], extra: Partial<Row> = {}): Row => ({
 
 function setup(url = "/ongoing") {
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: { events: new Subject(), navigate: vi.fn().mockResolvedValue(true), parseUrl: () => ({ queryParams: {} }), url } }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   setNow(() => new Date("2026-10-28T12:00:00Z"));
   seed({ catalog: {
@@ -99,11 +99,11 @@ describe("ticket and repository links", () => {
     copy[0].click();
     await fixture.whenStable();
     expect(write).toHaveBeenCalledWith("DEP-12");
-    expect(app.copyToast()).toBe("Ticket ID copied.");
-    expect(app.manualCopy()).toBeNull();
+    expect(app.store.copyToast()).toBe("Ticket ID copied.");
+    expect(app.store.manualCopy()).toBeNull();
     copy[1].click();
     await fixture.whenStable();
-    expect(app.manualCopy()).toEqual({ title: "Copy this ticket ID", text: "UNK-7", multiline: false });
+    expect(app.store.manualCopy()).toEqual({ title: "Copy this ticket ID", text: "UNK-7", multiline: false });
     fixture.destroy();
   });
 });
@@ -121,7 +121,7 @@ describe("History ticket filter", () => {
       bodies.push(JSON.parse(options!.body as string));
       return Response.json({ snapshot: 1, rows: [], total: 0, nextOffset: null, insights: { longestSpans: [], completions: [], subsequentWork: [], days: [] } });
     });
-    await app.loadHistory();
+    await app.store.loadHistory();
     expect("ticket" in bodies[0]).toBe(false);
     store.setHistoryTicketInput("  jira:company.atlassian.net:DEP-12 ");
     expect(store.historyTicketChanged()).toBe(true);
@@ -145,11 +145,11 @@ describe("History ticket filter", () => {
     const store = TestBed.inject(AppStore);
     store.setHistoryTicketInput("DEP-12");
     expect(store.historyTicketChanged()).toBe(true);
-    await app["persist"]();
-    expect(app.preferences.history?.ticket).toBe("DEP-12");
+    await app.store.persistPreferences();
+    expect(app.store.preferences().history?.ticket).toBe("DEP-12");
     TestBed.inject(AppStore).clearHistoryTicket();
-    await app["persist"]();
-    expect(app.preferences.history?.ticket).toBeUndefined();
+    await app.store.persistPreferences();
+    expect(app.store.preferences().history?.ticket).toBeUndefined();
     fixture.destroy();
   });
 });

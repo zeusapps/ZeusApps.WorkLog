@@ -1,12 +1,11 @@
 import { TestBed } from "@angular/core/testing";
-import type { App } from "./app";
 import { LiveDomain, RevisionSnapshot } from "./live-updates";
 import { LiveSyncService } from "./state/live-sync";
 import { seedLiveSnapshot } from "./state/app-store.testing";
 
 const allDomains: LiveDomain[] = ["catalog", "documents", "journal", "digests", "reads"];
 
-export function primeLiveRevision(app: App, patch: Partial<RevisionSnapshot> = {}) {
+export function primeLiveRevision(patch: Partial<RevisionSnapshot> = {}) {
   const sync = TestBed.inject(LiveSyncService);
   const tracker = sync.revisionTracker;
   const value: RevisionSnapshot = {
@@ -25,7 +24,7 @@ export function primeLiveRevision(app: App, patch: Partial<RevisionSnapshot> = {
   return value;
 }
 
-export function revisionFrom(app: App, patch: Partial<RevisionSnapshot> = {}): RevisionSnapshot {
+export function revisionFrom(patch: Partial<RevisionSnapshot> = {}): RevisionSnapshot {
   const current = TestBed.inject(LiveSyncService).revisionTracker.desired();
   return {
     instance: current?.instance ?? "fixture-instance",
@@ -39,6 +38,6 @@ export function revisionFrom(app: App, patch: Partial<RevisionSnapshot> = {}): R
   };
 }
 
-export function sendRevision(app: App, patch: Partial<RevisionSnapshot> = {}) {
-  return TestBed.inject(LiveSyncService).receiveRevision(revisionFrom(app, patch));
+export function sendRevision(patch: Partial<RevisionSnapshot> = {}) {
+  return TestBed.inject(LiveSyncService).receiveRevision(revisionFrom(patch));
 }

@@ -1,0 +1,136 @@
+{
+  "labelChecks": [
+    {
+      "version": "baseline",
+      "width": 851,
+      "theme": "dark",
+      "display": "block",
+      "visibility": "visible",
+      "height": 12
+    },
+    {
+      "version": "baseline",
+      "width": 851,
+      "theme": "light",
+      "display": "block",
+      "visibility": "visible",
+      "height": 12
+    },
+    {
+      "version": "baseline",
+      "width": 850,
+      "theme": "dark",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "baseline",
+      "width": 850,
+      "theme": "light",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "baseline",
+      "width": 390,
+      "theme": "dark",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "baseline",
+      "width": 390,
+      "theme": "light",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "final",
+      "width": 851,
+      "theme": "dark",
+      "display": "block",
+      "visibility": "visible",
+      "height": 12
+    },
+    {
+      "version": "final",
+      "width": 851,
+      "theme": "light",
+      "display": "block",
+      "visibility": "visible",
+      "height": 12
+    },
+    {
+      "version": "final",
+      "width": 850,
+      "theme": "dark",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "final",
+      "width": 850,
+      "theme": "light",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "final",
+      "width": 390,
+      "theme": "dark",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    },
+    {
+      "version": "final",
+      "width": 390,
+      "theme": "light",
+      "display": "none",
+      "visibility": "visible",
+      "height": 0
+    }
+  ],
+  "copyChecks": [
+    {
+      "surface": "single-line general fallback",
+      "selected": true,
+      "selectionLength": 5
+    },
+    {
+      "surface": "general fallback over reader",
+      "fallbackVisible": true,
+      "fallbackZIndex": 100,
+      "readerZIndex": 50,
+      "fallbackZIndexComputed": true,
+      "readerZIndexSource": "dashboard/src/components/reader-overlay.scss .reader rule",
+      "aboveReader": true
+    },
+    {
+      "surface": "single-line dismissal",
+      "fallbackHidden": true,
+      "readerRetained": true
+    },
+    {
+      "surface": "reader-specific fallback",
+      "distinctFromGeneral": true,
+      "selected": true
+    },
+    {
+      "surface": "multiline general fallback",
+      "selected": true,
+      "selectionLength": 205
+    },
+    {
+      "surface": "multiline dismissal",
+      "fallbackHidden": true
+    }
+  ],
+  "fixtureKind": "framework-dependent Release DLL with synthetic isolated data"
+}

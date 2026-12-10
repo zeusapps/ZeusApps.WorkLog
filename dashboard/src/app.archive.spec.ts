@@ -3,7 +3,7 @@ import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { DashboardCoordinator } from "./dashboard-coordinator";
 import { AppStore } from "./state/app-store";
 import { ArchiveView } from "./views/archive-view";
@@ -34,10 +34,10 @@ const document_: DocumentContent = {
 function setup() {
   const navigate = vi.fn().mockResolvedValue(true);
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: { events: new Subject(), navigate, parseUrl: () => ({ queryParams: {} }), url: "/archive" } }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   seed({ catalog: {
     repositories: [{ id: "r", label: "Project" }, { id: "x", label: "Other" }],
@@ -138,11 +138,11 @@ describe("Archive view and Open in editor", () => {
       path: "/api/open",
       body: { document: { sourceId: "s", change: "old", path: "design.md", variant: "v-old" }, line: 11, editor: "vscode" },
     });
-    expect(app.notice()).toBe("");
+    expect(app.store.notice()).toBe("");
     TestBed.inject(AppStore).setEditorPreference("cursor");
     await coordinator.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 0);
     expect((calls[1].body as { editor: string }).editor).toBe("cursor");
-    expect(app.notice()).toBe("Could not open Cursor. Choose another editor.");
+    expect(app.store.notice()).toBe("Could not open Cursor. Choose another editor.");
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(Response.json({ error: "Authorization expired." }, { status: 401 }));
     await coordinator.openInEditor({ sourceId: "s", change: "old", path: "design.md" }, 4);
     expect(app.store.error()).toBe("Authorization expired.");
@@ -154,7 +154,7 @@ describe("Archive view and Open in editor", () => {
     const { app, fixture } = setup();
     app.setEditor("system");
     expect(app.store.editor()).toBe("system");
-    expect(app.preferences.editor).toBe("system");
+    expect(app.store.preferences().editor).toBe("system");
     app.setEditor("notepad");
     expect(app.store.editor()).toBe("vscode");
     fixture.destroy();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { documentLimit, positionLimit } from "./app";
+import { documentLimit, positionLimit } from "./state/with-preferences";
 import {
   BoardCard,
   BoardInput,

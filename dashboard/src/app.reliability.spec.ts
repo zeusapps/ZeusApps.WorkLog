@@ -3,9 +3,10 @@ import { By } from "@angular/platform-browser";
 import { NavigationEnd, Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App, documentLimit, positionLimit } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { DashboardCoordinator } from "./dashboard-coordinator";
 import { seed, seedLiveSnapshot, setNow, bumpNavigationEpoch } from "./state/app-store.testing";
+import { documentLimit, positionLimit } from "./state/with-preferences";
 import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
 import { localDate } from "./api";
@@ -47,7 +48,7 @@ const design: DocumentContent = {
   tasks: [],
 };
 
-const readerOf = (fixture: ComponentFixture<App>) => {
+const readerOf = (fixture: ComponentFixture<DashboardShell>) => {
   fixture.detectChanges();
   return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
 };
@@ -57,7 +58,7 @@ interface Call {
   method: string;
   body: any;
 }
-/** A fake server that records every request the app makes. */
+/** A fake server that records every request the DashboardShell makes. */
 function setup() {
   const calls: Call[] = [];
   const server = {
@@ -116,11 +117,11 @@ function setup() {
       );
     throw new Error("Unexpected request: " + path);
   });
-  // Zoneless change detection would start the app on its own; each test drives it explicitly.
-  vi.spyOn(App.prototype, "ngAfterViewInit").mockImplementation(() => {});
+  // Zoneless change detection would start the DashboardShell on its own; each test drives it explicitly.
+  vi.spyOn(DashboardShell.prototype, "ngAfterViewInit").mockImplementation(() => {});
   const events = new Subject();
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [
       {
         provide: Router,
@@ -133,7 +134,7 @@ function setup() {
       },
     ],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   seed({ catalog: server.catalog });
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
@@ -148,7 +149,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
 });
-async function acceptHistoryTimezone(app: App, zone: string) {
+async function acceptHistoryTimezone(app: DashboardShell, zone: string) {
   const store = TestBed.inject(AppStore);
   store.setHistoryTimezoneInput(zone);
   if (await store.acceptHistoryTimezone()) await app.acceptedHistoryTimezone();
@@ -157,14 +158,14 @@ const puts = (server: ReturnType<typeof setup>["server"]) =>
   server.calls.filter((c) => c.path === "/api/state" && c.method === "PUT");
 
 describe("history range", () => {
-  it("starts through the App view lifecycle adapter exactly once", async () => {
+  it("starts through the DashboardShell view lifecycle adapter exactly once", async () => {
     const { app, fixture } = setup();
     const coordinator = TestBed.inject(DashboardCoordinator);
     const start = vi.spyOn(coordinator, "start").mockResolvedValue();
-    vi.spyOn(App.prototype, "ngAfterViewInit").mockRestore();
+    vi.spyOn(DashboardShell.prototype, "ngAfterViewInit").mockRestore();
     fixture.detectChanges();
     expect(start).toHaveBeenCalledTimes(1);
-    expect(app.ready()).toBe(false);
+    expect(app.store.ready()).toBe(false);
     fixture.destroy();
   });
 
@@ -253,10 +254,10 @@ describe("history range", () => {
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-25", "2026-10-24"]);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
     server.calls.length = 0;
-    await app.loadHistory();
+    await app.store.loadHistory();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-25", "2026-10-24"]);
-    app["evaluate"]();
-    await app.loadHistory();
+    app.store.evaluateHistory();
+    await app.store.loadHistory();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-09-28", "2026-10-27"]);
     expect(app.store.historyQuery()?.from).toBe("2026-09-28T00:00:00.000Z");
     expect(app.store.historyQuery()?.to).toBe("2026-10-28T00:00:00.000Z");
@@ -278,7 +279,7 @@ describe("history range", () => {
     const { app, fixture } = setup();
     await TestBed.inject(DashboardCoordinator).start();
     fixture.detectChanges();
-    expect(app.versionLabel()).toBe("");
+    expect(app.store.versionLabel()).toBe("");
     expect(fixture.nativeElement.querySelector(".version-label")).toBeNull();
     fixture.destroy();
   });
@@ -295,7 +296,7 @@ describe("history range", () => {
     await TestBed.inject(DashboardCoordinator).start();
 
     expect(server.calls.filter((call) => call.path === "/api/info")).toHaveLength(1);
-    expect(app.ready()).toBe(true);
+    expect(app.store.ready()).toBe(true);
     expect(app.unauthorized()).toBe(false);
     expect(window.location.hash).toBe("");
     fixture.destroy();
@@ -314,7 +315,7 @@ describe("history range", () => {
     await TestBed.inject(DashboardCoordinator).start();
 
     expect(requests).toEqual(["/api/bootstrap", "/api/info"]);
-    expect(app.ready()).toBe(false);
+    expect(app.store.ready()).toBe(false);
     expect(app.unauthorized()).toBe(true);
     expect(window.location.hash).toBe("");
     fixture.destroy();
@@ -333,12 +334,12 @@ describe("history range", () => {
     await Promise.all([TestBed.inject(DashboardCoordinator).start(), TestBed.inject(DashboardCoordinator).start()]);
 
     expect(catalogCalls).toBe(1);
-    expect(app.ready()).toBe(false);
+    expect(app.store.ready()).toBe(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain("Could not open your workspace");
     expect(fixture.nativeElement.textContent).toContain("Retry");
     await TestBed.inject(DashboardCoordinator).retryStartup();
-    expect(app.ready()).toBe(true);
+    expect(app.store.ready()).toBe(true);
     fixture.destroy();
   });
 
@@ -362,8 +363,8 @@ describe("history range", () => {
     const interval = vi.spyOn(globalThis, "setInterval");
 
     await TestBed.inject(DashboardCoordinator).start();
-    expect(app.ready()).toBe(false);
-    expect(app.error()).toContain("Failed to fetch");
+    expect(app.store.ready()).toBe(false);
+    expect(app.store.error()).toContain("Failed to fetch");
     expect(window.location.hash).toBe("");
 
     const retry = TestBed.inject(DashboardCoordinator).retryStartup();
@@ -373,7 +374,7 @@ describe("history range", () => {
     finishBootstrap(Response.json({}));
     await Promise.all([retry, duplicateRetry]);
 
-    expect(app.ready()).toBe(true);
+    expect(app.store.ready()).toBe(true);
     expect(interval.mock.calls).toHaveLength(0);
     expect(events.observers).toHaveLength(1);
     fixture.destroy();
@@ -382,12 +383,12 @@ describe("history range", () => {
   it("does not write dates when History loads and saves the timezone only after the user chose it", async () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
-    app["evaluate"]();
-    await app.loadHistory();
-    await app.loadHistory();
+    app.store.evaluateHistory();
+    await app.store.loadHistory();
+    await app.store.loadHistory();
     await new Promise((resolve) => setTimeout(resolve, 450));
     expect(puts(server)).toHaveLength(0);
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server)).toHaveLength(1);
     const saved = puts(server)[0].body;
     expect(saved.history.range).toEqual({ kind: "relative", days: 30 });
@@ -395,7 +396,7 @@ describe("history range", () => {
     expect(saved.history).not.toHaveProperty("to");
     expect(saved.history).not.toHaveProperty("timezone");
     await acceptHistoryTimezone(app, "Europe/Warsaw");
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server).at(-1)!.body.history.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
   });
@@ -403,14 +404,14 @@ describe("history range", () => {
   it("rejects an invalid timezone inline without querying or remembering it", async () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
-    app["evaluate"]();
-    await app.loadHistory();
+    app.store.evaluateHistory();
+    await app.store.loadHistory();
     server.calls.length = 0;
     await acceptHistoryTimezone(app, "Mars/Olympus");
     expect(TestBed.inject(AppStore).historyTimezoneError()).toContain("Mars/Olympus");
-    expect(app.timezone).toBe("UTC");
+    expect(app.store.timezone()).toBe("UTC");
     expect(server.calls).toHaveLength(0);
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server)[0].body.history).not.toHaveProperty("timezone");
     fixture.destroy();
   });
@@ -420,24 +421,24 @@ describe("history range", () => {
     server.rejectedZones = ["+02:00"];
     expect(validTimezone("+02:00")).toBe(true);
     app.store.setReady(true);
-    app["evaluate"]();
-    await app.loadHistory();
+    app.store.evaluateHistory();
+    await app.store.loadHistory();
     const before = TestBed.inject(AppStore).historyTimeline();
     const historyQuery = app.store.historyQuery();
     server.calls.length = 0;
     await acceptHistoryTimezone(app, "+02:00");
     expect(TestBed.inject(AppStore).historyTimezoneError()).toContain("+02:00");
-    expect(app.timezone).toBe("UTC");
+    expect(app.store.timezone()).toBe("UTC");
     expect(TestBed.inject(AppStore).historyTimeline()).toBe(before);
     expect(app.store.historyQuery()).toBe(historyQuery);
-    expect(app.error()).toBe("");
+    expect(app.store.error()).toBe("");
     expect(server.calls.map((c) => c.path)).toEqual(["/api/timeline"]);
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server)[0].body.history).not.toHaveProperty("timezone");
     // A zone both sides accept is still remembered, and it clears the message.
     await acceptHistoryTimezone(app, "Europe/Warsaw");
     expect(TestBed.inject(AppStore).historyTimezoneError()).toBe("");
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server).at(-1)!.body.history.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
   });
@@ -445,13 +446,13 @@ describe("history range", () => {
   it("invalidates a delayed History response when the application shell is destroyed", async () => {
     const { app, fixture } = setup();
     app.store.setReady(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     let finish!: (response: Response) => void;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input) === "/api/timeline") return new Promise<Response>((resolve) => { finish = resolve; });
       return Response.json({});
     });
-    const loading = app.loadHistory();
+    const loading = app.store.loadHistory();
     expect(TestBed.inject(AppStore).historyLoading()).toBe(true);
     fixture.destroy();
     finish(Response.json(timeline));
@@ -464,8 +465,8 @@ describe("history range", () => {
     server.rejectedZones = ["America/Ciudad_Juarez"];
     server.state = { schemaVersion: 1, history: { timezone: "America/Ciudad_Juarez" } };
     await TestBed.inject(DashboardCoordinator).start();
-    expect(app.timezone).toBe("UTC");
-    await app["persist"]();
+    expect(app.store.timezone()).toBe("UTC");
+    await app.store.persistPreferences();
     expect(puts(server)[0].body.history).not.toHaveProperty("timezone");
     fixture.destroy();
   });
@@ -475,10 +476,10 @@ describe("history range", () => {
     server.timelineFailure = { status: 503, error: "Journal unavailable." };
     server.state = { schemaVersion: 1, history: { timezone: "Europe/Warsaw" } };
     await TestBed.inject(DashboardCoordinator).start();
-    expect(app.ready()).toBe(true);
+    expect(app.store.ready()).toBe(true);
     expect(TestBed.inject(AppStore).timeRefreshRunning()).toBe(true);
-    expect(app.timezone).toBe("Europe/Warsaw");
-    await app["persist"]();
+    expect(app.store.timezone()).toBe("Europe/Warsaw");
+    await app.store.persistPreferences();
     expect(puts(server)[0].body.history.timezone).toBe("Europe/Warsaw");
     fixture.destroy();
   });
@@ -488,18 +489,18 @@ describe("history range", () => {
     server.timelineFailure = { status: 400, error: "Something else is wrong." };
     server.state = { schemaVersion: 1, history: { timezone: "Europe/Warsaw" } };
     await TestBed.inject(DashboardCoordinator).start();
-    expect(app.ready()).toBe(true);
-    expect(app.timezone).toBe("Europe/Warsaw");
+    expect(app.store.ready()).toBe(true);
+    expect(app.store.timezone()).toBe("Europe/Warsaw");
     await acceptHistoryTimezone(app, "Asia/Tokyo");
     expect(TestBed.inject(AppStore).historyTimezoneError()).toBe("");
-    expect(app.timezone).toBe("Europe/Warsaw");
+    expect(app.store.timezone()).toBe("Europe/Warsaw");
     fixture.destroy();
   });
 
   it("rejects a range whose start follows its end before querying", async () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     server.calls.length = 0;
     const before = TestBed.inject(AppStore).historyRange();
     TestBed.inject(AppStore).setHistoryFromInput("2026-10-20");
@@ -520,13 +521,13 @@ describe("history range", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     setNow(() => new Date("2026-10-27T12:00:00Z"));
-    app["evaluate"]();
+    app.store.evaluateHistory();
     TestBed.inject(AppStore).selectHistoryPreset(90);
     await TestBed.inject(AppStore).loadHistory();
     TestBed.inject(AppStore).focusHistoryDay("2026-10-20");
     await TestBed.inject(AppStore).loadHistory();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-10-20", "2026-10-20"]);
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(puts(server).at(-1)!.body.history.range).toEqual({ kind: "relative", days: 90 });
     expect(JSON.stringify(puts(server).at(-1)!.body)).not.toContain("2026-10-20");
     TestBed.inject(AppStore).clearHistoryDayFocus();
@@ -552,8 +553,8 @@ describe("coordinator teardown boundaries", () => {
     finish(Response.json({}));
     await start;
 
-    expect(app.ready()).toBe(false);
-    expect(app.startupRetrying()).toBe(false);
+    expect(app.store.ready()).toBe(false);
+    expect(app.store.startupRetrying()).toBe(false);
     expect(server.calls).toEqual([]);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1);
     fixture.destroy();
@@ -575,8 +576,8 @@ describe("coordinator teardown boundaries", () => {
     await start;
 
     expect(app.store.catalog()).toBe(originalCatalog);
-    expect(app.versionLabel()).toBe("");
-    expect(app.ready()).toBe(false);
+    expect(app.store.versionLabel()).toBe("");
+    expect(app.store.ready()).toBe(false);
     expect(server.count("/api/timeline")).toBe(0);
     fixture.destroy();
   });
@@ -588,7 +589,7 @@ describe("coordinator teardown boundaries", () => {
     let finish!: () => void;
     vi.spyOn(live, "resume").mockImplementation(() => new Promise<boolean>((resolve) => { finish = () => resolve(true); }));
     const activate = vi.spyOn(TestBed.inject((await import("./dashboard-coordinator")).DashboardCoordinator), "activateLiveScope");
-    const visible = app.visibilityChanged();
+    const visible = app.coordinator.visibilityChanged();
     await Promise.resolve();
     app.store.disposeSession();
     finish();
@@ -615,13 +616,13 @@ describe("bounded preferences", () => {
       seed({ document: { ...design, change: "c" + i } });
       readerOf(fixture).onScroll({ target: { scrollTop: i } } as unknown as Event);
     }
-    const positions = Object.keys(app.preferences.positions!);
+    const positions = Object.keys(app.store.preferences().positions!);
     expect(positions).toHaveLength(positionLimit);
     expect(positions.at(-1)).toBe("s:c149:design.md:");
-    expect(app.preferences.positions!["s:c149:design.md:"]).toBe(149);
-    expect(app.preferences.positions!["s:c0:design.md:"]).toBeUndefined();
+    expect(app.store.preferences().positions!["s:c149:design.md:"]).toBe(149);
+    expect(app.store.preferences().positions!["s:c0:design.md:"]).toBeUndefined();
     for (let i = 0; i < 250; i++) await app.store.loadDocument({ sourceId: "s", change: "d" + i, path: "design.md" });
-    const documents = Object.keys(app.preferences.documents!);
+    const documents = Object.keys(app.store.preferences().documents!);
     expect(documents).toHaveLength(documentLimit);
     expect(documents.at(-1)).toBe("s:d249");
     expect(documents).not.toContain("s:d0");
@@ -633,28 +634,28 @@ describe("bounded preferences", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     server.stateStatus = 413;
-    await app["persist"]();
-    expect(app.preferencesNotice()).toContain("could not be saved");
-    const first = app.preferencesNotice();
+    await app.store.persistPreferences();
+    expect(app.store.preferencesNotice()).toContain("could not be saved");
+    const first = app.store.preferencesNotice();
     for (let i = 0; i < 3; i++) {
-      app.preferences.theme = i % 2 ? "light" : "dark";
-      await app["persist"]();
+      app.store.setThemePreference(i % 2 ? "light" : "dark");
+      await app.store.persistPreferences();
     }
     expect(puts(server)).toHaveLength(4);
-    expect(app.preferencesNotice()).toBe(first);
-    expect(app.error()).toBe("");
+    expect(app.store.preferencesNotice()).toBe(first);
+    expect(app.store.error()).toBe("");
     TestBed.inject(AppStore).dismissPreferencesNotice();
-    app.preferences.theme = "light";
-    await app["persist"]();
-    expect(app.preferencesNotice()).toBe("");
-    expect(app.error()).toBe("");
-    expect(app.preferences.theme).toBe("light");
+    app.store.setThemePreference("light");
+    await app.store.persistPreferences();
+    expect(app.store.preferencesNotice()).toBe("");
+    expect(app.store.error()).toBe("");
+    expect(app.store.preferences().theme).toBe("light");
     fixture.destroy();
   });
 });
 
 describe("shared Search shell teardown", () => {
-  it("cancels the debounce and prevents a delayed result from publishing after App destruction", async () => {
+  it("cancels the debounce and prevents a delayed result from publishing after DashboardShell destruction", async () => {
     vi.useFakeTimers();
     const { fixture } = setup();
     const store = TestBed.inject(AppStore);
@@ -673,21 +674,21 @@ describe("shared Search shell teardown", () => {
 });
 
 describe("revision-driven updates", () => {
-  async function open(app: App, server: ReturnType<typeof setup>["server"], clock: { now: Date }) {
+  async function open(app: DashboardShell, server: ReturnType<typeof setup>["server"], clock: { now: Date }) {
     app.store.setReady(true);
     setNow(() => clock.now);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     seedLiveSnapshot(server.catalog.journalSnapshot);
     const store = TestBed.inject(AppStore);
     store.setSearchText("needle");
     await store.search();
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
   }
 
   describe("a load superseded by a foreground call of the same loader (ANALYSIS-702)", () => {
-    const stubLive = (app: App) => {
+    const stubLive = (app: DashboardShell) => {
       TestBed.inject(LiveSyncService).liveConnection = {
         stop: async () => {},
         markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -715,11 +716,11 @@ describe("revision-driven updates", () => {
     it("ends Live with no new revision when a scope change reloads the reviews during a live reconcile", async () => {
       const { app, fixture } = setup();
       app.store.setReady(true);
-      primeLiveRevision(app);
+      primeLiveRevision();
       stubLive(app);
       const held = holdFirst("/api/reviews");
 
-      const refresh = sendRevision(app, { documents: 2, dirty: ["documents"] });
+      const refresh = sendRevision( { documents: 2, dirty: ["documents"] });
       await vi.waitFor(() => expect(held.requests()).toBe(1));
       app.selectAll();
       await vi.waitFor(() => expect(held.requests()).toBe(2));
@@ -727,7 +728,7 @@ describe("revision-driven updates", () => {
       await refresh;
 
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-      expect(app.liveStatus()).toBe("live");
+      expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
       expect(held.requests()).toBe(2);
       fixture.destroy();
     });
@@ -735,23 +736,23 @@ describe("revision-driven updates", () => {
     it("still fails the reconcile when the newer call genuinely fails", async () => {
       const { app, fixture } = setup();
       app.store.setReady(true);
-      primeLiveRevision(app);
+      primeLiveRevision();
       stubLive(app);
       const held = holdFirst("/api/reviews", () => Response.json({ error: "Reviews are unavailable." }, { status: 500 }));
 
-      const refresh = sendRevision(app, { documents: 2, dirty: ["documents"] });
+      const refresh = sendRevision( { documents: 2, dirty: ["documents"] });
       await vi.waitFor(() => expect(held.requests()).toBe(1));
       app.selectAll();
       await vi.waitFor(() => expect(held.requests()).toBe(2));
       held.release(Response.json({ items: [], unavailable: [] }));
       await refresh;
 
-      expect(app.liveStatus()).toBe("paused");
+      expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending().length).toBeGreaterThan(0);
       fixture.destroy();
     });
 
-    it("sets App authorization state for a superseded search when the replacement is unauthorized", async () => {
+    it("sets DashboardShell authorization state for a superseded search when the replacement is unauthorized", async () => {
       const { app, fixture } = setup();
       app.store.setReady(true);
       stubLive(app);
@@ -771,7 +772,7 @@ describe("revision-driven updates", () => {
       fixture.destroy();
     });
 
-    it("sets App authorization state for a search superseded by a cleared query", async () => {
+    it("sets DashboardShell authorization state for a search superseded by a cleared query", async () => {
       const { app, fixture } = setup();
       app.store.setReady(true);
       stubLive(app);
@@ -795,22 +796,22 @@ describe("revision-driven updates", () => {
       seed({ view: "history" });
       app.store.setReady(true);
       setNow(() => clock.now);
-      app["evaluate"]();
-      await app.loadHistory();
-      primeLiveRevision(app);
+      app.store.evaluateHistory();
+      await app.store.loadHistory();
+      primeLiveRevision();
       stubLive(app);
       seed({ historyTimeline: { ...timeline, nextOffset: 10 } });
       const held = holdFirst("/api/timeline");
 
-      const refresh = sendRevision(app, { journal: 2, dirty: ["journal"] });
+      const refresh = sendRevision( { journal: 2, dirty: ["journal"] });
       await vi.waitFor(() => expect(held.requests()).toBe(1));
-      const more = app.loadHistory(true);
+      const more = app.store.loadHistory(true);
       held.release(Response.json({ ...timeline, nextOffset: null }));
       await more;
       await refresh;
 
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
-      expect(app.liveStatus()).toBe("paused");
+      expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
       fixture.destroy();
     });
   });
@@ -849,7 +850,7 @@ describe("revision-driven updates", () => {
     expect(puts(server)).toHaveLength(0);
     expect(app.store.html()).toBe(rendered);
     expect(app.store.document()).toBe(current);
-    expect("timer" in app).toBe(false);
+    expect("timer" in DashboardShell).toBe(false);
     fixture.destroy();
   });
 
@@ -859,7 +860,7 @@ describe("revision-driven updates", () => {
     app.store.setReady(true);
     setNow(() => clock.now);
     seed({ view: "history" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -879,12 +880,12 @@ describe("revision-driven updates", () => {
     await TestBed.inject(LiveSyncService).receiveRevision(initial);
 
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.lastSuccessfulRefresh()).toBe(clock.now.toISOString());
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).lastSuccessfulRefresh()).toBe(clock.now.toISOString());
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     const requestsAfterSnapshot = [...server.calls];
     await TestBed.inject(LiveSyncService).receiveRevision(initial);
     expect(server.calls).toEqual(requestsAfterSnapshot);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -894,7 +895,7 @@ describe("revision-driven updates", () => {
     app.store.setReady(true);
     setNow(() => clock.now);
     seed({ view: "daily" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
@@ -929,7 +930,7 @@ describe("revision-driven updates", () => {
 
     const snapshot = TestBed.inject(LiveSyncService).receiveRevision(initial);
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
-    const activation = app["activateLiveScope"]();
+    const activation = app.coordinator.activateLiveScope(app.store.view());
     await Promise.resolve();
     expect(server.count("/api/daily")).toBe(1);
     finishDaily(Response.json(daily));
@@ -938,7 +939,7 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/daily")).toBe(1);
     expect(TestBed.inject(AppStore).dailyData()?.digest).toEqual(daily);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
 
     vi.mocked(globalThis.fetch).mockImplementation(originalFetch);
     await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 6 });
@@ -948,7 +949,7 @@ describe("revision-driven updates", () => {
     await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 7, digests: 5 });
     expect(server.count("/api/daily")).toBe(4);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -956,7 +957,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     seed({ view: "daily" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
@@ -986,7 +987,7 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/daily")).toBe(1);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("digests");
-    expect(app.liveStatus()).toBe("paused");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
     expect(TestBed.inject(AppStore).dailyData()).toBeNull();
     fixture.destroy();
   });
@@ -996,7 +997,7 @@ describe("revision-driven updates", () => {
     app.store.setReady(true);
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
@@ -1026,7 +1027,7 @@ describe("revision-driven updates", () => {
 
     seed({ dailyDay: "2025-12-31" });
     bumpNavigationEpoch();
-    const activation = app["activateLiveScope"]();
+    const activation = app.coordinator.activateLiveScope(app.store.view());
     responses[0](Response.json({ day: "2026-01-01", previousDay: null, nextDay: null, items: [], today: [] }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
 
@@ -1038,7 +1039,7 @@ describe("revision-driven updates", () => {
 
     expect(TestBed.inject(AppStore).dailyData()?.digest.day).toBe("2025-12-31");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -1051,7 +1052,7 @@ describe("revision-driven updates", () => {
       setNow(() => clock.now);
       seed({ view: "daily" });
       seed({ dailyDay: "2026-03-25" });
-      app["evaluate"]();
+      app.store.evaluateHistory();
       vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
       vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
       vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
@@ -1087,20 +1088,20 @@ describe("revision-driven updates", () => {
         contextRefresh = acceptHistoryTimezone(app, "Europe/Warsaw");
       } else if (scopeChange === "repositories") {
         seed({ selectedRepos: ["r"] });
-        contextRefresh = app.refreshData();
+        contextRefresh = app.coordinator.refreshData();
       } else {
         clock.now = new Date("2026-03-29T00:00:01.000Z");
         TestBed.inject(AppStore).reevaluateTime();
       }
       expect(app.store.navigationEpoch()).toBe(selectionEpoch);
-      if (scopeChange === "timezone") await vi.waitFor(() => expect(app.timezone).toBe("Europe/Warsaw"));
+      if (scopeChange === "timezone") await vi.waitFor(() => expect(app.store.timezone()).toBe("Europe/Warsaw"));
       expect(server.count("/api/daily")).toBe(1);
       responses[0](Response.json({ day: "2026-03-25", previousDay: null, nextDay: null, items: [], today: [] }));
       await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
 
       expect(TestBed.inject(AppStore).dailyData()).toBeNull();
       expect(TestBed.inject(AppStore).dailyLoading()).toBe(true);
-      expect(app.liveStatus()).toBe("reconnecting");
+      expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("reconnecting");
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).not.toEqual([]);
       if (scopeChange === "timezone") expect(server.calls.filter((call) => call.path === "/api/daily")[1].body.timezone).toBe("Europe/Warsaw");
       if (scopeChange === "repositories") expect(server.calls.filter((call) => call.path === "/api/daily")[1].body.repositories).toEqual(["r"]);
@@ -1110,7 +1111,7 @@ describe("revision-driven updates", () => {
       expect(TestBed.inject(AppStore).dailyData()?.digest.day).toBe("2026-03-25");
       expect(TestBed.inject(AppStore).dailyLoading()).toBe(false);
       expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-      expect(app.liveStatus()).toBe("live");
+      expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
       fixture.destroy();
     },
   );
@@ -1120,7 +1121,7 @@ describe("revision-driven updates", () => {
     app.store.setReady(true);
     seed({ view: "daily" });
     seed({ dailyDay: "2026-01-01" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
     TestBed.inject(LiveSyncService).liveConnection = {
@@ -1152,18 +1153,18 @@ describe("revision-driven updates", () => {
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(1));
     seed({ dailyDay: "2025-12-31" });
     bumpNavigationEpoch();
-    const activation = app["activateLiveScope"]();
+    const activation = app.coordinator.activateLiveScope(app.store.view());
     failOld(Response.json({ error: "Old day unavailable." }, { status: 503 }));
     await vi.waitFor(() => expect(server.count("/api/daily")).toBe(2));
     await Promise.all([snapshot, activation]);
 
     expect(TestBed.inject(AppStore).dailyData()).toBeNull();
-    expect(app.error()).toContain("Latest authorization expired.");
-    expect(app.error()).not.toContain("Old day unavailable.");
+    expect(app.store.error()).toContain("Latest authorization expired.");
+    expect(app.store.error()).not.toContain("Old day unavailable.");
     expect(app.unauthorized()).toBe(true);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("digests");
-    expect(app.liveStatus()).toBe("paused");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
     fixture.destroy();
   });
 
@@ -1171,7 +1172,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     seed({ view: "history" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockResolvedValue(true);
     vi.spyOn(TestBed.inject(AppStore), "loadActivity").mockResolvedValue(true);
@@ -1181,17 +1182,17 @@ describe("revision-driven updates", () => {
       markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
-    const initial = primeLiveRevision(app);
+    const initial = primeLiveRevision();
     await TestBed.inject(LiveSyncService).receiveRevision({ ...initial, journal: 2, digests: 2 });
     expect(server.count("/api/daily")).toBe(0);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
 
     seed({ view: "daily" });
-    await app["activateLiveScope"]();
+    await app.coordinator.activateLiveScope(app.store.view());
 
     expect(server.count("/api/daily")).toBe(1);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -1201,7 +1202,7 @@ describe("revision-driven updates", () => {
     await open(app, server, clock);
     server.catalog = { ...server.catalog, revision: "2" };
     server.document = { ...server.document, revision: "r2", text: "# Design\n\nUpdated" };
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(server.count("/api/search")).toBe(1);
     expect(server.count("/api/timeline")).toBe(0);
     expect(server.count("/api/reviews")).toBe(1);
@@ -1209,7 +1210,7 @@ describe("revision-driven updates", () => {
     expect(server.count("/api/catalog")).toBe(1);
     expect(server.count("/api/document")).toBe(1);
     expect(app.store.document()?.text).toContain("Updated");
-    expect(app.lastSuccessfulRefresh()).not.toBeNull();
+    expect(TestBed.inject(LiveSyncService).lastSuccessfulRefresh()).not.toBeNull();
     fixture.destroy();
   });
 
@@ -1220,7 +1221,7 @@ describe("revision-driven updates", () => {
     setNow(() => clock.now);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     expect(app.store.document()?.revision).toBe(server.document.revision);
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     server.catalog = { ...server.catalog, revision: "2" };
     const stored = { revision: server.document.revision, text: server.document.text };
@@ -1243,7 +1244,7 @@ describe("revision-driven updates", () => {
       markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
-    const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
+    const refresh = sendRevision( { documents: 2, reads: 2, dirty: ["documents", "reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     await vi.waitFor(() => expect(app.store.document()?.revision).toBe("r-next"));
     finishBaseline(Response.json({ revision: stored.revision, text: stored.text }));
@@ -1252,7 +1253,7 @@ describe("revision-driven updates", () => {
     expect(app.store.document()?.text).toContain("Latest text");
     expect(app.store.baseline()?.revision).toBe(stored.revision);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     expect(server.count("/api/reads/get")).toBe(2);
     fixture.destroy();
   });
@@ -1262,7 +1263,7 @@ describe("revision-driven updates", () => {
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
     seed({ comment: "Unsaved comment" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     server.catalog = { ...server.catalog, revision: "2" };
     server.document = { ...server.document, revision: "r-next", text: "# Design\n\nLatest text" };
@@ -1285,7 +1286,7 @@ describe("revision-driven updates", () => {
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
-    const refresh = sendRevision(app, { documents: 2, reads: 2, dirty: ["documents", "reads"] });
+    const refresh = sendRevision( { documents: 2, reads: 2, dirty: ["documents", "reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     await vi.waitFor(() => expect(app.store.document()?.revision).toBe("r-next"));
     finishBaseline(Response.json(stored));
@@ -1294,7 +1295,7 @@ describe("revision-driven updates", () => {
     expect(app.store.comment()).toBe("Unsaved comment");
     expect(app.store.document()?.text).toContain("Latest text");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual(["documents", "reads"]);
-    expect(app.liveStatus()).toBe("paused");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
     fixture.destroy();
   });
 
@@ -1510,7 +1511,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     let finishBaseline!: (response: Response) => void;
     let reads = 0;
@@ -1528,7 +1529,7 @@ describe("revision-driven updates", () => {
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
-    const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
+    const refresh = sendRevision( { reads: 2, dirty: ["reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     const newer = { ...server.document, path: "tasks.md", revision: "new-selection" };
     bumpNavigationEpoch();
@@ -1541,7 +1542,7 @@ describe("revision-driven updates", () => {
     expect(app.store.baseline()?.revision).toBe("current-baseline");
     expect(server.count("/api/reads/get")).toBe(2);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -1549,7 +1550,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     let finishOldBaseline!: (response: Response) => void;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
@@ -1567,7 +1568,7 @@ describe("revision-driven updates", () => {
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
-    const refresh = sendRevision(app, { reads: 2, dirty: ["reads"] });
+    const refresh = sendRevision( { reads: 2, dirty: ["reads"] });
     await vi.waitFor(() => expect(server.count("/api/reads/get")).toBe(1));
     bumpNavigationEpoch();
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
@@ -1578,7 +1579,7 @@ describe("revision-driven updates", () => {
     expect(app.store.baseline()?.revision).toBe("tasks-baseline");
     expect(server.count("/api/reads/get")).toBe(3);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     fixture.destroy();
   });
 
@@ -1586,7 +1587,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     let finishFirstCatalog!: (response: Response) => void;
     let catalogLoads = 0;
@@ -1606,7 +1607,7 @@ describe("revision-driven updates", () => {
     } as any;
 
     const documentsCheckpoint = { catalog: 1, documents: 2, dirty: ["documents"] };
-    const refresh = sendRevision(app, documentsCheckpoint);
+    const refresh = sendRevision( documentsCheckpoint);
     await vi.waitFor(() => expect(server.count("/api/catalog")).toBe(1));
     bumpNavigationEpoch();
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "tasks.md", variant: "v" });
@@ -1614,10 +1615,10 @@ describe("revision-driven updates", () => {
     await refresh;
 
     const catalogCount = server.count("/api/catalog");
-    await sendRevision(app, documentsCheckpoint);
+    await sendRevision( documentsCheckpoint);
     expect(app.store.document()?.path).toBe("tasks.md");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
     expect(catalogCount).toBeGreaterThanOrEqual(2);
     expect(server.count("/api/catalog")).toBe(catalogCount);
     fixture.destroy();
@@ -1703,7 +1704,7 @@ describe("revision-driven updates", () => {
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => String(input) === "/api/catalog"
       ? new Promise<Response>((resolve) => { finishCatalog = resolve; })
       : realFetch(input, options));
-    const refresh = sendRevision(app, { catalog: 2, dirty: ["catalog"] });
+    const refresh = sendRevision( { catalog: 2, dirty: ["catalog"] });
     await vi.waitFor(() => expect(finishCatalog).toBeTypeOf("function"));
     expect(app.store.readerForegroundWaiters()).toBeGreaterThan(0);
 
@@ -1712,7 +1713,7 @@ describe("revision-driven updates", () => {
     await refresh;
 
     expect(app.store.readerForegroundWaiters()).toBe(0);
-    expect(app.catalog()?.revision).toBe(server.catalog.revision);
+    expect(app.store.catalog()?.revision).toBe(server.catalog.revision);
     expect(server.count("/api/reads/get")).toBe(0);
     fixture.destroy();
   });
@@ -1795,7 +1796,7 @@ describe("revision-driven updates", () => {
       server.calls.push({ path: "/api/timeline", method: options?.method ?? "GET", body: options?.body ? JSON.parse(options.body as string) : undefined });
       return new Promise<Response>((resolve) => { finishPage = resolve; });
     });
-    const loading = app.loadOngoing();
+    const loading = app.store.loadOngoing();
     await vi.waitFor(() => expect(server.count("/api/timeline")).toBe(1));
 
     app.ngOnDestroy();
@@ -1821,7 +1822,7 @@ describe("revision-driven updates", () => {
         ? Promise.resolve(Response.json({ ...timeline, nextOffset: 10 }))
         : new Promise<Response>((resolve) => { finishSecondPage = resolve; });
     });
-    const loading = app.loadOngoing();
+    const loading = app.store.loadOngoing();
     await vi.waitFor(() => expect(server.count("/api/timeline")).toBe(2));
 
     app.ngOnDestroy();
@@ -1837,7 +1838,7 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.calls.length = 0;
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => String(input) === "/api/reads/get"
@@ -1851,11 +1852,11 @@ describe("revision-driven updates", () => {
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
 
-    await sendRevision(app, { reads: 2, dirty: ["reads"] });
+    await sendRevision( { reads: 2, dirty: ["reads"] });
     await Promise.resolve();
 
     expect(app.unauthorized()).toBe(true);
-    expect(app.liveStatus()).toBe("paused");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("paused");
     expect(server.count("/api/reads/get")).toBe(1);
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual(["reads"]);
     fixture.destroy();
@@ -1867,11 +1868,11 @@ describe("revision-driven updates", () => {
     seed({ view: "history" });
     app.store.setReady(true);
     setNow(() => clock.now);
-    app["evaluate"]();
-    await app.loadHistory();
-    primeLiveRevision(app);
+    app.store.evaluateHistory();
+    await app.store.loadHistory();
+    primeLiveRevision();
     server.calls.length = 0;
-    await sendRevision(app, { journal: 2, dirty: ["journal"] });
+    await sendRevision( { journal: 2, dirty: ["journal"] });
     expect(server.count("/api/timeline")).toBe(1);
     expect(server.count("/api/ongoing/unlinked")).toBe(0);
     expect(server.count("/api/reviews")).toBe(0);
@@ -1887,7 +1888,7 @@ describe("revision-driven updates", () => {
       changes: [{ ...change, directoryName: "2026-10-27-demo", archived: true }],
     };
     server.document = { ...design, archived: true, canComment: false };
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     const read = server.calls.find((c) => c.path === "/api/document");
     expect(read).toBeDefined();
     expect(read!.body).not.toHaveProperty("knownRevision");
@@ -1902,7 +1903,7 @@ describe("revision-driven updates", () => {
     await open(app, server, clock);
 
     server.calls.length = 0;
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
 
     const read = server.calls.find((c) => c.path === "/api/document");
     expect(read).toBeDefined();
@@ -1916,21 +1917,21 @@ describe("revision-driven updates", () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
     await app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md" });
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.document = { ...server.document, revision: "r2", text: "# Design\n\nSaved after external edit" };
     seed({ saving: true });
     server.calls.length = 0;
-    const refresh = sendRevision(app, { documents: 2, dirty: ["documents"] });
+    const refresh = sendRevision( { documents: 2, dirty: ["documents"] });
     await vi.waitFor(() => expect(server.count("/api/catalog")).toBe(1));
     expect(server.count("/api/document")).toBe(0);
-    expect(app.liveStatus()).toBe("reconnecting");
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("reconnecting");
     seed({ saving: false });
     app.store.releaseForegroundWaiters();
     await refresh;
     expect(server.count("/api/document")).toBe(1);
     expect(app.store.document()?.text).toContain("Saved after external edit");
     expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
-    expect(app.lastSuccessfulRefresh()).not.toBeNull();
+    expect(TestBed.inject(LiveSyncService).lastSuccessfulRefresh()).not.toBeNull();
     fixture.destroy();
   });
 
@@ -1938,7 +1939,7 @@ describe("revision-driven updates", () => {
     const { app, fixture } = setup();
     app.store.setReady(true);
     TestBed.inject(LiveSyncService).setLiveStatus("paused");
-    app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
+    TestBed.inject(LiveSyncService).lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
     fixture.detectChanges();
     const status = fixture.nativeElement.querySelector(".live-status") as HTMLElement;
     const announcer = fixture.nativeElement.querySelector("[data-testid=live-announcer]") as HTMLElement;
@@ -1966,7 +1967,7 @@ describe("revision-driven updates", () => {
       it(`shows ${state} truthfully, with one live region and a state-bound dot`, async () => {
         const { app, fixture } = await openReader();
         TestBed.inject(LiveSyncService).setLiveStatus(state);
-        app.lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
+        TestBed.inject(LiveSyncService).lastSuccessfulRefresh.set("2026-10-27T10:00:00.000Z");
         fixture.detectChanges();
         // Reconnecting is presented only after the grace period; paused and Live are immediate.
         if (state === "reconnecting") {
@@ -2038,7 +2039,7 @@ describe("revision-driven updates", () => {
       branch: null,
       tickets: [],
     }] , ongoingScope: "[]" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
     TestBed.inject(AppStore).startTimeRefresh();
     await vi.advanceTimersByTimeAsync(1);
@@ -2052,11 +2053,11 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(new Date("2026-11-06T22:59:59.999Z"));
     const { app, server, fixture } = setup();
     setNow(() => new Date());
-    app.timezone = "Europe/Warsaw";
+    app.store.setTimezone("Europe/Warsaw");
     app.store.setReady(true);
     seed({ activity: [{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }] });
     seed({ activityScope: "[]" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     const card = app["store"].fullBoard().in_progress.find((item) => item.kind === "change")!;
     expect(app["store"].quiet(card)).toBe(false);
     TestBed.inject(AppStore).startTimeRefresh();
@@ -2068,7 +2069,7 @@ describe("revision-driven updates", () => {
     TestBed.inject(AppStore).setHistoryFromInput("2026-10-01");
     TestBed.inject(AppStore).setHistoryToInput("2026-10-03");
     expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     const loadHistory = vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
     const fixed = [TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()];
     vi.setSystemTime(new Date("2026-11-07T00:10:00Z"));
@@ -2083,14 +2084,14 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
     const { app, server, fixture } = setup();
     setNow(() => new Date());
-    app.timezone = "Europe/Warsaw";
+    app.store.setTimezone("Europe/Warsaw");
     seed({ view: "history" });
     TestBed.inject(AppStore).selectHistoryPreset(7);
     app.store.setReady(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-23", "2026-03-29"]);
     expect(TestBed.inject(AppStore).nextTimeBoundary() - Date.now()).toBe(23 * 60 * 60 * 1000);
-    await app.loadHistory();
+    await app.store.loadHistory();
     TestBed.inject(AppStore).startTimeRefresh();
     server.calls.length = 0;
 
@@ -2100,12 +2101,12 @@ describe("revision-driven updates", () => {
     expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(["2026-03-24", "2026-03-30"]);
     expect(server.calls.map((call) => call.path)).toEqual(["/api/timeline"]);
     expect(server.count("/api/state", "PUT")).toBe(0);
-    expect(app.error()).toBe("");
+    expect(app.store.error()).toBe("");
 
     TestBed.inject(AppStore).setHistoryFromInput("2026-03-01");
     TestBed.inject(AppStore).setHistoryToInput("2026-03-10");
     expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     TestBed.inject(AppStore).startTimeRefresh();
     server.calls.length = 0;
     vi.setSystemTime(new Date("2026-03-30T22:00:00.000Z"));
@@ -2115,7 +2116,7 @@ describe("revision-driven updates", () => {
     expect(server.calls).toEqual([]);
 
     TestBed.inject(AppStore).focusHistoryDay("2026-03-12");
-    app["evaluate"]();
+    app.store.evaluateHistory();
     TestBed.inject(AppStore).startTimeRefresh();
     vi.setSystemTime(new Date("2026-03-31T22:00:00.000Z"));
     await vi.advanceTimersByTimeAsync(60_000);
@@ -2130,12 +2131,12 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
     const { app, server, fixture } = setup();
     setNow(() => new Date());
-    app.timezone = "Europe/Warsaw";
+    app.store.setTimezone("Europe/Warsaw");
     seed({ view: "history" });
     const store = TestBed.inject(AppStore);
     store.selectHistoryPreset(7);
     app.store.setReady(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     const loadHistory = vi.spyOn(store, "loadHistory").mockResolvedValue(true);
     store.startTimeRefresh();
     server.calls.length = 0;
@@ -2149,7 +2150,7 @@ describe("revision-driven updates", () => {
     store.setHistoryFromInput("2026-03-01");
     store.setHistoryToInput("2026-03-10");
     expect(store.acceptHistoryDates()).toBe(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     store.startTimeRefresh();
     vi.setSystemTime(new Date("2026-03-30T22:00:00.000Z"));
     store.reevaluateTime();
@@ -2157,7 +2158,7 @@ describe("revision-driven updates", () => {
     expect(server.calls).toEqual([]);
 
     store.focusHistoryDay("2026-03-12");
-    app["evaluate"]();
+    app.store.evaluateHistory();
     store.startTimeRefresh();
     vi.setSystemTime(new Date("2026-03-31T22:00:00.000Z"));
     store.reevaluateTime();
@@ -2172,18 +2173,18 @@ describe("revision-driven updates", () => {
     vi.setSystemTime(new Date("2026-03-29T21:59:59.999Z"));
     const { app, server, fixture } = setup();
     setNow(() => new Date());
-    app.timezone = "Europe/Warsaw";
+    app.store.setTimezone("Europe/Warsaw");
     seed({ view: "daily" });
     seed({ dailyDay: "2026-03-25" });
     app.store.setReady(true);
-    app["evaluate"]();
+    app.store.evaluateHistory();
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
       markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
       markPaused: () => TestBed.inject(LiveSyncService).setLiveStatus("paused"),
     } as any;
-    primeLiveRevision(app);
+    primeLiveRevision();
     const dailyLine = (id: string, summary: string) => ({
       id,
       title: "Current work",
@@ -2230,7 +2231,7 @@ describe("revision-driven updates", () => {
     await vi.waitFor(() => expect(TestBed.inject(AppStore).dailyData()?.digest.today[0]?.id).toBe("today-after"));
     expect(server.count("/api/daily")).toBe(1);
     expect(TestBed.inject(AppStore).dailyLoading()).toBe(false);
-    expect(app.error()).toBe("");
+    expect(app.store.error()).toBe("");
     expect(TestBed.inject(AppStore).dailyData()?.before).toBe("2026-03-29T22:00:00.000Z");
     expect(TestBed.inject(AppStore).dailyDay()).toBe("2026-03-25");
     expect(server.calls.find((call) => call.path === "/api/daily")?.body).toEqual({
@@ -2254,7 +2255,7 @@ describe("revision-driven updates", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T23:00:00.000Z"));
     setNow(() => new Date());
-    app.timezone = "Europe/Warsaw";
+    app.store.setTimezone("Europe/Warsaw");
     seed({ activity: [{
       repository: "r",
       change: "demo",
@@ -2275,11 +2276,11 @@ describe("revision-driven updates", () => {
     }], ongoingScope: "[]" });
     seed({ activityScope: "[]" });
     seed({ activityKey: "1|[]" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     const changeCard = app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!;
     expect(app["store"].quiet(changeCard)).toBe(false);
     expect(app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
-    primeLiveRevision(app);
+    primeLiveRevision();
 
     const realFetch = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation((input, options) => {
@@ -2300,7 +2301,7 @@ describe("revision-driven updates", () => {
       }, true)),
       markReconciled: vi.fn(() => {
         liveStatesWereReconciled.push(
-          app.lastSuccessfulRefresh() !== null
+          TestBed.inject(LiveSyncService).lastSuccessfulRefresh() !== null
           && TestBed.inject(AppStore).historyEvaluatedDate() === "2026-04-06"
           && app["store"].quiet(app["store"].fullBoard().in_progress.find((card) => card.kind === "change")!)
           && !app["store"].fullBoard().in_progress.some((card) => card.kind === "adhoc"),
@@ -2315,19 +2316,19 @@ describe("revision-driven updates", () => {
     server.calls.length = 0;
     TestBed.inject(AppStore).startTimeRefresh();
     hidden.mockReturnValue(true);
-    await app.visibilityChanged();
+    await app.coordinator.visibilityChanged();
     expect(live.resume).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
 
     vi.setSystemTime(new Date("2026-04-06T12:00:00.000Z"));
     hidden.mockReturnValue(false);
-    await app.visibilityChanged();
+    await app.coordinator.visibilityChanged();
 
     expect(live.resume).toHaveBeenCalledTimes(1);
     expect(liveStatesWereReconciled.length).toBeGreaterThan(0);
     expect(liveStatesWereReconciled.every(Boolean)).toBe(true);
-    expect(app.liveStatus()).toBe("live");
-    expect(app.lastSuccessfulRefresh()).toBe(new Date().toISOString());
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).lastSuccessfulRefresh()).toBe(new Date().toISOString());
     expect(app.view()).toBe("ongoing");
     expect(app.store.document()?.path).toBe("design.md");
     expect(app.store.comment()).toBe("Keep this draft");

@@ -1,0 +1,7 @@
+Capture failed during general-notice/dark/1440: locator.waitFor: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for locator('.message[role=status]').filter({ hasText: 'Synthetic document unavailable' }) to be visible[22m
+
+htt<local-path>
+
+

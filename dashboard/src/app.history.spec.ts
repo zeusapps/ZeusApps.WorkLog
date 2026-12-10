@@ -1,5 +1,9 @@
 import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
+import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { DashboardCoordinator } from "./dashboard-coordinator";
+import { DashboardShell } from "./components/dashboard-shell";
 import { AppStore } from "./state/app-store";
 import { setNow, seed } from "./state/app-store.testing";
 import type { Catalog, Row, Timeline } from "./models";
@@ -56,6 +60,35 @@ afterEach(() => {
 });
 
 describe("History pagination across refreshes", () => {
+  it("focuses the selected day before loading that History range through the store owner", async () => {
+    vi.spyOn(DashboardCoordinator.prototype, "presentationReady").mockImplementation(() => {});
+    TestBed.configureTestingModule({
+      imports: [DashboardShell],
+      providers: [{ provide: Router, useValue: { events: new Subject(), navigate: vi.fn(), parseUrl: () => ({ queryParams: {} }), url: "/history" } }],
+    });
+    const fixture = TestBed.createComponent(DashboardShell);
+    fixture.detectChanges();
+    const store = TestBed.inject(AppStore);
+    const order: string[] = [];
+    const focusHistoryDay = store.focusHistoryDay.bind(store);
+    const focus = vi.spyOn(store, "focusHistoryDay").mockImplementation((date) => {
+      order.push("focus");
+      focusHistoryDay(date);
+    });
+    const load = vi.spyOn(store, "loadHistory").mockImplementation(async () => {
+      order.push("load");
+      return true;
+    });
+
+    await fixture.componentInstance.focusHistoryDay("2026-10-20");
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith("2026-10-20");
+    expect(load).toHaveBeenCalledExactlyOnceWith();
+    expect(order).toEqual(["focus", "load"]);
+    expect([store.historyFrom(), store.historyTo()]).toEqual(["2026-10-20", "2026-10-20"]);
+    fixture.destroy();
+  });
+
   it("keeps every loaded row when a refresh follows Load more", async () => {
     const { store } = setup();
     const server = journal(74);

@@ -1,0 +1,7 @@
+Capture failed during ongoing/dark/1440: locator.click: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Ongoing work', exact: true })[22m
+
+htt<local-path>
+
+

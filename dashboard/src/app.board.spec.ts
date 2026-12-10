@@ -3,7 +3,7 @@ import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { ReaderOverlay } from "./components/reader-overlay";
 import { OngoingView } from "./views/ongoing-view";
 import { AppStore } from "./state/app-store";
@@ -51,14 +51,14 @@ function setup(changes: Change[] = [change("proposal", 0, 9), change("busy", 0, 
     url: "/ongoing",
   };
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: router }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   const view = TestBed.createComponent(OngoingView).componentInstance;
   view.rememberBoard.subscribe((order) => app.rememberBoardOrder(order));
-  view.openChange.subscribe(({ change, path }) => void app.openChange(change, path));
+  view.openChange.subscribe(({ change, path }) => void app.coordinator.openChange(change, path));
   setNow(() => now);
   const catalog = {
     repositories: [{ id: repo, label: "api" }], sources: [{ id: "s", repositories: [repo], location: "project", error: null }], changes,
@@ -93,7 +93,7 @@ describe("loading and saving", () => {
   it("loads a 7-day window and the unlinked observations under the timeline's snapshot", async () => {
     const { app, view, calls, fixture } = setup();
     vi.spyOn(clockSource(), "now");
-    await app.loadOngoing();
+    await app.store.loadOngoing();
     const timeline = calls.find((c) => c.path === "/api/timeline")!.body;
     expect((Date.parse(timeline.to) - Date.parse(timeline.from)) / 86400000).toBeCloseTo(7, 3);
     const unlinked = calls.find((c) => c.path === "/api/ongoing/unlinked")!.body;
@@ -105,20 +105,20 @@ describe("loading and saving", () => {
     vi.useFakeTimers();
     const { app, view, calls, fixture } = setup();
     fixture.detectChanges();
-    await app.loadOngoing();
+    await app.store.loadOngoing();
     seed({ ongoing: [row("t1")], unlinked: [entry("a", 1)] });
     fixture.detectChanges();
-    await app.loadOngoing();
+    await app.store.loadOngoing();
     await vi.advanceTimersByTimeAsync(5000);
     expect(saves(calls)).toEqual([]);
-    expect(app.preferences.board).toBeUndefined();
+    expect(app.store.preferences().board).toBeUndefined();
     fixture.destroy();
   });
 
   it("saves nothing about the board for preferences that never had one", async () => {
     const { app, view, calls, fixture } = setup();
     seed({ preferences: { schemaVersion: 1, theme: "light" } });
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(saves(calls)).toHaveLength(1);
     expect(saves(calls)[0].body).not.toHaveProperty("board");
     expect(app["store"].boardOrder()).toEqual([]);
@@ -131,7 +131,7 @@ describe("loading and saving", () => {
     const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
     seed({ preferences: { schemaVersion: 1, positions: { filler: 1 }, documents: { filler: "x".repeat(50000) }, board: { order } } });
     seed({ boardOrder: order });
-    await app["persist"]();
+    await app.store.persistPreferences();
     const body = saves(calls)[0].body;
     expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(65536);
     expect(body.board.order.length).toBeLessThan(200);
@@ -152,7 +152,7 @@ describe("loading and saving", () => {
       board: { order },
     } });
     seed({ boardOrder: order });
-    await app["persist"]();
+    await app.store.persistPreferences();
     const body = JSON.stringify(saves(calls)[0].body);
     // The server's default encoder writes `&`, `+`, `<`, `>`, `'`, the backtick and every non-ASCII UTF-16 unit as \uXXXX (6 bytes).
     let serverBytes = 0;
@@ -188,7 +188,7 @@ describe("loading and saving", () => {
     const { app, view, fixture, router } = setup([first, second]);
     router.url = "/history?source=a&change=dup&doc=specs%2Fnested.md";
 
-    await app["routeChanged"]();
+    await app.coordinator["routeChanged"]();
     seed({ historyFrom: "2026-10-21", historyTo: "2026-10-28" });
 
     expect(app.store.copies()).toHaveLength(2);
@@ -205,7 +205,7 @@ describe("loading and saving", () => {
     const order = ["change:github.com/acme/api/second"];
     seed({ preferences: { schemaVersion: 1, board: { order } } });
     seed({ boardOrder: order });
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(saves(calls)[0].body.board).toEqual({ order });
     fixture.destroy();
   });
@@ -280,9 +280,9 @@ describe("board rendering", () => {
     const sidebarColors = new Map(Array.from(element.querySelectorAll<HTMLButtonElement>(".repo-link"))
       .filter((link) => !link.querySelector(".all-dot"))
       .map((link) => [link.textContent!.trim(), link.querySelector(".repo-dot")!.getAttribute("data-repository-color")]));
-    expect(sidebarColors.get("api")).toBe(app.repositoryColor(repo));
-    expect(sidebarColors.get("other")).toBe(app.repositoryColor("github.com/acme/other"));
-    expect(sidebarColors.get("added later")).toBe(app.repositoryColor("github.com/acme/added"));
+    expect(sidebarColors.get("api")).toBe(app.store.repositoryPresentation(repo).color);
+    expect(sidebarColors.get("other")).toBe(app.store.repositoryPresentation("github.com/acme/other").color);
+    expect(sidebarColors.get("added later")).toBe(app.store.repositoryPresentation("github.com/acme/added").color);
     expect(element.querySelector(".all-dot")!.getAttribute("data-repository-color")).toBeNull();
 
     const sharedCard = Array.from(element.querySelectorAll<HTMLElement>('[data-kind="change"]'))
@@ -290,31 +290,31 @@ describe("board rendering", () => {
     expect(sharedCard.hasAttribute("data-repository-color")).toBe(false);
     expect(sharedCard.querySelectorAll(".card-repository-item")).toHaveLength(2);
     expect(Array.from(sharedCard.querySelectorAll(".card-repository-item .repo-dot")).map((dot) => dot.getAttribute("data-repository-color")))
-      .toEqual([app.repositoryColor(repo), app.repositoryColor("github.com/acme/other")]);
+      .toEqual([app.store.repositoryPresentation(repo).color, app.store.repositoryPresentation("github.com/acme/other").color]);
     expect(Array.from(sharedCard.querySelectorAll(".repo-dot")).every((dot) => dot.getAttribute("aria-hidden") === "true")).toBe(true);
 
     const singleChange = Array.from(element.querySelectorAll<HTMLElement>('[data-kind="change"]'))
       .find((card) => card.querySelector(".change-title")?.textContent?.trim() === "Single")!;
-    expect(singleChange.getAttribute("data-repository-color")).toBe(app.repositoryColor(repo));
+    expect(singleChange.getAttribute("data-repository-color")).toBe(app.store.repositoryPresentation(repo).color);
     const unlinkedChange = Array.from(element.querySelectorAll<HTMLElement>('[data-kind="change"]'))
       .find((card) => card.querySelector(".change-title")?.textContent?.trim() === "Unlinked")!;
     expect(unlinkedChange.hasAttribute("data-repository-color")).toBe(false);
     const ticket = element.querySelector('[data-kind="ticket"]')!;
     const adhoc = element.querySelector('[data-kind="adhoc"]')!;
-    expect(ticket.getAttribute("data-repository-color")).toBe(app.repositoryColor(repo));
-    expect(adhoc.getAttribute("data-repository-color")).toBe(app.repositoryColor(repo));
+    expect(ticket.getAttribute("data-repository-color")).toBe(app.store.repositoryPresentation(repo).color);
+    expect(adhoc.getAttribute("data-repository-color")).toBe(app.store.repositoryPresentation(repo).color);
     expect(ticket.querySelector(".card-repository-item .repo-dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(adhoc.querySelector(".card-repository-item .repo-dot")!.getAttribute("aria-hidden")).toBe("true");
     expect(sharedCard.querySelector(".card-footer")!.getAttribute("data-repository-color")).toBeNull();
     const unknownTicket = Array.from(element.querySelectorAll<HTMLElement>('[data-kind="ticket"]'))
       .find((card) => card.textContent?.includes("OPS-77"))!;
     expect(unknownTicket.querySelector(".card-repository-item")!.textContent).toContain(unknownRepository);
-    expect(unknownTicket.querySelector(".repo-dot")!.getAttribute("data-repository-color")).toBe(app.repositoryColor(unknownRepository));
+    expect(unknownTicket.querySelector(".repo-dot")!.getAttribute("data-repository-color")).toBe(app.store.repositoryPresentation(unknownRepository).color);
 
     seed({ selectedRepos: [repo] });
     updateCatalog((catalog) => ({ ...catalog!, repositories: [...catalog!.repositories].reverse() }));
     fixture.detectChanges();
-    expect(element.querySelector('.repo-link[title="github.com/acme/api"] .repo-dot')!.getAttribute("data-repository-color")).toBe(app.repositoryColor(repo));
+    expect(element.querySelector('.repo-link[title="github.com/acme/api"] .repo-dot')!.getAttribute("data-repository-color")).toBe(app.store.repositoryPresentation(repo).color);
     fixture.destroy();
   });
 
@@ -385,14 +385,14 @@ describe("board rendering", () => {
     element.querySelector<HTMLButtonElement>(".board-filter-active button")!.click();
     fixture.detectChanges();
     expect(element.querySelector(".board-filter-active")).toBeNull();
-    expect(app.preferences).not.toHaveProperty("board");
+    expect(app.store.preferences()).not.toHaveProperty("board");
     fixture.destroy();
   });
 
   it("does not remember the filter in preferences", async () => {
     const { app, view, calls, fixture } = setup();
     TestBed.inject(AppStore).setBoardFilter("busy");
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(JSON.stringify(saves(calls)[0].body)).not.toContain("busy");
     fixture.destroy();
   });
@@ -416,7 +416,7 @@ describe("reordering", () => {
     target.getBoundingClientRect = () => ({ top: 0, height: 100 }) as DOMRect;
     return { preventDefault: vi.fn(), clientY, currentTarget: target, dataTransfer: { dropEffect: "", effectAllowed: "", setData: vi.fn(), setDragImage: vi.fn() } } as unknown as DragEvent;
   };
-  const card = (app: App, key: string) => Object.values(app["store"].fullBoard()).flat().find((c: BoardCard) => c.key === key)!;
+  const card = (app: DashboardShell, key: string) => Object.values(app["store"].fullBoard()).flat().find((c: BoardCard) => c.key === key)!;
 
   it("saves the whole column's order when a card moves with the keyboard actions", async () => {
     vi.useFakeTimers();
@@ -441,7 +441,7 @@ describe("reordering", () => {
   it("keeps the order across a reload of the saved preferences", async () => {
     const first = setup();
     first.view.moveCard(card(first.app, keyOf("second")), "up");
-    const saved = first.app.preferences.board!.order!;
+    const saved = first.app.store.preferences().board!.order!;
     first.fixture.destroy();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
@@ -592,7 +592,7 @@ describe("reordering", () => {
     seed({ boardOrder: [hiddenKey] });
     view.moveCard(card(app, keyOf("second")), "up");
     expect(app["store"].boardOrder()).toContain(hiddenKey);
-    await app["persist"]();
+    await app.store.persistPreferences();
     expect(saves(calls).at(-1)!.body.board.order).toContain(hiddenKey);
     fixture.destroy();
   });

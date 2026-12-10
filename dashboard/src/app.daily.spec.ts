@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { By } from "@angular/platform-browser";
 import { seed, seedLiveSnapshot, setNow, seedCoordinatorDataLoaded } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
@@ -70,8 +70,8 @@ function setup(options: { daily?: DailyDigest; query?: Record<string, string>; f
     navigate: vi.fn().mockResolvedValue(true),
     parseUrl: () => ({ root: { children: { primary: { segments: [{ path: "daily" }] } } }, queryParams: options.query ?? {} }),
   };
-  TestBed.configureTestingModule({ imports: [App], providers: [{ provide: Router, useValue: router }] });
-  const fixture = TestBed.createComponent(App);
+  TestBed.configureTestingModule({ imports: [DashboardShell], providers: [{ provide: Router, useValue: router }] });
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   setNow(() => now);
   const catalog = {
@@ -111,7 +111,7 @@ const saves = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.pat
 const lines = (element: HTMLElement, section: string) =>
   Array.from(element.querySelectorAll(`[data-testid="${section}"] .daily-line`)).map((l) => l.querySelector(".daily-title")!.textContent!.trim());
 /** The Daily view of a rendered shell; its derived lines and copy actions live here. */
-const dailyView = (fixture: ComponentFixture<App>) => fixture.debugElement.query(By.directive(DailyView)).componentInstance as DailyView;
+const dailyView = (fixture: ComponentFixture<DashboardShell>) => fixture.debugElement.query(By.directive(DailyView)).componentInstance as DailyView;
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("Daily view rendering and loading", () => {
@@ -135,7 +135,7 @@ describe("Daily view rendering and loading", () => {
     expect(blockers.textContent).toContain("Reading today's work");
     expect(blockers.textContent).not.toContain("No blockers recorded");
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(true);
-    await app.loadOngoing();
+    await app.store.loadOngoing();
     fixture.detectChanges();
     expect(dailyView(fixture).todayView()).not.toBeNull();
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(false);
@@ -264,13 +264,13 @@ describe("Daily view navigation", () => {
 
   it("reads the day from the URL when the route changes and loads when it changes", async () => {
     const { app, calls, fixture } = setup({ query: { day: "2026-10-20" } });
-    await app["routeChanged"]();
+    await app.coordinator["routeChanged"]();
     await flush();
     expect(app.view()).toBe("daily");
     expect(TestBed.inject(AppStore).dailyDay()).toBe("2026-10-20");
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
     expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBe("2026-10-20");
-    await app["routeChanged"]();
+    await app.coordinator["routeChanged"]();
     await flush();
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
     fixture.destroy();
@@ -278,7 +278,7 @@ describe("Daily view navigation", () => {
 
   it("ignores an invalid day in the URL", async () => {
     const { app, calls, fixture } = setup({ query: { day: "yesterday" } });
-    await app["routeChanged"]();
+    await app.coordinator["routeChanged"]();
     await flush();
     expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
     expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBeUndefined();
@@ -293,17 +293,17 @@ describe("Daily view navigation", () => {
     await load;
     expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(["/daily"], { replaceUrl: true });
-    expect(app.notice()).toContain("Showing the last recorded day");
+    expect(app.store.notice()).toContain("Showing the last recorded day");
     fixture.destroy();
   });
 
   it("refreshes with the data refresh while the Daily view is open, and not otherwise", async () => {
     const { app, calls, fixture } = setup();
     seed({ view: "ongoing" });
-    await app.refreshData();
+    await app.coordinator.refreshData();
     expect(calls.some((c) => c.path === "/api/daily")).toBe(false);
     seed({ view: "daily" });
-    await app.refreshData();
+    await app.coordinator.refreshData();
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
     fixture.destroy();
   });
@@ -311,14 +311,14 @@ describe("Daily view navigation", () => {
   it("reloads Daily when only the digest revision moved, and not for an unchanged vector", async () => {
     const { app, calls, fixture, served } = setup();
     seed({ view: "daily" });
-    app["evaluate"]();
+    app.store.evaluateHistory();
     seedLiveSnapshot(3, 10);
     served.catalog = { ...served.catalog, digestRevision: 10 };
-    primeLiveRevision(app, { journal: 3, digests: 10 });
+    primeLiveRevision( { journal: 3, digests: 10 });
     await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(0);
     served.catalog = { ...served.catalog, digestRevision: 11 };
-    await sendRevision(app, { digests: 11, dirty: ["digests"] });
+    await sendRevision( { digests: 11, dirty: ["digests"] });
     expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
     expect(calls.some((c) => c.path === "/api/timeline")).toBe(false);
     await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
@@ -346,12 +346,12 @@ describe("Daily view preferences", () => {
     fixture.detectChanges();
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
-    await app.refreshData();
+    await app.coordinator.refreshData();
     await dailyView(fixture).stepDaily("2026-10-21");
     await vi.advanceTimersByTimeAsync(5000);
     expect(saves(calls)).toEqual([]);
-    expect(app.preferences.board).toBeUndefined();
-    expect(app.preferences.daily).toBeUndefined();
+    expect(app.store.preferences().board).toBeUndefined();
+    expect(app.store.preferences().daily).toBeUndefined();
     fixture.destroy();
   });
 
@@ -412,7 +412,7 @@ describe("Copy for daily", () => {
   it("copies the plain-text block without links by default", async () => {
     const { writeText, app, fixture } = await copied();
     expect(writeText).toHaveBeenCalledWith(plain);
-    expect(app.copyToast()).toBe("Daily copied.");
+    expect(app.store.copyToast()).toBe("Daily copied.");
     fixture.destroy();
   });
 
@@ -458,7 +458,7 @@ describe("Copy for daily", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
     harness.fixture.detectChanges();
     await dailyView(harness.fixture).copyDaily();
-    expect(harness.app.manualCopy()).toEqual({ title: "Copy this daily", text: plain, multiline: true });
+    expect(harness.app.store.manualCopy()).toEqual({ title: "Copy this daily", text: plain, multiline: true });
     harness.fixture.destroy();
   });
 

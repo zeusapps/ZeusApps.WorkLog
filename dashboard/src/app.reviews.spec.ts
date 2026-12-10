@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { App } from "./app";
+import { DashboardShell } from "./components/dashboard-shell";
 import { DashboardCoordinator } from "./dashboard-coordinator";
 import { By } from "@angular/platform-browser";
 import { OngoingView } from "./views/ongoing-view";
@@ -13,7 +13,7 @@ import { Catalog, Change, DocumentContent, ReviewItem } from "./models";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
 import { ReaderOverlay } from "./components/reader-overlay";
 
-const readerOf = (fixture: ComponentFixture<App>) => {
+const readerOf = (fixture: ComponentFixture<DashboardShell>) => {
   fixture.detectChanges();
   return fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
 };
@@ -130,13 +130,13 @@ function setup() {
     }
     throw new Error("Unexpected request: " + path);
   });
-  vi.spyOn(App.prototype, "ngAfterViewInit").mockImplementation(() => {});
+  vi.spyOn(DashboardShell.prototype, "ngAfterViewInit").mockImplementation(() => {});
   const events = new Subject();
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [{ provide: Router, useValue: { events, navigate: vi.fn().mockResolvedValue(true), parseUrl: () => ({ queryParams: {}, root: { children: {} } }), url: "/ongoing" } }],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   seed({ catalog: server.catalog });
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
@@ -153,7 +153,7 @@ function setup() {
 }
 const changedStarts = (html: string) =>
   Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll<HTMLElement>(".changed-since-read")).map((e) => e.dataset["start"]);
-const html = (app: App) => String((app.store.html() as any).changingThisBreaksApplicationSecurity ?? "");
+const html = (app: DashboardShell) => String((app.store.html() as any).changingThisBreaksApplicationSecurity ?? "");
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -203,10 +203,10 @@ describe("read baselines in the reader", () => {
     const { app, server, open, fixture } = setup();
     const first = server.seed("design.md", design);
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.edit("design.md", design.replace("Third paragraph.", "Third paragraph, edited live."));
     server.calls.length = 0;
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(changedStarts(html(app))).toEqual(["6"]);
     expect(server.marks()).toEqual([]);
     expect(app.store.baseline()).toEqual(first);
@@ -243,9 +243,9 @@ describe("read baselines in the reader", () => {
     const { app, server, open, fixture } = setup();
     const first = server.seed("design.md", design);
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.edit("design.md", design.replace("Second paragraph.", "Second paragraph, rewritten by the agent."));
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(changedStarts(html(app))).toEqual(["4"]);
     server.calls.length = 0;
     seed({ selection: { start: 2, end: 3, text: "Intro paragraph." } });
@@ -314,11 +314,11 @@ describe("read baselines in the reader", () => {
     await readerOf(fixture).markChangeRead();
 
     expect(app.store.readSummary()[baselineKey("s", "demo", "design.md")]).toBe("100:5000");
-    expect(app.notice()).toContain("1 document was marked as read");
-    expect(app.notice()).toContain("1 document could not be marked");
-    expect(app.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
-    expect(app.notice()).not.toContain("connection");
-    expect(app.notice()).not.toContain("Document unavailable");
+    expect(app.store.notice()).toContain("1 document was marked as read");
+    expect(app.store.notice()).toContain("1 document could not be marked");
+    expect(app.store.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
+    expect(app.store.notice()).not.toContain("connection");
+    expect(app.store.notice()).not.toContain("Document unavailable");
     expect(app.store.selection()).toEqual({ start: 1, end: 2, text: "Intro paragraph." });
     expect(app.store.comment()).toBe("Keep this draft when a document disappears.");
     fixture.destroy();
@@ -342,12 +342,12 @@ describe("read baselines in the reader", () => {
     await readerOf(fixture).markChangeRead();
 
     expect(app.store.readSummary()[baselineKey("s", "demo", "design.md")]).toBe("100:5000");
-    expect(app.notice()).toContain("1 document was marked as read");
-    expect(app.notice()).toContain("1 document could not be marked");
-    expect(app.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
-    expect(app.notice().match(/could not be marked/g)).toHaveLength(1);
-    expect(app.notice()).not.toContain("connection");
-    expect(app.notice()).not.toContain("Read storage unavailable");
+    expect(app.store.notice()).toContain("1 document was marked as read");
+    expect(app.store.notice()).toContain("1 document could not be marked");
+    expect(app.store.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
+    expect(app.store.notice().match(/could not be marked/g)).toHaveLength(1);
+    expect(app.store.notice()).not.toContain("connection");
+    expect(app.store.notice()).not.toContain("Read storage unavailable");
     expect(app.store.selection()).toEqual({ start: 1, end: 2, text: "Intro paragraph." });
     expect(app.store.comment()).toBe("Keep this draft when read state cannot be saved.");
     fixture.destroy();
@@ -379,10 +379,10 @@ describe("read baselines in the reader", () => {
     expect(app.store.readSummary()[baselineKey("s", "demo", "design.md")]).toBe("100:5000");
     expect(app.store.readSummary()[baselineKey("s", "demo", "tasks.md")]).toBeUndefined();
     expect(app.store.readSummary()[baselineKey("s", "demo", "proposal.md")]).toBeUndefined();
-    expect(app.notice()).toContain("1 document was marked as read");
-    expect(app.notice()).toContain("1 document changed while being marked");
-    expect(app.notice()).toContain("1 document could not be marked");
-    expect(app.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
+    expect(app.store.notice()).toContain("1 document was marked as read");
+    expect(app.store.notice()).toContain("1 document changed while being marked");
+    expect(app.store.notice()).toContain("1 document could not be marked");
+    expect(app.store.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
     expect(app.store.selection()).toEqual({ start: 1, end: 2, text: "Intro paragraph." });
     expect(app.store.comment()).toBe("Keep this draft across a partial mark failure.");
     fixture.destroy();
@@ -410,10 +410,10 @@ describe("read baselines in the reader", () => {
     await readerOf(fixture).markChangeRead();
 
     expect(marks).toBe(2);
-    expect(app.notice()).toContain("1 document could not be marked");
-    expect(app.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
-    expect(app.notice()).toContain("Authorization was lost");
-    expect(app.notice()).not.toContain("changed while being marked");
+    expect(app.store.notice()).toContain("1 document could not be marked");
+    expect(app.store.notice()).toContain("refresh the change, confirm its documents and read state are available, then retry");
+    expect(app.store.notice()).toContain("Authorization was lost");
+    expect(app.store.notice()).not.toContain("changed while being marked");
     expect(app.store.selection()).toEqual({ start: 1, end: 2, text: "Intro paragraph." });
     expect(app.store.comment()).toBe("Keep this draft after authorization loss.");
     fixture.destroy();
@@ -433,7 +433,7 @@ describe("read baselines in the reader", () => {
     await readerOf(fixture).markRead();
 
     expect(app.unauthorized()).toBe(true);
-    expect(app.notice()).toContain("run `worklog dashboard` again");
+    expect(app.store.notice()).toContain("run `worklog dashboard` again");
     expect(app.store.comment()).toBe("Keep this single-document draft.");
     fixture.destroy();
   });
@@ -448,12 +448,12 @@ describe("read baselines in the reader", () => {
     expect(app.store.document()!.path).toBe("design.md");
     expect(app.store.baseline()).toBeNull();
     expect(app.store.readMarks()).toBeNull();
-    expect(app.error()).toBe("");
+    expect(app.store.error()).toBe("");
     // Opening again and refreshing the hints repeats the failure without a notice, and no document is shown as updated.
     await open("design.md");
-    await app.loadReadSummary();
-    await app.loadReadSummary();
-    expect(app.error()).toBe("");
+    await app.store.loadReadSummary();
+    await app.store.loadReadSummary();
+    expect(app.store.error()).toBe("");
     expect(app["notice"]()).toBe("");
     expect(app.store.readSummary()).toEqual({});
     fixture.destroy();
@@ -467,18 +467,18 @@ describe("removed since last read", () => {
     server.seed("design.md", withComment);
     server.seed("tasks.md", "# Tasks\n");
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
     expect(app.store.removedComments()).toEqual([]);
     // The agent addresses the comment: the marker is removed and the paragraph rewritten.
     server.edit("design.md", design.replace("Third paragraph.", "Third paragraph, now much longer."));
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(app.store.removedComments().map((r) => [r.id, r.quote, r.text])).toEqual([[idA, "Third paragraph.", "Say more about the third."]]);
     expect(changedStarts(html(app))).toEqual(["6"]);
     const cached = app.store.readerRemovedReviewsMemo();
     app.store.renderDocument(app.store.document()!);
     expect(app.store.readerRemovedReviewsMemo()).toBe(cached);
     server.edit("design.md", server.docs.get("design.md")!.text + "\nAn additional current paragraph.\n");
-    await sendRevision(app, { documents: 3, dirty: ["documents"] });
+    await sendRevision( { documents: 3, dirty: ["documents"] });
     expect(app.store.readerRemovedReviewsMemo()).not.toBe(cached);
     await open("tasks.md");
     expect(app.store.readerRemovedReviewsMemo()).toBeNull();
@@ -489,9 +489,9 @@ describe("removed since last read", () => {
     const { app, server, open, fixture } = setup();
     server.seed("design.md", design + "\n" + marker(idA, "Third paragraph.", "Original") + "\n");
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
     server.edit("design.md", design + "\n" + marker(idA, "Third paragraph.", "Reworded") + "\n");
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(app.store.readMarks()).not.toBeNull();
     expect(app.store.removedComments()).toEqual([]);
     fixture.destroy();
@@ -505,7 +505,7 @@ describe("updated since read", () => {
     server.baselines.set(baselineKey("s", "demo", "design.md"), stored);
     // The file was touched: the card sees a different write time, though the content is the same.
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999", [baselineKey("s", "demo", "tasks.md")]: "40:6000" };
-    await app.loadReadSummary();
+    await app.store.loadReadSummary();
     expect(updatedDocuments(change, app.store.readSummary())).toEqual(["design.md"]);
     expect(updatedDocuments(other, app.store.readSummary())).toEqual([]);
     server.calls.length = 0;
@@ -522,7 +522,7 @@ describe("updated since read", () => {
     server.baselines.set(baselineKey("s", "demo", "design.md"), before);
     server.edit("design.md", design.replace("Intro paragraph.", "Intro paragraph, rewritten."));
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
-    await app.loadReadSummary();
+    await app.store.loadReadSummary();
     server.calls.length = 0;
     await open("design.md");
     expect(server.marks()).toEqual([]);
@@ -537,7 +537,7 @@ describe("updated since read", () => {
     server.summary = { [baselineKey("s", "demo", "design.md")]: "100:4999" };
     app.store.setReady(true);
     seed({ activityScope: "[]" });
-    await app.refreshOverview();
+    await app.coordinator.refreshOverview();
     fixture.detectChanges();
     const cards = Array.from(fixture.nativeElement.querySelectorAll(".change-card")) as HTMLElement[];
     const demo = cards.find((c) => c.textContent!.includes("Demo"))!;
@@ -559,7 +559,7 @@ describe("open review comments panel", () => {
     };
     seed({ selectedRepos: ["r"] });
     app.store.setReady(true);
-    await app.loadReviews();
+    await app.store.loadReviews();
     expect(server.calls.find((c) => c.path === "/api/reviews")!.body).toEqual({ repositories: ["r"], scope: "all" });
     expect(ongoing().reviewTotal()).toBe(3);
     expect(ongoing().reviewGroups().map((g) => [g.change, g.count])).toEqual([["demo", 2], ["other", 1]]);
@@ -588,7 +588,7 @@ describe("open review comments panel", () => {
   it("opens a listed comment at its note", async () => {
     const { app, server, navigate, fixture } = setup();
     server.reviews = { items: [item(change, "design.md", 9, "Second")], unavailable: [] };
-    await app.loadReviews();
+    await app.store.loadReviews();
     await TestBed.inject(DashboardCoordinator).openReview(app.store.inbox()!.items[0]);
     expect(navigate.mock.calls.at(-1)![1].queryParams).toMatchObject({ source: "s", change: "demo", doc: "design.md", anchor: "note:9" });
     fixture.destroy();
@@ -630,12 +630,12 @@ describe("open review comments panel", () => {
   it("refreshes the overview only when the document revision moves", async () => {
     const { app, server, fixture } = setup();
     app.store.setReady(true);
-    primeLiveRevision(app);
+    primeLiveRevision();
     for (let i = 0; i < 5; i++) await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(server.count("/api/reviews")).toBe(0);
     expect(server.count("/api/reads/summary")).toBe(0);
     server.catalog = { ...server.catalog, revision: "2" };
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
     expect(server.count("/api/reviews")).toBe(1);
     expect(server.count("/api/reads/summary")).toBe(1);
@@ -647,12 +647,12 @@ describe("open review comments panel", () => {
     const { app, server, fixture, ongoing } = setup();
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "design.md", 9, "Two")], unavailable: [] };
     app.store.setReady(true);
-    await app.loadReviews();
-    primeLiveRevision(app);
+    await app.store.loadReviews();
+    primeLiveRevision();
     expect(ongoing().commentCount(change)).toBe(2);
     server.reviews = { items: [item(change, "design.md", 9, "Two")], unavailable: [] };
     server.catalog = { ...server.catalog, revision: "2" };
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     expect(ongoing().reviewTotal()).toBe(1);
     fixture.destroy();
   });
@@ -661,7 +661,7 @@ describe("open review comments panel", () => {
     const { app, server, open, fixture } = setup();
     server.seed("design.md", design);
     server.reviews = { items: [item(change, "design.md", 4, "One"), item(change, "tasks.md", 2, "Two"), item(other, "design.md", 1, "Elsewhere")], unavailable: [] };
-    await app.loadReviews();
+    await app.store.loadReviews();
     await open("design.md");
     expect(readerOf(fixture).readerComments().map((i) => i.comment)).toEqual(["One", "Two"]);
     fixture.detectChanges();
@@ -750,7 +750,7 @@ describe("navigating between changes", () => {
     const { app, server, open, content, fixture } = setup();
     server.seed("design.md", design);
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
     TestBed.inject(LiveSyncService).liveConnection = {
       stop: async () => {},
       markReconciling: () => TestBed.inject(LiveSyncService).setLiveStatus("reconnecting"),
@@ -772,7 +772,7 @@ describe("navigating between changes", () => {
     const scrolled = vi.spyOn(readerOf(fixture), "scrollTo").mockImplementation(() => {});
     const explicit = app.store.loadDocument({ sourceId: "s", change: "demo", path: "design.md", variant: "v" }, "line-3");
     await vi.waitFor(() => expect(held).toBe(true));
-    const live = sendRevision(app, { documents: 2, dirty: ["documents"] });
+    const live = sendRevision( { documents: 2, dirty: ["documents"] });
     await vi.waitFor(() => expect(app.store.readerForegroundWaiters()).toBe(1));
 
     // The poll starts in a microtask of the release and is served `unchanged`, so it renders nothing.
@@ -808,10 +808,10 @@ describe("navigating between changes", () => {
     const after = Array.from({ length: 2100 }, (_, index) => `replacement unique line ${index}`).join("\n") + "\n";
     server.seed("design.md", before);
     await open("design.md");
-    primeLiveRevision(app);
+    primeLiveRevision();
 
     server.edit("design.md", after);
-    await sendRevision(app, { documents: 2, dirty: ["documents"] });
+    await sendRevision( { documents: 2, dirty: ["documents"] });
     fixture.detectChanges();
     readerOf(fixture)["syncStops"]();
     expect(app.store.readMarks()?.incomplete).toBe(true);
@@ -831,7 +831,7 @@ describe("navigating between changes", () => {
     expect(document.activeElement).toBe(source);
 
     server.edit("design.md", "");
-    await sendRevision(app, { documents: 3, dirty: ["documents"] });
+    await sendRevision( { documents: 3, dirty: ["documents"] });
     readerOf(fixture).setSourceView(false);
     fixture.detectChanges();
     readerOf(fixture)["syncStops"]();

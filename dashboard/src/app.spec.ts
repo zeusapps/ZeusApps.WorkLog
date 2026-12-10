@@ -3,13 +3,17 @@ import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { DashboardShell } from "./components/dashboard-shell";
 import { App } from "./app";
+import { DetailDrawer } from "./components/detail-drawer";
 import { Catalog, Change } from "./models";
 import { DocumentContent } from "./models";
 import { renderMarkdown } from "./markdown";
 import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
 import { seed, bumpNavigationEpoch } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
+import { DashboardCoordinator } from "./dashboard-coordinator";
+import { LiveSyncService } from "./state/live-sync";
 import { ReaderOverlay } from "./components/reader-overlay";
 const change: Change = {
   sourceId: "s",
@@ -31,7 +35,7 @@ function setup() {
   const navigate = vi.fn().mockResolvedValue(true);
   const events = new Subject();
   TestBed.configureTestingModule({
-    imports: [App],
+    imports: [DashboardShell],
     providers: [
       {
         provide: Router,
@@ -44,7 +48,7 @@ function setup() {
       },
     ],
   });
-  const fixture = TestBed.createComponent(App);
+  const fixture = TestBed.createComponent(DashboardShell);
   const app = fixture.componentInstance;
   seed({ catalog: {
     repositories: [{ id: "r", label: "Project" }],
@@ -66,6 +70,48 @@ afterEach(() => {
   TestBed.resetTestingModule();
 });
 describe("Angular workspace behavior", () => {
+  it("keeps reader and detail instances under the real root shell across presentation states", () => {
+    const events = new Subject();
+    const router = {
+      events,
+      navigate: vi.fn().mockResolvedValue(true),
+      parseUrl: () => ({ queryParams: {} }),
+      url: "/ongoing",
+    };
+    const attach = vi.spyOn(DashboardCoordinator.prototype, "attach");
+    const presentationReady = vi.spyOn(DashboardCoordinator.prototype, "presentationReady").mockImplementation(() => {});
+    const registrations = vi.spyOn(LiveSyncService.prototype, "register");
+    const subscribe = vi.spyOn(events, "subscribe");
+    TestBed.configureTestingModule({ imports: [App], providers: [{ provide: Router, useValue: router }] });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const reader = fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance;
+    const detail = fixture.debugElement.query(By.directive(DetailDrawer)).componentInstance;
+    const registrationCount = registrations.mock.calls.length;
+    const subscriptionCount = subscribe.mock.calls.length;
+    expect(subscriptionCount).toBe(1);
+    expect(registrationCount).toBeGreaterThan(0);
+
+    const store = TestBed.inject(AppStore);
+    store.setReady(true);
+    store.setSearchText("spec");
+    seed({ detail: { id: "work-a", title: "DEP-12", repository: "local:one" } });
+    fixture.detectChanges();
+    store.setSearchText("");
+    store.navigated("archive");
+    seed({ detail: null });
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance).toBe(reader);
+    expect(fixture.debugElement.query(By.directive(DetailDrawer)).componentInstance).toBe(detail);
+    expect(store.view()).toBe("archive");
+    expect(attach).toHaveBeenCalledTimes(1);
+    expect(presentationReady).toHaveBeenCalledTimes(1);
+    expect(subscribe).toHaveBeenCalledTimes(subscriptionCount);
+    expect(registrations).toHaveBeenCalledTimes(registrationCount);
+    fixture.destroy();
+  });
+
   it("retains an existing-note edit across document navigation and a conflict reload", async () => {
     const { app, fixture, reader } = setup();
     const text = 'Passage\n\n<!-- REVIEW: id=123456781234123412341234567890ab\nTarget: preceding passage\nQuote: Passage\nComment:\nOriginal note\n-->';
@@ -122,11 +168,11 @@ describe("Angular workspace behavior", () => {
           ? documentRequest : Promise.resolve(Response.json(design));
       throw new Error("Unexpected request: " + path);
     });
-    primeLiveRevision(app);
-    const refresh = sendRevision(app, { catalog: 2, dirty: ["catalog"] });
+    primeLiveRevision();
+    const refresh = sendRevision( { catalog: 2, dirty: ["catalog"] });
     bumpNavigationEpoch();
     const navigation = app.store.loadDocument(proposal);
-    finishCatalog(Response.json(app.catalog()!));
+    finishCatalog(Response.json(app.store.catalog()!));
     await refresh;
     finishProposal(Response.json(proposal));
     await navigation;
@@ -136,10 +182,10 @@ describe("Angular workspace behavior", () => {
   });
   it("defaults to design and honors the remembered task document", async () => {
     const { app, navigate, fixture } = setup();
-    await app.openChange(change);
+    await app.coordinator.openChange(change);
     expect(navigate.mock.calls[0][1].queryParams.doc).toBe("design.md");
     seed({ preferences: { schemaVersion: 1, documents: { "s:demo": "tasks.md" } } });
-    await app.openChange(change);
+    await app.coordinator.openChange(change);
     expect(navigate.mock.calls[1][1].queryParams.doc).toBe("tasks.md");
     fixture.destroy();
   });
