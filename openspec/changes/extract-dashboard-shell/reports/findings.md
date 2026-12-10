@@ -3,15 +3,15 @@
 ## Current orchestrator
 
 - Client / version: Codex; current runtime client version unavailable.
-- Session identity: codex-shell-resume-20261210 (active)
+- Session identity: codex-shell-resume-20261210 (finished; feature complete)
 - Since (UTC): 2026-12-10T09:07:47Z
 - Previous owner: codex-shell-resume-20261209 (finished); resumed by explicit user instruction.
 
 ## Current state
 
-- Active resumption2026-12-10, explicitly authorized by the user. No runtime process remains; no product edits are pending.
-- Branch `change/extract-dashboard-shell`, checkpoint `93eb3a6d6e44a493a8fd29f29f77debb5ce0dd5d`. Shell work/evidence remains uncommitted pending final documentation reviews/hygiene.
-- 24/24 tasks accepted. Current final reports QA012 and analysis006 pass with matching identities and no findings; final scoped local commit is being recorded.
+- Completed2026-12-10 after explicit continuation. No runtime process remains and no implementation or acceptance work is pending.
+- Branch `change/extract-dashboard-shell`; final implementation and acceptance commit `54a8dbde9ca50a01a7c76dc9eab57a599779bd2d`. This closing record is a separate metadata commit; implementation is complete.
+- 24/24tasks accepted and locally committed. Current final reports QA012 and analysis006 pass with matching before/after identities and no findings; no blocking issue remains.
 - Product before finaldocs: `head=93eb3a6 baseline=93eb3a6 files=21 diff=0dfddab203aa untracked=3/9015a4612c88` for dashboard/src and architecture/roadmap docs. Product source remains unchanged; only documentation now changes.
 - Current source review analysis005 reports no findings and explicitly maps earlier analysis003/004 to unchanged corrected target. QA008 supplies555dashboard units, clean production/Release builds,500.NETtests,61browsercases,standalone10realtimecases,12responsive label measurements and6copy checks. Reuse unless affected source changes.
 - QA010 verifies startup/theme correction, all222fullpair case identities, common seed, screenshot hashes/dimensions, completed expected APIs and no failures. QA011 independently verifies correctedmodal supplement and accepts all required visual coverage.
@@ -99,8 +99,8 @@ No open findings; all verified/deferred histories are in findings-archive.md.
 
 - Functional and visual acceptance is satisfied: QA008 plus QA010/011, current-source analysis005; full case provenance is recorded above and in QA011. Final documentation target reviews QA012 and analysis006 pass with unchanged before/after identities.
 - All blocking findings are verified. QA063 remains optional/deferred; no required acceptance or behavior is waived.
-- 24/24tasks accepted; final docs and both current-target reviews/hygiene pass. Scoped local commit is the remaining reporting action.
+- 24/24tasks accepted; final docs, both current-target reviews and committable hygiene pass. Implementation is committed as54a8dbde9ca50a01a7c76dc9eab57a599779bd2d.
 - Prior product units/build/.NET/browser/realtime evidence carries forward on unchanged source; only documentation is now changing.
-- Final scoped local commit pending. No installation,push,publication,archive or live evaluation performed or authorized.
-- Checkpoint remains93eb3a6d6e44a493a8fd29f29f77debb5ce0dd5d; branchchange/extract-dashboard-shell. No active parent/specialist probe remains.
+- Final scoped implementation/acceptance commit:54a8dbde9ca50a01a7c76dc9eab57a599779bd2d. No installation,push,publication,archive or live evaluation performed or authorized.
+- Earlier coordinator checkpoint:93eb3a6d6e44a493a8fd29f29f77debb5ce0dd5d; final implementation commit:54a8dbde9ca50a01a7c76dc9eab57a599779bd2d on change/extract-dashboard-shell. No active parent/specialist probe remains.
 - Final staged scope contains only dashboard/src, the two implementation docs and this change root. Staged whitespace check reports seven existing blank-EOF diagnostics: shell HTML and six historical evidence files. They are nonfunctional formatting observations; reviewed source and immutable history are preserved. No secret/residue hygiene finding remains.
