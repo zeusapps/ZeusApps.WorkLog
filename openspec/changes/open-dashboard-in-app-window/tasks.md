@@ -10,7 +10,7 @@ Real-window checks: a check that opens the real window is a visible check. Only 
 
 - [ ] 1.1 Add `Photino.NET` pinned to `[4.0.16]` and a minimal internal app mode that shows the running dashboard in a window, and build a real package with `scripts/package.ps1`; verify the packaged smoke run for `serve` still passes with protocol-only stdout. QA then verifies in that package that the window shows the dashboard from the single-file executable and that starting it through the top-level entry point with no console leaves no console window. Record the results under a "Trial results" heading in design.md. If the native library does not load from the single file, stop and report instead of working around it.
 - [ ] 1.2 In the same trial, QA records how the window treats `window.open(..., "_blank")`, top-level navigation to another origin and `navigator.clipboard.writeText` with browser permissions off; state in design.md which mechanism of decision 5 is built, and verify each observation is backed by a captured log or screenshot in the change's evidence folder.
-- [ ] 1.3 (PM) Rewrite step 7 of `docs/roadmaps/dashboard-modernization.md` (table row, target-state "app" block and the step 7 outline) to the application-window plan with a link to this change, and verify every relative link in the file resolves.
+- [x] 1.3 (PM) Rewrite step 7 of `docs/roadmaps/dashboard-modernization.md` (table row, target-state "app" block and the step 7 outline) to the application-window plan with a link to this change, and verify every relative link in the file resolves.
 
 ## 2. Window and launch flow
 

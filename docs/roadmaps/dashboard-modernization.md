@@ -1,10 +1,10 @@
 # Roadmap: dashboard modernization
 
-Started on 2026-11-14. This is the shared plan for splitting the WorkLog dashboard into components, moving its styles to SCSS, and making it installable. Each step is delivered by its own OpenSpec change. A change links to this roadmap and records only what is specific to its step. Update the status column as each change finishes. This page tracks steps, not tasks.
+Started on 2026-11-14. This is the shared plan for splitting the WorkLog dashboard into components, moving its styles to SCSS, and giving it an application window of its own. Each step is delivered by its own OpenSpec change. A change links to this roadmap and records only what is specific to its step. Update the status column as each change finishes. This page tracks steps, not tasks.
 
 ## Goal
 
-Today `dashboard/src/app.ts` holds about 3,000 lines of logic, `app.html` about 1,500 lines of template, and one global `styles.css` 3,269 lines of rules, so every view, the live-update pipeline and the reader share a single component. The end state is a dashboard made of focused view components that can be tested separately, styled in SCSS, and installable as an app. This is for long-term maintainability: changes should be scoped to the view or the data they touch.
+Today `dashboard/src/app.ts` holds about 3,000 lines of logic, `app.html` about 1,500 lines of template, and one global `styles.css` 3,269 lines of rules, so every view, the live-update pipeline and the reader share a single component. The end state is a dashboard made of focused view components that can be tested separately, styled in SCSS, and shown in its own application window. This is for long-term maintainability: changes should be scoped to the view or the data they touch.
 
 ## Target state
 
@@ -35,7 +35,8 @@ styles
                    _mixins.scss  (breakpoints, repository-color map)
 
 app
-  installable PWA; when WorkLog is not running it says so and shows how to start it
+  `worklog dashboard` starts the local server and shows the dashboard in its own desktop window;
+  a Start menu entry starts it, and `--no-open` keeps the foreground server for a browser
 ```
 
 ## Shared decisions
@@ -83,7 +84,7 @@ These apply to every step unless a change records a justified exception.
 | 5 | [`extract-dashboard-reader`](../../openspec/changes/archive/2026-12-02-extract-dashboard-reader/proposal.md) | `withSession`, `withPreferences`, `withReviewState`, `withReader`, `withDetail`; `ReaderOverlay` and `DetailDrawer` with component-owned DOM and styles | done (2026-12-02) |
 | 5b | [`extract-dashboard-shell`](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/proposal.md) | Persistent `DashboardShell` and `DashboardCoordinator`; `App` reduced to root composition | done (2026-12-21) |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
-| 7 | `make-dashboard-installable` | Web app manifest, service worker, "WorkLog is not running" screen | planned |
+| 7 | [`open-dashboard-in-app-window`](../../openspec/changes/open-dashboard-in-app-window/proposal.md) | Application window hosted by `worklog.exe`, detached default launch, repeat launch that fronts the window, Start menu entry | in progress |
 
 Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. Step 4 now owns Ongoing board data, order, repository presentation, Daily projections and the root time-boundary scheduler through `AppStore`; `DailyView` and `OngoingView` consume those selectors directly.
 
@@ -107,18 +108,17 @@ The shell extraction moved the sidebar, topbar, repository menu, search surface,
 
 Visual acceptance covers the full 222-case design matrix through the verified 212 non-modal pairs from `baseline-008` / `final-005` and the corrected ten-case modal supplement `modal-baseline-001` / `modal-final-001`. These are framework-dependent Release DLL fixtures using pinned baseline and final subjects. The non-modal pair has zero DOM-readiness and computed-style differences, with 32 changed pixels across ten thin separator/border strips; the corrected modal pairs are pixel-identical and assert the selected line anchor, reader position and simultaneous dialogs after Back. Normalized selector inventories match across all 503 selectors. Full provenance, fixture fingerprints, residual differences and capture limits are in the [capture matrix record](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/evidence/capture-matrix.md) and current [QA report](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/reports/qa-011.md).
 
-Capture states use synthetic fixture data and controlled API responses. Clipboard success and failure are exercised through a synthetic Clipboard API; this does not test native browser clipboard permissions. Routed views with lazy loading and the installable PWA remain planned steps.
+Capture states use synthetic fixture data and controlled API responses. Clipboard success and failure are exercised through a synthetic Clipboard API; this does not test native browser clipboard permissions. Routed views with lazy loading (step 6) and the application window (step 7) were still planned at that time.
 
-## Step 7 outline: installable dashboard
+## Step 7 outline: application window
 
-This step changes behavior, so unlike steps 1-6 its change carries spec deltas for `work-dashboard`.
+This step changes behavior, so unlike steps 1-6 its change carries spec deltas for `work-dashboard`. The plan is in [`open-dashboard-in-app-window`](../../openspec/changes/open-dashboard-in-app-window/proposal.md). It replaces the earlier plan, an installable web app with a service worker: that app could not start the server, could show a stale interface against a newer server, and was bound to one port.
 
-- **What makes it possible:** the dashboard is served at `http://127.0.0.1:47831` by default, and loopback is a secure context, so a service worker can register over plain HTTP. The auth cookie lasts 365 days, so an installed app reconnects without a new connect link. `worklog dashboard` reuses a server that is already running.
-- **Installable:** a web app manifest (name, icons, standalone display, theme color) and the Angular service worker caching the app shell. Required CSP adjustments are made on the server.
-- **When WorkLog isn't running:** a PWA cannot start a native process. The cached shell shows a WorkLog screen instead of the browser's connection error. The screen:
-  - says the dashboard server is not running;
-  - shows `worklog dashboard` with a copy action, and mentions the Start-menu shortcut where one exists;
-  - checks `/health` in the background and continues into the dashboard as soon as the server responds.
-- **Updates:** a new WorkLog version must replace the cached shell cleanly, so a stale dashboard never runs against a newer server.
-- **Known limit:** the installed app is bound to its origin, including the port, so a custom `--port` needs its own install.
-- **Later, not in scope:** a registered `worklog:` link that starts the server from the "not running" screen.
+- **What makes it possible:** the dashboard already has a loopback server, a lock per data directory, a signed call for a repeat launch, and a one-time connect token that becomes a cookie. A window is authorized the same way as a browser.
+- **Window:** `worklog dashboard` starts the server and shows the dashboard in its own desktop window, hosted by the existing `worklog.exe`. The command returns once the window's dashboard runs. Closing the window stops the dashboard.
+- **Repeat launch:** a second `worklog dashboard` brings the running window to the front.
+- **Browser mode:** `--no-open` keeps the foreground server without a window or browser. Both browser test suites use it and stay unchanged.
+- **Start menu:** the first launch from an installation adds a "WorkLog" entry, once.
+- **Without the web view runtime:** the command says so and opens the default browser, as before.
+- **Known limits:** Windows only. The Start menu entry shows a minimized console for a moment. A browser tab on the same dashboard loses its connection when the window closes.
+- **First task:** a trial that the window library loads from the packaged single-file executable. If it does not, the work stops for a decision on the package.
