@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:50
-- Stage: 2. Build of group 3, links, clipboard, icon and Start menu entry (Build 3 running)
-- Target: baseline `582dbbf`, identity after group 2 `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6`; not stable until group 4 ends
+- Updated (UTC): 2026-12-23 23:04
+- Stage: 2. Build of group 4, package and the packaged window check (Build 4 running)
+- Target: baseline `582dbbf`, identity after group 3 `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` (paths now include `dashboard/src`); not stable until group 4 ends
 - Waiting for the user: what a start from the Start menu entry does when the web view runtime is missing. The PM recommends a message box and no hidden server
-- Next: check the handoff of Build 3, then group 4 and the final review. Give the answer on the missing runtime to the developer as a small addition. Ask the user before QA opens the window for the final review. After this change is merged: roadmap step 8
+- Next: check the handoff of Build 4; give the answer on the missing runtime to the developer; then ask the user before QA opens the window, and run the final review by QA and the code analyzer. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -38,14 +38,15 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | assigned | group 3, task 3.1 | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | awaiting-verification | Build 3 | pending |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
 | QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | 2026-12-23 22:38 | handed off | [qa-003.md](qa-003.md); `evidence/qa-003-*` | QA-041-060 |
 | Build 2 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | 2026-12-23 22:50 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
-| Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | | running | handoff in History | none |
+| Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | 2026-12-23 23:04 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
+| Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | | running | handoff in History | none |
 
 ## Findings
 
@@ -53,7 +54,7 @@ Open 1 · deferred 0 · verified 0 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | assigned | group 3, task 3.1 | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | awaiting-verification | Build 3 | pending |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 
 The trial review QA 1 ran. The final review has not run yet.
@@ -132,6 +133,17 @@ The trial review QA 1 ran. The final review has not run yet.
 - Build 2, other notes: the runtime check loads the loader by name, because a single file extracts it elsewhere; a repeat launch from the Start menu entry may lack the right to take the foreground (not verified, for the user's trial in 4.5); a window closed while minimized from maximized reopens not maximized; DevTools and the context menu are at the library defaults.
 - `INSTALL.md` does not exist in the repository; the package builds it from `docs/installation.md`. The brief now says so.
 - Build 3 assigned: tasks 3.1 to 3.4, with the fix for QA-002 in 3.1, and one stale sentence in `docs/architecture.md`.
+
+### 2026-12-23 23:04 · Build 3 handed off, Build 4 assigned
+
+- Build 3: tasks 3.1 to 3.4 are implemented. The PM checked the handoff: the identity matches, `test.log` shows 559 of 559 passed, `dashboard-test.log` shows 575 of 575 passed, `build.log` shows no warnings, no template or style file of the dashboard changed, and the user's real Start menu has no WorkLog entry. No window, message box or browser was opened.
+- QA-002: the developer's fix routes the interface's outside links through `POST /api/open-external` and adds a guard on the document. The interface detects the window by the library's page bridge, so a browser tab on the same instance behaves as before. The finding is awaiting-verification; QA rechecks it in the real window, and must confirm that the detection is true there.
+- Build 3, warning for every later run: an unzipped package counts as a versioned installation. A default launch from it writes a Start menu entry unless `WORKLOG_START_MENU_DIR` points to a disposable folder. Each assignment that starts the window names this.
+- Build 3, fixed beyond the design: a launch from the Start menu entry has no launch directory, so that the entry's working folder is not added as a repository. The PM accepts it.
+- Build 3, open point: the window has no application ID, so pinning it to the taskbar would probably pin the payload with no arguments. The PM adds the application ID on the window and the entry to Build 4, because the user's trial of task 4.5 includes pinning.
+- Build 3, known limits for the design: the entry uses the default data directory and port; its icon lives in the data directory of the first launch; a start of the real entry from a path with spaces is not verified beyond the entry's fields; a non-JSON body to the open-external call gets the page fallback and opens nothing.
+- Build 3 reported two test failures on cleanup in one earlier full run (occupied-port tests, a child process held the fixture folder); the tests were changed and four later runs passed.
+- Build 4 assigned: tasks 4.1 and 4.2 and the application ID. The developer does not run the packaged window check; QA runs it in the final review.
 
 ## Follow-ups
 
