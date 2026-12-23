@@ -3,19 +3,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Local dashboard lifecycle
-The application SHALL provide `worklog dashboard` with repository, data-directory, port, and no-open options. It SHALL serve bundled assets and journal-backed views on a loopback address and release its listener when it ends. By default the command SHALL open the dashboard in its own application window, return once that window's dashboard is running, and leave it running independently of the launching terminal; closing the window SHALL stop that dashboard and release its listener. With --no-open the command SHALL run the dashboard in the foreground without a window or browser, print its local URL, and release its listener on cancellation. The packaged Windows dashboard SHALL work without internet access, Node.js, or a separately installed .NET runtime. Launching while a dashboard for the same data directory is already running SHALL reuse it and exit successfully without another listener: it SHALL bring the running application window to the front, or, when the running dashboard has no window, print its local URL and open it in the default browser unless --no-open was supplied. The --no-open option SHALL suppress window and browser opening on both initial and repeat launches. When the application window cannot be shown because its web view runtime is missing, the command SHALL say so and run the dashboard in the foreground with the default browser instead. A port held by any other process SHALL produce an actionable error and SHALL NOT be trusted. Browser authorization SHALL persist across dashboard restarts for the same data directory. Dashboard startup SHALL NOT launch, replace, or terminate stdio MCP servers or write activity observations.
+The application SHALL provide `worklog dashboard` with repository, data-directory, port, and no-open options. It SHALL serve bundled assets and journal-backed views on a loopback address and release its listener when it ends. The packaged Windows dashboard SHALL work without internet access, Node.js, or a separately installed .NET runtime. Dashboard startup SHALL NOT launch, replace, or terminate stdio MCP servers or write activity observations.
 
 #### Scenario: Launch offline
 - **WHEN** the user launches the packaged dashboard with network access unavailable
 - **THEN** its interface and available local data load, and an existing MCP conversation remains usable
-
-#### Scenario: Open in the application window
-- **WHEN** the user runs the dashboard command without --no-open and no dashboard for the data directory is running
-- **THEN** the dashboard appears in its own application window, the command exits successfully, and the dashboard keeps running after the launching terminal is closed
-
-#### Scenario: Closing the window stops the dashboard
-- **WHEN** the user closes the application window
-- **THEN** its dashboard stops, its listener is released, and a later launch starts a new dashboard
 
 #### Scenario: Manual browser opening and shutdown
 - **WHEN** the user launches with --no-open and later cancels the command
@@ -25,17 +17,9 @@ The application SHALL provide `worklog dashboard` with repository, data-director
 - **WHEN** the requested port is occupied by a process that is not this data directory's running dashboard, or a windowless dashboard cannot open the default browser
 - **THEN** the command reports an actionable port error with no window left open, or retains a working server with a copyable URL, respectively
 
-#### Scenario: Web view runtime missing
-- **WHEN** the user runs the dashboard command without --no-open on a computer without the web view runtime
-- **THEN** the command names the missing runtime, keeps a working foreground server, and opens the default browser or shows a copyable URL when the browser cannot be opened
-
 #### Scenario: Launch while already running
 - **WHEN** the user runs the dashboard command without --no-open while the application window for the same data directory is open
 - **THEN** that window comes to the front and the second command exits successfully without another window or listener
-
-#### Scenario: Launch while a windowless dashboard is running
-- **WHEN** the user runs the dashboard command without --no-open while a dashboard started with --no-open is running for the same data directory
-- **THEN** the default browser opens on the running dashboard and the second command exits successfully without starting another listener
 
 #### Scenario: Reuse without opening a browser
 - **WHEN** the user runs the dashboard command with --no-open while a dashboard for the same data directory is running
@@ -46,6 +30,28 @@ The application SHALL provide `worklog dashboard` with repository, data-director
 - **THEN** a previously authorized browser can open copied dashboard links without a new launch URL
 
 ## ADDED Requirements
+
+### Requirement: Dashboard launch modes
+By default `worklog dashboard` SHALL open the dashboard in its own application window, return once it is running, and leave it running independently of the launching terminal; closing the window SHALL stop it and release its listener. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime the command SHALL say so and run in the foreground with the default browser.
+
+#### Scenario: Open in the application window
+- **WHEN** the user runs the dashboard command without --no-open and no dashboard for the data directory is running
+- **THEN** the dashboard appears in its own application window, the command exits successfully, and the dashboard keeps running after the launching terminal is closed
+
+#### Scenario: Closing the window stops the dashboard
+- **WHEN** the user closes the application window
+- **THEN** its dashboard stops, its listener is released, and a later launch starts a new dashboard
+
+#### Scenario: Web view runtime missing
+- **WHEN** the user runs the dashboard command without --no-open on a computer without the web view runtime
+- **THEN** the command names the missing runtime, keeps a working foreground server, and opens the default browser or shows a copyable URL when the browser cannot be opened
+
+### Requirement: Repeat dashboard launch
+Launching while a dashboard for the same data directory is running SHALL reuse it and exit successfully without another listener: it SHALL front the running application window, or print the URL of a windowless dashboard and open the default browser. With --no-open a repeat launch SHALL only print the URL. A port held by any other process SHALL produce an actionable error and SHALL NOT be trusted. Browser authorization SHALL persist across restarts for the same data directory.
+
+#### Scenario: Launch while a windowless dashboard is running
+- **WHEN** the user runs the dashboard command without --no-open while a dashboard started with --no-open is running for the same data directory
+- **THEN** the default browser opens on the running dashboard and the second command exits successfully without starting another listener
 
 ### Requirement: Dashboard application window
 The application window SHALL show only the local dashboard under the WorkLog name and icon and SHALL be authorized for it on every launch without user action. It SHALL reopen with its previous size, position and maximized state when that placement is still on a connected screen, and otherwise at a default placement on the primary screen. The window SHALL NOT expose the launch token in its title, logs or process arguments.

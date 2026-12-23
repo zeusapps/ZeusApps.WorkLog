@@ -28,7 +28,7 @@ None.
 
 ### Modified Capabilities
 
-- `work-dashboard`: the "Local dashboard lifecycle" requirement changes from opening a browser to opening an application window, with a detached default launch and repeat launches that front the window. New requirements cover the application window, navigation out of it, and the Start menu entry.
+- `work-dashboard`: the "Local dashboard lifecycle" requirement keeps the command, its serving and its limits. Its launch rules move to two new requirements: "Dashboard launch modes" (a detached default launch in an application window, `--no-open`, the fallback without the web view runtime) and "Repeat dashboard launch" (fronting the window, port trust, browser authorization). More new requirements cover the application window, navigation out of it, and the Start menu entry.
 
 `application-distribution` is not modified: the window is hosted by the existing payload executable, so the release file allowlist, the launcher contract and the update flow stay as they are.
 
