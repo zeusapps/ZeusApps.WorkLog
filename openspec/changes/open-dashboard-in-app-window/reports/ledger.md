@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:15
-- Stage: 2. Build of group 1, the trial (Build 1 running)
-- Target: none yet; base commit `582dbbf` of `main`
-- Waiting for the user: nothing now; after Build 1, the answer whether QA may open the real window for the trial
-- Next: check the handoff of Build 1, ask the user about the visible checks, then assign the trial checks of 1.1 and 1.2 to QA
+- Updated (UTC): 2026-12-23 22:25
+- Stage: 3. Review of the trial of group 1 (QA 1 running, with the visible checks that the user allowed)
+- Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
+- Waiting for the user: a decision on design decision 2. A detached window process cannot outlive the command when it starts through the installed launcher
+- Next: triage QA 1, record the trial results in design.md, then revise the plan for decisions 2 and 5 with the user before group 2
 
 ## Current orchestrator
 
@@ -27,12 +27,14 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 21:55 | Continue with the plan of this change | The PM finishes stage 1 and stops at gate A |
 | 2026-12-23 22:02 | The three drafted plan revisions are confirmed: split the long requirement, review plan per the profile, real-window checks run by QA | The PM applies them to the planning files |
 | 2026-12-23 22:08 | Gate A: plan approved, by the request to apply the change | The build may start with group 1 |
+| 2026-12-23 22:12 | QA may open the real window on the desktop for the trial of group 1 | The visible checks of tasks 1.1 and 1.2 may run once, after Build 1 |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code 2.1.357 / role default (sonnet) | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | | running | handoff in History | none |
+| Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
+| QA 1 | qa | Claude Code 2.1.357 / role default (sonnet) | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | | running | `qa-001.md` | QA-001-020 |
 
 ## Findings
 
@@ -65,6 +67,15 @@ No review has run yet.
 - The user approved the plan by asking to apply the change.
 - Task 1.3: the PM rewrote step 7 of the roadmap to the application-window plan. Every relative link of the file resolves.
 - Build 1 assigned: the developer part of task 1.1 (pinned window library, minimal internal app mode, a real package, the packaged smoke run for `serve`). The developer opens no window.
+
+### 2026-12-23 22:25 · Build 1 handed off, QA 1 assigned
+
+- Build 1: `Photino.NET [4.0.16]` builds into the single-file `worklog.exe`. The PM checked the handoff: the identity matches, `test.log` shows 502 of 502 passed, `build.log` shows no warnings, `smoke.log` shows the packaged smoke passed. The package file list is unchanged by the developer's comparison, and the payload grew by 562,591 bytes. The developer opened no window.
+- Build 1, design finding on decision 2: the launcher puts the payload in a job that is killed when the launcher exits, with no breakaway (`src/WorkLog.Launcher/WindowsChildProcess.cs`, limit flag 0x2000; the PM read the source). A process that `worklog dashboard` starts therefore ends when the command returns. The detached launch of decision 2 does not work from an installation as designed. The launcher does not update itself. This needs the user's decision.
+- Build 1, design finding on decision 5: Photino 4.0.16 exposes no new-window, navigation-starting or page-loaded event. Outside links need the `POST /api/open-external` fallback. Nothing cancels top-level navigation yet.
+- Build 1, design findings on decision 4: the library's notifications must stay off, because they register the program in the real Start menu; `GrantBrowserPermissions = false` leaves WebView2's default prompt; the web view folder must always be set, and the native code copies its path into a 256-character buffer.
+- Build 1 reported one test timeout in an earlier run on older binaries (`DashboardLiveCoordinatorTests`, a debounce test). It did not recur in two later runs, and its log was overwritten. Not verified.
+- QA 1 assigned: the real-window checks of tasks 1.1 and 1.2. The user agreed to these visible checks. Evidence is logs; no capture of the user's screen.
 
 ## Follow-ups
 
