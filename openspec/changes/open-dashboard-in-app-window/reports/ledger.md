@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 23:04
-- Stage: 2. Build of group 4, package and the packaged window check (Build 4 running)
-- Target: baseline `582dbbf`, identity after group 3 `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` (paths now include `dashboard/src`); not stable until group 4 ends
-- Waiting for the user: what a start from the Start menu entry does when the web view runtime is missing. The PM recommends a message box and no hidden server
-- Next: check the handoff of Build 4; give the answer on the missing runtime to the developer; then ask the user before QA opens the window, and run the final review by QA and the code analyzer. After this change is merged: roadmap step 8
+- Updated (UTC): 2026-12-23 23:24
+- Stage: 2. Build; all four groups are handed off and nothing is running. The final review waits for the user
+- Target: baseline `582dbbf`, identity after group 4 `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` over the paths of the Build 4 assignment; one small addition may follow the user's answer
+- Waiting for the user: (1) what a start from the Start menu entry does when the web view runtime is missing; the PM recommends a message box and no hidden server; (2) whether QA may open the real window for the final review
+- Next: after the answers, a small developer run (the missing-runtime behavior if chosen, and a README link to the notices), then the final review by QA and the code analyzer on the stable target. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -46,7 +46,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | 2026-12-23 22:38 | handed off | [qa-003.md](qa-003.md); `evidence/qa-003-*` | QA-041-060 |
 | Build 2 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | 2026-12-23 22:50 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | 2026-12-23 23:04 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
-| Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | | running | handoff in History | none |
+| Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | 2026-12-23 23:24 | partial | handoff in History; logs `artifacts/trial-window/b4-*` | none |
 
 ## Findings
 
@@ -145,8 +145,16 @@ The trial review QA 1 ran. The final review has not run yet.
 - Build 3 reported two test failures on cleanup in one earlier full run (occupied-port tests, a child process held the fixture folder); the tests were changed and four later runs passed.
 - Build 4 assigned: tasks 4.1 and 4.2 and the application ID. The developer does not run the packaged window check; QA runs it in the final review.
 
-## Follow-ups
+### 2026-12-23 23:24 · Build 4 returned partial
 
+- Build 4: tasks 4.1 and 4.2 and the application ID are built. The PM checked: the identity matches, the build log shows no warnings, the profile gained only the "Visible checks" heading, and the user's real Start menu has no WorkLog entry. The packaged window check has never run: it opens a real window, and QA runs it in the final review.
+- Build 4 is partial because the full test suite is not steady. Of the ten saved runs, eight passed with 576 of 576 and two failed on `DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow` with a 10-second timeout. That test file is not changed by this change, and a test of the same class timed out once during Build 1 on binaries from before the change. The PM treats it as a problem that was there before, to be confirmed by QA and then moved to the follow-up list.
+- Build 4 also reported one failure of the new test `OpenExternalTests.OnlyTheAuthorizedPageOfAWindowInstanceOpensAddresses` in a run whose log was overwritten. Not verified. QA watches for it in the final review.
+- Build 4, 4.1: no notices file existed. The developer added `THIRD-PARTY-NOTICES.md`, embedded in the program and served by the dashboard. A README link to it is still missing.
+- Build 4, application ID: set on the process and on the entry. Grouping and pinning in the taskbar are not verified without a real window.
+- Design decisions 7 and 8 do not mention the application ID or the notices yet; they get a line at the next revision of the design.
+
+## Follow-ups
 | ID | What | Moved to |
 | --- | --- | --- |
 
