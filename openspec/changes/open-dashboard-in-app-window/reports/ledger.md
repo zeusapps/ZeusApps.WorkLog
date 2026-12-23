@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:42
-- Stage: 2. Build of group 2, window host and launch flow (Build 2 running)
-- Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: nothing
-- Next: check the handoff of Build 2, then group 3 (links, clipboard, icon, Start menu entry), then group 4 and the final review. Ask the user before QA opens the window for the final review. After this change is merged: roadmap step 8
+- Updated (UTC): 2026-12-23 22:50
+- Stage: 2. Build of group 3, links, clipboard, icon and Start menu entry (Build 3 running)
+- Target: baseline `582dbbf`, identity after group 2 `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6`; not stable until group 4 ends
+- Waiting for the user: what a start from the Start menu entry does when the web view runtime is missing. The PM recommends a message box and no hidden server
+- Next: check the handoff of Build 3, then group 4 and the final review. Give the answer on the missing runtime to the developer as a small addition. Ask the user before QA opens the window for the final review. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -44,7 +44,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
 | QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | 2026-12-23 22:38 | handed off | [qa-003.md](qa-003.md); `evidence/qa-003-*` | QA-041-060 |
-| Build 2 | developer | Claude Code 2.1.357 / role default (sonnet) | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | | running | handoff in History | none |
+| Build 2 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | 2026-12-23 22:50 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
+| Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | | running | handoff in History | none |
 
 ## Findings
 
@@ -122,6 +123,15 @@ The trial review QA 1 ran. The final review has not run yet.
 - QA-001: dismissed. The finding was correct, and the user's decision removed the detached launch from the plan, so nothing is left to fix. No fix round was used.
 - QA-002: assigned to group 3, task 3.1. QA rechecks it in the final review, in the real window.
 - Build 2 assigned: tasks 2.1 to 2.6. The developer opens no window.
+
+### 2026-12-23 22:50 · Build 2 handed off, Build 3 assigned
+
+- Build 2: tasks 2.1 to 2.6 are implemented. The PM checked the handoff: the identity matches, `test.log` shows 530 of 530 passed and is newer than the last source edit, `build.log` shows no warnings, and only `PhotinoWindowHost.cs` names the window library. No window, message box or browser was opened, so the real window host has not run yet. The task checkboxes stay open until the final review gives independent evidence.
+- Build 2, gap in design decision 6: with the runtime missing, a start from the Start menu entry leaves a foreground server under the headless console host, with no window to close and nothing visible. The developer built the design as written. This changes required behavior, so it waits for the user.
+- Build 2, addition beyond the design: a repeat launch without `--no-open` waits up to 5 seconds for an instance that holds the lease but is still starting or stopping, so a double launch does not fail. The PM accepts it as part of decision 3; the design gets a line at the next revision.
+- Build 2, other notes: the runtime check loads the loader by name, because a single file extracts it elsewhere; a repeat launch from the Start menu entry may lack the right to take the foreground (not verified, for the user's trial in 4.5); a window closed while minimized from maximized reopens not maximized; DevTools and the context menu are at the library defaults.
+- `INSTALL.md` does not exist in the repository; the package builds it from `docs/installation.md`. The brief now says so.
+- Build 3 assigned: tasks 3.1 to 3.4, with the fix for QA-002 in 3.1, and one stale sentence in `docs/architecture.md`.
 
 ## Follow-ups
 

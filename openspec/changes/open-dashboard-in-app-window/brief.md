@@ -29,8 +29,8 @@ Every assignment names this file. Where an assignment differs from the brief, th
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
 | 1 | Trial: window library in the single-file package | 1.1, 1.2 (1.3 is the PM's) | `src/WorkLog/WorkLog.csproj`, `src/WorkLog/Cli/DashboardCommand.cs`, `src/WorkLog/Dashboard/`, lock files |
-| 2 | Window host and launch flow | 2.1-2.6 | `src/WorkLog/Cli/`, `src/WorkLog/Dashboard/`, `tests/WorkLog.Tests/`, `README.md`, `INSTALL.md`, `docs/architecture.md` |
-| 3 | Links, clipboard, icon, Start menu | 3.1-3.4 | `src/WorkLog/`, `tests/WorkLog.Tests/`, `INSTALL.md`, and `dashboard/src/` for the link handling of design decision 5 (no markup or style change) |
+| 2 | Window host and launch flow | 2.1-2.6 | `src/WorkLog/Cli/`, `src/WorkLog/Dashboard/`, `tests/WorkLog.Tests/`, `README.md`, `docs/installation.md`, `docs/architecture.md` |
+| 3 | Links, clipboard, icon, Start menu | 3.1-3.4 | `src/WorkLog/`, `tests/WorkLog.Tests/`, `docs/installation.md`, `docs/architecture.md`, and `dashboard/src/` for the link handling of design decision 5 (no markup or style change) |
 | 4 | Package and acceptance | 4.1-4.3 | lock files, third-party notices, `tools/WorkLog.Smoke/`, `docs/dashboard-validation.md`, `.agents/profile.md` ("Visible checks" only), `.github/workflows/validate.yml` |
 
 Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 582dbbf -Paths <the paths of the assignment>`
@@ -45,5 +45,6 @@ Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugi
 
 - A check that opens the real window is a visible check: only QA runs it, and only when the assignment says that the user agreed. The developer verifies with tests and fakes that open no window.
 - The trial passed; its results are at the end of `design.md`. There is no detached launch: the command holds the window (design decision 2).
+- `INSTALL` in the tasks means `docs/installation.md`: the package builds its INSTALL file from it.
 - Tests never write to the real Start menu or the default data directory. The Start menu directory has an override for tests.
 - The Angular markup and styles do not change; only the link handling of design decision 5 does. Both Playwright suites stay as they are and start the server with `--no-open`.
