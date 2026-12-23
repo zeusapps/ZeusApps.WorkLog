@@ -13,10 +13,7 @@ Captured on 2026-12-23. It records where the dashboard modernization stands, wha
 
 On the tree of `11e287e`, locally: locked restore, Release build without warnings, 500 .NET tests, 555 dashboard unit tests, the dashboard production build, 61 packaged browser acceptance tests without a rerun, the update smoke check, and the update fixtures from PowerShell all passed. This was the first full run on the split code.
 
-Not confirmed when this was written:
-
-- **The Validate workflow on GitHub** for `11e287e` was still running. The run before it failed at the locked restore, before any test, so no CI run has yet covered the split code. Check it first: `gh run list --limit 3`.
-- **A clean `npm ci`**, which only CI does.
+The Validate workflow on GitHub passed for `11e287e` on 2026-12-23. The run before it had failed at the locked restore, before any test, so this is the first CI run that covers the split code, including a clean `npm ci`.
 
 Known and left alone: `scripts/package-update-fixtures.ps1` fails when started from Git Bash (the hidden-console check exits without writing its report) and passes from PowerShell, which is what CI uses. `docs/mcp-validation.md` already notes this from 2026-10-29.
 
@@ -47,7 +44,7 @@ Two points in the plan differ from ZeusApps.Git and deserve attention in review:
 
 ## Next steps
 
-1. Confirm the Validate run for `11e287e` passed. If it failed, read the failed step's log before anything else.
+1. Push `main` when ready: the commit with this handoff and the plan is local only.
 2. Review the plan, in particular the two points above. Revise it if the owner wants the window in a separate program or wants the terminal to stay attached.
 3. When the owner asks to apply the change, start with task group 1 (the trial) and stop for a decision if it fails.
 4. Keep review cost down: the plan sets two review milestones and no visual comparison matrix, because the dashboard's markup and styles do not change. The four changes before it needed 15 to 26 review reports each, against 3 to 5 for the first steps.
