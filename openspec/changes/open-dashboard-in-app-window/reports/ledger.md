@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:33
-- Stage: 4. Triage of the trial of group 1; nothing is running
+- Updated (UTC): 2026-12-23 22:35
+- Stage: 3. Review of the trial of group 1, the headless shortcut (QA 3 running)
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: the route for design decision 2 (QA-001). The user wants the window run first, and asked whether a plain shortcut could replace the `worklog dashboard` command; the PM answered with a proposal: the shortcut is the main entry, the command holds the window with no detached launch, and QA tries a shortcut that starts the launcher with no console. The user has not answered yet
-- Next: after the user's answer on the route, record the trial results in design.md and revise decisions 2 and 5, the spec and the tasks; then group 2. After this change is merged: roadmap step 8
+- Waiting for the user: nothing
+- Next: triage QA 3; then revise design decisions 2, 5 and 7, the spec and the tasks to the shortcut route, with the trial results in design.md, and show the revision to the user; then group 2. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:30 | QA may open the real window once more, for about 25 seconds, to observe outside links and navigation. The window run comes first; the route for decision 2 is not chosen yet | QA 2 may run its visible check once |
 | 2026-12-23 22:30 | Idea from the user, not a decision: with a window, a plain shortcut might replace the `worklog dashboard` command | The PM weighs it with the options for decision 2 and answers; no plan change yet |
 | 2026-12-23 22:31 | The plan for moving the dashboard tests to the parts they cover is approved, as a follow-up change that starts after this change is done. The user saw in that plan that the PM plans and builds it while the user is away, approves its plan in the user's place, changes no product code, and stops before the push | Roadmap step 8 is recorded. The change `retarget-dashboard-view-tests` starts after this change is merged; unattended work on it is allowed up to gate B |
+| 2026-12-23 22:35 | The shortcut route is chosen for design decision 2: the Start menu shortcut is the main entry, `worklog dashboard` holds the window with no detached launch, and QA may open the real window once more to try a shortcut that starts the launcher with no console, in a disposable folder | QA 3 may run its visible check once. The PM then revises the plan; QA-001 is resolved by the plan revision |
 
 ## Runs
 
@@ -41,6 +42,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
+| QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | | running | `qa-003.md` | QA-041-060 |
 
 ## Findings
 
