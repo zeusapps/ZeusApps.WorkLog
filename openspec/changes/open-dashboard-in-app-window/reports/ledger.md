@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:30
-- Stage: 3. Review of the trial of group 1, second window run (QA 2 running)
+- Updated (UTC): 2026-12-23 22:33
+- Stage: 4. Triage of the trial of group 1; nothing is running
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: the route for design decision 2 (QA-001). The user wants the window run first, and asked whether a plain shortcut could replace the `worklog dashboard` command; the PM answers that after QA 2
-- Next: triage QA 2, answer the shortcut idea with the options for decision 2, then record the trial results in design.md and revise decisions 2 and 5 before group 2
+- Waiting for the user: the route for design decision 2 (QA-001). The user wants the window run first, and asked whether a plain shortcut could replace the `worklog dashboard` command; the PM answered with a proposal: the shortcut is the main entry, the command holds the window with no detached launch, and QA tries a shortcut that starts the launcher with no console. The user has not answered yet
+- Next: after the user's answer on the route, record the trial results in design.md and revise decisions 2 and 5, the spec and the tasks; then group 2. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -30,16 +30,17 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:12 | QA may open the real window on the desktop for the trial of group 1 | The visible checks of tasks 1.1 and 1.2 may run once, after Build 1 |
 | 2026-12-23 22:30 | QA may open the real window once more, for about 25 seconds, to observe outside links and navigation. The window run comes first; the route for decision 2 is not chosen yet | QA 2 may run its visible check once |
 | 2026-12-23 22:30 | Idea from the user, not a decision: with a window, a plain shortcut might replace the `worklog dashboard` command | The PM weighs it with the options for decision 2 and answers; no plan change yet |
+| 2026-12-23 22:31 | The plan for moving the dashboard tests to the parts they cover is approved, as a follow-up change that starts after this change is done. The user saw in that plan that the PM plans and builds it while the user is away, approves its plan in the user's place, changes no product code, and stops before the push | Roadmap step 8 is recorded. The change `retarget-dashboard-view-tests` starts after this change is merged; unattended work on it is allowed up to gate B |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
-| QA-002 | [QA 1](qa-001.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | unassigned | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | group 3, after the revision of decision 5 | pending |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
-| QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | | running | `qa-002.md` | QA-021-040 |
+| QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
 
 ## Findings
 
@@ -48,7 +49,7 @@ Open 2 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
-| QA-002 | [QA 1](qa-001.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | unassigned | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | group 3, after the revision of decision 5 | pending |
 
 The trial review QA 1 ran. The final review has not run yet.
 
@@ -94,6 +95,13 @@ The trial review QA 1 ran. The final review has not run yet.
 - The PM ran the hygiene search over the report and the evidence: no connect address, secret, cookie or personal data.
 - Task 1.1 and 1.2 stay unchecked until the second run and the record in design.md.
 
+### 2026-12-23 22:33 · QA 2 handed off, triage
+
+- QA 2: task 1.2 is fully observed. `window.open` opened a second window inside the application, and the default browser did not open. `location.assign` took the window away from the dashboard to the outside address. Both came from script with a simulated click; schemes other than `https` were not tried.
+- QA-002: confirmed by live observation. It is not a defect of the trial code, which was never meant to handle links. It is the proof that decision 5 needs its fallback for outside links and a mechanism that blocks navigation away. The fix belongs to group 3 (task 3.1) after the revision of decision 5, so the finding stays open until then.
+- The PM ran the hygiene search over the second report and its evidence: nothing found.
+- The user approved the plan for moving the dashboard tests. The PM recorded it as step 8 of the roadmap.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -101,7 +109,7 @@ The trial review QA 1 ran. The final review has not run yet.
 
 ## Completion
 
-- Current reports: [qa-001.md](qa-001.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
+- Current reports: [qa-001.md](qa-001.md) and [qa-002.md](qa-002.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
 - Acceptance: not started
 - Findings: none
 - Gaps not verified: none recorded yet

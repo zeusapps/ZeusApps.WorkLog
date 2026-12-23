@@ -85,6 +85,7 @@ These apply to every step unless a change records a justified exception.
 | 5b | [`extract-dashboard-shell`](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/proposal.md) | Persistent `DashboardShell` and `DashboardCoordinator`; `App` reduced to root composition | done (2026-12-21) |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
 | 7 | [`open-dashboard-in-app-window`](../../openspec/changes/open-dashboard-in-app-window/proposal.md) | Application window hosted by `worklog.exe`, detached default launch, repeat launch that fronts the window, Start menu entry | in progress |
+| 8 | `retarget-dashboard-view-tests` (after step 7 is merged) | The root-level `app.*.spec.ts` tests move to the view, component or slice they cover; duplicate unit tests are merged or removed | planned |
 
 Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. Step 4 now owns Ongoing board data, order, repository presentation, Daily projections and the root time-boundary scheduler through `AppStore`; `DailyView` and `OngoingView` consume those selectors directly.
 
@@ -122,3 +123,15 @@ This step changes behavior, so unlike steps 1-6 its change carries spec deltas f
 - **Without the web view runtime:** the command says so and opens the default browser, as before.
 - **Known limits:** Windows only. The Start menu entry shows a minimized console for a moment. A browser tab on the same dashboard loses its connection when the window closes.
 - **First task:** a trial that the window library loads from the packaged single-file executable. If it does not, the work stops for a decision on the package.
+
+## Step 8 outline: tests follow the parts
+
+Approved by the owner on 2026-12-23, to start after step 7 is merged. It changes no product code, markup or styles, and both browser suites stay unchanged.
+
+- **Today:** 10 files `app.*.spec.ts` test through the root `App`: 218 tests, about 5,700 lines. `app.reliability.spec.ts` alone has 74 tests. No view and no component has a test file of its own.
+- **Goal:** each test sits next to the part that owns the behavior and mounts only that part. The same behavior stays covered and no assertion is weakened.
+- **Duplicates:** tests that cover the same behavior twice are merged or removed, across all dashboard unit tests. A test is removed only when a list names the test that still covers its behavior. The .NET tests and the browser suites are out of scope.
+- **Decided:** a moved test may set up its data in a simpler way, as long as its assertions stay. Tests that cross parts go to test files named after their owner, the shell or the coordinator, and no `app.*.spec.ts` file stays.
+- **Order:** an inventory with the owner of each test, the duplicate list and the run time; shared helpers for mounting one view with a seeded store; the small files; daily, board and reviews; live status; `app.reliability.spec.ts` last, as its own group.
+- **Checks:** after each group the unit tests pass and the count is compared with the inventory; one deliberate break per group shows that a moved test fails; at the end the run time before and after, and the list of removed tests.
+- **Limit:** a test that cannot move without a change to product code stays where it is and goes on a list for the owner.

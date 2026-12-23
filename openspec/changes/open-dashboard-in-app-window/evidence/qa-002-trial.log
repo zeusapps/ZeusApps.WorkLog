@@ -1,0 +1,44 @@
+22:31:47.300Z started launcher pid=15456 port=47950
+22:31:49.985Z launcher exited early=False; page loaded logged=True
+22:31:52.408Z process: worklog.exe pid=15456 parent=41176 commandHasConnect=False path=<repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\worklog.exe
+22:31:52.409Z process: conhost.exe pid=37960 parent=15456 commandHasConnect=False path=-
+22:31:52.410Z process: worklog.exe pid=40708 parent=15456 commandHasConnect=False path=<repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\versions\0.5.0\worklog.exe
+22:31:52.411Z process: conhost.exe pid=40904 parent=40708 commandHasConnect=False path=-
+22:31:52.412Z process: msedgewebview2.exe pid=21280 parent=40708 commandHasConnect=False path=-
+22:31:52.445Z process: msedgewebview2.exe pid=22596 parent=21280 commandHasConnect=False path=-
+22:31:52.446Z process: msedgewebview2.exe pid=3944 parent=21280 commandHasConnect=False path=-
+22:31:52.446Z process: msedgewebview2.exe pid=41444 parent=21280 commandHasConnect=False path=-
+22:31:52.447Z process: msedgewebview2.exe pid=31976 parent=21280 commandHasConnect=False path=-
+22:31:52.447Z process: msedgewebview2.exe pid=40336 parent=21280 commandHasConnect=False path=-
+22:31:52.458Z web view user-data-dir: "<repo>\artifacts\trial-window\qa-data3\webview\EBWebView"
+22:31:52.481Z payload module: Photino.Native.dll <- <repo>\artifacts\trial-window\qa-extract\worklog\9gBcYBjt8Hq9\Photino.Native.dll
+22:31:52.481Z payload module: WebView2Loader.dll <- <repo>\artifacts\trial-window\qa-extract\worklog\9gBcYBjt8Hq9\WebView2Loader.dll
+22:31:52.510Z open window: process=worklog.exe pid=40708 class=Photino visible=True title='WorkLog'
+22:31:52.525Z new visible console or terminal windows on the desktop: 0
+22:31:52.573Z main window found=True foreground=True
+22:31:52.700Z targets: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:31:53.477Z before window.open: foreground process=worklog inTree=True; new visible windows outside the tree=0 ; windows outside the tree titled Example Domain=0
+22:31:53.634Z targets before window.open: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:31:53.638Z visible windows in the tree before window.open: 1
+22:31:54.327Z window.open: {"value":"null"}
+22:31:59.899Z targets after window.open: [{"type":"page","url":"https://example.com/?worklog-qa=popup","title":"Example Domain"},{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:31:59.912Z new visible windows in the process tree: 1
+22:31:59.914Z popup window: process=msedgewebview2.exe class=Chrome_WidgetWin_1 title='Example Domain'
+22:31:59.938Z after window.open: foreground process=msedgewebview2 inTree=True; new visible windows outside the tree=0 ; windows outside the tree titled Example Domain=0
+22:32:02.218Z targets after closing the popup: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:32:02.722Z location.assign: {"value":"called"}
+22:32:07.184Z page after navigation: {"value":{"href":"https://example.com/?worklog-qa=navigate","title":"Example Domain"}}
+22:32:07.557Z after navigation window: process=worklog.exe pid=40708 class=Photino visible=True title='WorkLog'
+22:32:07.906Z after navigation: foreground process=worklog inTree=True; new visible windows outside the tree=0 ; windows outside the tree titled Example Domain=0
+22:32:08.109Z targets after navigation: [{"type":"page","url":"https://example.com/?worklog-qa=navigate","title":"Example Domain"}]
+22:32:08.600Z history.back: {"value":"called"}
+22:32:12.034Z page after back: {"value":{"origin":"http://127.0.0.1:47950","path":"/","hashEmpty":true,"textLength":1482}}
+22:32:12.619Z before close: lock exists=True listeners on port=1
+22:32:13.364Z WM_CLOSE sent to the main window; launcher exited=True exit=0
+22:32:17.223Z after close: lock exists=False listeners on port=0 listeners on debug port=0
+22:32:17.233Z processes of the tree still alive: 0 
+22:32:17.241Z stdout='' stderr=''
+22:32:17.279Z start menu entries before=173 after=173 differences=0
+22:32:17.292Z worklog/photino/webview folders in the profile app data: no new worklog, photino or webview folder after the run
+22:32:17.310Z webview folder under data dir=True files=178
+22:32:17.313Z webview folder beside the executables=0
