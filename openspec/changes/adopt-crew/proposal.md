@@ -19,6 +19,7 @@ The two conditions for a move to Crew apply here too:
 - `AGENTS.md` keeps the parity section and points to Crew instead of the local workflow. A new `.claude/settings.json` selects Crew's PM output style (`crew:PM`).
 - The local roles, agents, templates and workflow file are removed, and so is the local how-to `docs/agent-workflow.md`. The link to it in `README.md` points to `AGENTS.md`.
 - The capability `repository-agent-workflow` is retired. Its three rules that are specific to WorkLog (the review heuristics for time, growth, cost and residue; the safety of the live WorkLog instance; no archive with open review comments) stay in force as project rules.
+- The CI check `Validate` runs on a push to every branch, so that a pushed change branch gets the run that Crew waits for (comparison row CMP-011).
 - OpenSpec skills move to 2.4.1 with `skillsScope: project`. The old `/opsx` command files go.
 - `crew check` reports no error and no warning.
 
@@ -34,7 +35,7 @@ None.
 
 ## Non-goals
 
-- Product code, tests, CI and the release process.
+- Product code, tests and the release process. In CI, only the branch filter of `validate.yml` changes.
 - The planned change `open-dashboard-in-app-window`. Its planning files do not change. Its build starts after this change is merged.
 - The later steps of the dashboard roadmap: 6 `route-dashboard-views` and 7 `make-dashboard-installable`.
 - The proposals for Crew that the comparison may produce. Each becomes its own change in Crew.
@@ -43,8 +44,8 @@ None.
 
 ## Impact
 
-- Removed: `.agents/roles/`, `.agents/templates/`, `.agents/workflows/`, `.claude/agents/`, `.codex/agents/`, `.claude/commands/opsx/`, `docs/agent-workflow.md`, and at the archive `openspec/specs/repository-agent-workflow/`.
-- Added: `.agents/profile.md`, `.claude/settings.json`, maybe `.agents/addons/<name>/addon.md`, `openspec/changes/adopt-crew/before-crew/`.
-- Changed: `AGENTS.md`, `README.md` (one link), `openspec/config.yaml`, the OpenSpec skills in `.agents/skills/` and `.claude/skills/`. `scripts/review-identity.ps1` as its row of the comparison decides.
+- Removed: `scripts/review-identity.ps1`, `.agents/roles/`, `.agents/templates/`, `.agents/workflows/`, `.claude/agents/`, `.codex/agents/`, `.claude/commands/opsx/`, `docs/agent-workflow.md`, and at the archive `openspec/specs/repository-agent-workflow/`.
+- Added: `.agents/profile.md`, `.claude/settings.json`, the project add-on `.agents/addons/steady-state/addon.md`, `openspec/changes/adopt-crew/before-crew/`.
+- Changed: `AGENTS.md`, `README.md` (one link), `openspec/config.yaml`, the OpenSpec skills in `.agents/skills/` and `.claude/skills/`. `.github/workflows/validate.yml` (the branch filter). `scripts/review-identity.ps1` is removed: it is the same file as the kit's.
 - The project skill `install-dev-build` stays.
 - `docs/handoffs/` keeps its old paths as history.

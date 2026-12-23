@@ -14,7 +14,7 @@ Observed on 2026-12-23 at `734c9dc` (`main`, clean tree, one commit ahead of `or
 | `AGENTS.md`, "Required checks are authorized" and "Delegated OpenSpec workflow" | 2 sections | `roles/workflow.md`, "Planning and authorization"; Crew's how-to, "Start and activate" |
 | `docs/agent-workflow.md` | 68 | Crew's `docs/how-to.md` |
 | `openspec/specs/repository-agent-workflow/spec.md` | 9 requirements | Crew's own specs; three requirements are specific to WorkLog |
-| `scripts/review-identity.ps1` | differs from Crew's | `scripts/review-identity.ps1` of the kit |
+| `scripts/review-identity.ps1` | the same Git blob as Crew's; only the line ends of the working copy differ | `scripts/review-identity.ps1` of the kit |
 
 - `AGENTS.md` also holds the Claude Code and Codex parity policy, a product rule of WorkLog.
 - `CLAUDE.local.md` and `.codex/config.toml` are excluded in `.git/info/exclude`. WorkLog's own integration writes them.
@@ -22,7 +22,7 @@ Observed on 2026-12-23 at `734c9dc` (`main`, clean tree, one commit ahead of `or
 - OpenSpec skills are from 1.13.1 and the CLI is 2.4.1. Without `skillsScope: project`, `openspec update --dry-run` plans to write skills in the home folder.
 - `crew check` reports 9 errors and 2 warnings: the local roles and templates use Crew's names, there is no profile, `skillsScope` is missing, and the skill versions differ.
 - One open change, `open-dashboard-in-app-window`, with 0 of 19 tasks done and no ledger. There is nothing to migrate.
-- The CI workflows are `validate.yml` and `release.yml`.
+- The CI workflows are `validate.yml` and `release.yml`. `Validate` runs on a pull request and on a push to `main` only.
 - Crew is installed on this machine: the `crew` and `opsx` plugins in Claude Code, and `crew-*` roles and the `crew-pm` skill for Codex.
 
 ## Goals / Non-Goals
@@ -77,11 +77,23 @@ The archived adoptions of Bell Tower and Switchyard are the models for the repor
 - The delta removes the nine requirements of `repository-agent-workflow`, and `.openspec.yaml` sets `retire_capabilities: true`, so the archive deletes the spec.
 - `openspec/config.yaml` gets `skillsScope: project`. Only then `openspec update` runs in WorkLog. It removes `.claude/commands/opsx/` and refreshes the skills, and it writes nothing in the home folder.
 
-### 6. Checks after the merge
+### 6. The user's decisions on the comparison
 
-The user asks a new session in WorkLog "who are you?" and "which subagents can you start?", in Claude Code and in Codex. A subagent cannot make this check. Codex answers as Codex until the first repository work, then as the PM.
+The user accepted all 28 rows of `reports/comparison.md` and the proposed settings as the report recommends (2026-12-23). The report holds the text of each rule and its place. In short:
 
-### 7. Rollback
+- Settings: `addons` `steady-state`; `platforms` Windows; `clients` both; `commits` `main`, `Validate`, `merge`; `review` with no group reviews and both roles on the finished change, 2 fix rounds; no `models` key, so the role defaults apply; `skills` `install-dev-build`.
+- The project add-on `.agents/addons/steady-state/addon.md`, for the code analyzer, with the text of the report (CMP-003).
+- "Scope of robustness" gets the draft of the report (CMP-021). The browser suite stays under "Interface tests", so the developer and QA both run it (CMP-017).
+- The follow-up list is `docs/follow-ups.md`; the PM makes it at the first close that needs it (CMP-014).
+- `scripts/review-identity.ps1` is removed (CMP-007).
+- `validate.yml` runs on a push to every branch: `branches: ['**']` for `push` (CMP-011). Nothing else in `.github/` changes. It works the same for both clients, because the PM of either client pushes the branch.
+- CMP-012 and CMP-022 are proposals for Crew, each its own change there. Until then WorkLog makes one implementation commit at the end, and the rule of CMP-022 is in the profile.
+
+### 7. Checks after the merge
+
+The user asks a new session in WorkLog, started after the merge, "who are you?" and "which subagents can you start?", in Claude Code and in Codex. A subagent cannot make this check. Codex answers as Codex until the first repository work, then as the PM.
+
+### 8. Rollback
 
 `git reset --hard pre-crew` on `main`, or a revert of the merge, restores every file. The copies in `before-crew/` stay in the archive of this change.
 

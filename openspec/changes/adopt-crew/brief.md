@@ -33,10 +33,10 @@ WorkLog moves from its own copy of the delegated workflow to Crew, with no loss 
 | --- | --- | --- | --- |
 | 1 | Safety net | 1.2 | `openspec/changes/adopt-crew/before-crew/` |
 | 2 | Comparison | 2.1 | `openspec/changes/adopt-crew/reports/comparison.md` (code analyzer) |
-| 3 | Profile and rules | 3.1-3.3 | `.agents/profile.md`, `.agents/addons/`, `.claude/settings.json`, `AGENTS.md` |
-| 4 | Removal and OpenSpec | 4.1-4.2 | the files of design decision 5, `docs/agent-workflow.md`, `README.md`, `scripts/review-identity.ps1`, `openspec/changes/adopt-crew/before-crew/`, `openspec/config.yaml`, `.agents/skills/`, `.claude/skills/`, `.claude/commands/opsx/` |
+| 3 | Profile and rules | 3.1-3.3 | `.agents/profile.md`, `.agents/addons/steady-state/`, `.claude/settings.json`, `AGENTS.md` |
+| 4 | Removal, OpenSpec and CI | 4.1-4.3 | `.github/workflows/validate.yml`, the files of design decision 5, `docs/agent-workflow.md`, `README.md`, `scripts/review-identity.ps1`, `openspec/changes/adopt-crew/before-crew/`, `openspec/config.yaml`, `.agents/skills/`, `.claude/skills/`, `.claude/commands/opsx/` |
 
-Review identity of every run, from the WorkLog root: `pwsh -NoProfile -File D:\Code\ZeusApps.Crew\scripts\review-identity.ps1 -Baseline 734c9dc -Paths .agents .claude .codex/agents AGENTS.md README.md docs/agent-workflow.md scripts/review-identity.ps1 openspec/config.yaml`
+Review identity of every run, from the WorkLog root: `pwsh -NoProfile -File D:\Code\ZeusApps.Crew\scripts\review-identity.ps1 -Baseline 734c9dc -Paths .agents .claude .codex/agents AGENTS.md README.md docs/agent-workflow.md scripts/review-identity.ps1 openspec/config.yaml .github/workflows/validate.yml`
 
 ## Writes that no specialist makes
 
@@ -44,10 +44,11 @@ Review identity of every run, from the WorkLog root: `pwsh -NoProfile -File D:\C
 - Git: commits, tags, branches
 - `CLAUDE.local.md`, `.codex/config.toml`, and anything in `openspec/changes/open-dashboard-in-app-window/`
 - Anything in `D:\Code\ZeusApps.Crew`, in Switchyard, in Bell Tower, in the home folder, or in this machine's Claude Code or Codex settings
-- Product code, tests, `.github/`, and the scripts other than `scripts/review-identity.ps1`
+- Product code, tests, `.github/` other than `workflows/validate.yml`, and the scripts other than `scripts/review-identity.ps1`
 
 ## Decisions every specialist needs
 
 - Never run `install.ps1`, `claude plugin` or `openspec init`. Never run `openspec update` outside group 4, and only after `skillsScope: project` is in `openspec/config.yaml`.
+- The user accepted every row of `reports/comparison.md` and its proposed settings as written. Design decision 6 gives the summary; the report gives each text and its place.
 - No build, test or install of WorkLog is needed for this change: it changes no product file.
 - `python3` can hang on this machine; use `pwsh` or `python`.
