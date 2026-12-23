@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:25
-- Stage: 3. Review of the trial of group 1 (QA 1 running, with the visible checks that the user allowed)
+- Updated (UTC): 2026-12-23 22:30
+- Stage: 4. Triage of the trial of group 1; nothing is running
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: a decision on design decision 2. A detached window process cannot outlive the command when it starts through the installed launcher
-- Next: triage QA 1, record the trial results in design.md, then revise the plan for decisions 2 and 5 with the user before group 2
+- Waiting for the user: (1) whether QA may open the real window once more, about 25 seconds, to observe `window.open` and navigation; (2) the route for design decision 2 (QA-001): investigate a start outside the launcher's job, hold the window in the command, or change the launcher
+- Next: after the answers, the second QA window run and the chosen route for decision 2; then record the trial results in design.md and revise decisions 2 and 5 before group 2
 
 ## Current orchestrator
 
@@ -33,17 +33,21 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
+| QA-002 | [QA 1](qa-001.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | unassigned | pending |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
-| QA 1 | qa | Claude Code 2.1.357 / role default (sonnet) | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | | running | `qa-001.md` | QA-001-020 |
+| QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 2 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
+| QA-002 | [QA 1](qa-001.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | unassigned | pending |
 
-No review has run yet.
+The trial review QA 1 ran. The final review has not run yet.
 
 ## History
 
@@ -77,6 +81,16 @@ No review has run yet.
 - Build 1 reported one test timeout in an earlier run on older binaries (`DashboardLiveCoordinatorTests`, a debounce test). It did not recur in two later runs, and its log was overwritten. Not verified.
 - QA 1 assigned: the real-window checks of tasks 1.1 and 1.2. The user agreed to these visible checks. Evidence is logs; no capture of the user's screen.
 
+### 2026-12-23 22:30 · QA 1 returned partial, triage
+
+- QA 1, task 1.1: passed. The window showed the dashboard from the packaged single-file executable, no console window was left, and closing freed the port and the lock. The PM read the app log in the evidence: the token exchange and the first authorized request answered 200, and the window closed cleanly.
+- QA 1, task 1.2: the clipboard write passed, with a simulated click. `window.open` and top-level navigation were not performed, because QA's script had a quoting error and the user had agreed to one window run. A second run of about 25 seconds needs the user's agreement.
+- QA 1, safety defaults: passed. The real Start menu is unchanged, the web view folder is under the disposable data directory, and no token is in the app log or the arguments.
+- QA-001: confirmed by measurement with a stand-in payload and by the source. It needs the user's decision on the route, so it is awaiting-user-decision.
+- QA-002: a source observation only; the run-time behavior is not measured. It stays reported until the second window run shows what the window does. Decision 5 needs a revision either way.
+- The PM ran the hygiene search over the report and the evidence: no connect address, secret, cookie or personal data.
+- Task 1.1 and 1.2 stay unchecked until the second run and the record in design.md.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -84,7 +98,7 @@ No review has run yet.
 
 ## Completion
 
-- Current reports: none
+- Current reports: [qa-001.md](qa-001.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
 - Acceptance: not started
 - Findings: none
 - Gaps not verified: none recorded yet

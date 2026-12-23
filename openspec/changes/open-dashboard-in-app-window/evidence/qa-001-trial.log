@@ -1,0 +1,49 @@
+# Note: each "SyntaxError" line below is a quoting defect in the QA script. That expression did not run, so the lines that depend on it (window.open, location.assign, history.back, the page facts) are NOT observations.
+22:24:06.438Z started launcher pid=40316 port=47950
+22:24:08.349Z launcher exited early=False; page loaded logged=True
+22:24:10.819Z process: worklog.exe pid=40316 parent=27908 commandHasConnect=False path=<repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\worklog.exe
+22:24:10.820Z process: conhost.exe pid=38528 parent=40316 commandHasConnect=False path=-
+22:24:10.821Z process: worklog.exe pid=41396 parent=40316 commandHasConnect=False path=<repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\versions\0.5.0\worklog.exe
+22:24:10.822Z process: conhost.exe pid=31372 parent=41396 commandHasConnect=False path=-
+22:24:10.822Z process: msedgewebview2.exe pid=28748 parent=41396 commandHasConnect=False path=-
+22:24:10.823Z process: msedgewebview2.exe pid=31080 parent=28748 commandHasConnect=False path=-
+22:24:10.824Z process: msedgewebview2.exe pid=35544 parent=28748 commandHasConnect=False path=-
+22:24:10.824Z process: msedgewebview2.exe pid=39548 parent=28748 commandHasConnect=False path=-
+22:24:10.825Z process: msedgewebview2.exe pid=25744 parent=28748 commandHasConnect=False path=-
+22:24:10.826Z process: msedgewebview2.exe pid=22072 parent=28748 commandHasConnect=False path=-
+22:24:10.851Z web view user-data-dir: "<repo>\artifacts\trial-window\qa-data\webview\EBWebView"
+22:24:10.890Z payload module: Photino.Native.dll <- <repo>\artifacts\trial-window\qa-extract\worklog\9gBcYBjt8Hq9\Photino.Native.dll
+22:24:10.891Z payload module: WebView2Loader.dll <- <repo>\artifacts\trial-window\qa-extract\worklog\9gBcYBjt8Hq9\WebView2Loader.dll
+22:24:10.955Z open window: process=worklog.exe pid=41396 class=Photino visible=True title='WorkLog'
+22:24:10.985Z new visible console or terminal windows on the desktop: 0
+22:24:11.043Z main window found=True foreground=True
+22:24:11.191Z targets: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:24:11.698Z page: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:12.047Z clipboard-write permission: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:12.445Z writeText: {"value":"resolved, focus=true"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:12.967Z system clipboard equals the probe string: True
+22:24:13.705Z window.open: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:19.111Z targets after window.open: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:24:19.128Z new visible windows in the process tree: 0
+22:24:21.431Z targets after closing the popup: [{"type":"page","url":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}]
+22:24:21.870Z location.assign: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:26.472Z page after navigation: {"value":{"href":"http://127.0.0.1:47950/","title":"WorkLog - Your work, in perspective"}}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:27.125Z history.back: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:30.462Z page after back: {"exception":"SyntaxError: Invalid or unexpected token"}
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+22:24:30.826Z before close: lock exists=True listeners on port=1
+22:24:31.370Z WM_CLOSE sent to the main window; launcher exited=True exit=0
+22:24:34.920Z after close: lock exists=False listeners on port=0 listeners on debug port=0
+22:24:34.969Z processes of the tree still alive: 0 
+22:24:34.972Z stdout='' stderr=''
+22:24:34.998Z start menu entries before=173 after=173 differences=0
+22:24:35.003Z worklog/photino/webview folders in the profile app data: no new worklog, photino or webview folder after the run
+22:24:35.014Z webview folder under data dir=True files=165
+22:24:35.015Z webview folder beside the executables=0

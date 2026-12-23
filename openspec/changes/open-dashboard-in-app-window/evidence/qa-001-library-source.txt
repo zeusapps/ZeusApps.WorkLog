@@ -1,0 +1,17 @@
+# Source observation, not a run. Pinned: Photino.NET 4.0.16 (tag v4.0.16), Photino.Native 4.0.22 (tag v4.0.22).
+# tryphotino/photino.Native, Photino.Native/Photino.Windows.cpp: all event registrations and related settings (line: text)
+172: _grantBrowserPermissions = initParams->GrantBrowserPermissions;
+561: *grant = _grantBrowserPermissions;
+1000: startupString += L"--enable-javascript-clipboard-access ";
+1039: _webviewWindow->add_WebMessageReceived(Callback<ICoreWebView2WebMessageReceivedEventHandler>(
+1049: _webviewWindow->add_WebResourceRequested(Callback<ICoreWebView2WebResourceRequestedEventHandler>(
+1089: _webviewWindow->add_PermissionRequested(
+1092: if (_grantBrowserPermissions)
+# add_NewWindowRequested and add_NavigationStarting: no match.
+# tryphotino/photino.NET v4.0.16, PhotinoWindow.NET.cs: defaults
+26: ContextMenuEnabled = true,
+28: DevToolsEnabled = true,
+29: GrantBrowserPermissions = true,
+34: JavascriptClipboardAccessEnabled = true,
+37: IgnoreCertificateErrorsEnabled = false,
+38: NotificationsEnabled = true,

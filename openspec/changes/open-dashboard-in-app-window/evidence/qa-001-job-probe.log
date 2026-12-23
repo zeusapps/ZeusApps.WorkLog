@@ -1,0 +1,6 @@
+serve replied: {"result":{"protocolVersion":"2025-06-18","capabilities":{"l
+window modules loaded by serve: 0
+serve exit: 0
+extracted: Photino.Native.dll, WebView2Loader.dll
+direct: exit 0; background child running before parent exit: 1, after: 1
+through launcher: exit 0; background child running before parent exit: 1, after: 0
