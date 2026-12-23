@@ -7,10 +7,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): 2026-12-23 22:30
-- Stage: 4. Triage of the trial of group 1; nothing is running
+- Stage: 3. Review of the trial of group 1, second window run (QA 2 running)
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: (1) whether QA may open the real window once more, about 25 seconds, to observe `window.open` and navigation; (2) the route for design decision 2 (QA-001): investigate a start outside the launcher's job, hold the window in the command, or change the launcher
-- Next: after the answers, the second QA window run and the chosen route for decision 2; then record the trial results in design.md and revise decisions 2 and 5 before group 2
+- Waiting for the user: the route for design decision 2 (QA-001). The user wants the window run first, and asked whether a plain shortcut could replace the `worklog dashboard` command; the PM answers that after QA 2
+- Next: triage QA 2, answer the shortcut idea with the options for decision 2, then record the trial results in design.md and revise decisions 2 and 5 before group 2
 
 ## Current orchestrator
 
@@ -28,6 +28,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:02 | The three drafted plan revisions are confirmed: split the long requirement, review plan per the profile, real-window checks run by QA | The PM applies them to the planning files |
 | 2026-12-23 22:08 | Gate A: plan approved, by the request to apply the change | The build may start with group 1 |
 | 2026-12-23 22:12 | QA may open the real window on the desktop for the trial of group 1 | The visible checks of tasks 1.1 and 1.2 may run once, after Build 1 |
+| 2026-12-23 22:30 | QA may open the real window once more, for about 25 seconds, to observe outside links and navigation. The window run comes first; the route for decision 2 is not chosen yet | QA 2 may run its visible check once |
+| 2026-12-23 22:30 | Idea from the user, not a decision: with a window, a plain shortcut might replace the `worklog dashboard` command | The PM weighs it with the options for decision 2 and answers; no plan change yet |
 
 ## Runs
 
@@ -37,6 +39,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA-002 | [QA 1](qa-001.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | unassigned | pending |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
+| QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | | running | `qa-002.md` | QA-021-040 |
 
 ## Findings
 
