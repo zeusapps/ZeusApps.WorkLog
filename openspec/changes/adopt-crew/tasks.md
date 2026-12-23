@@ -14,19 +14,19 @@ Groups run in order. Group 2 ends at a user decision: no file outside the change
 
 ## 3. Profile and rules
 
-- [ ] 3.1 Write `.agents/profile.md` from Crew's profile template, `project-facts.md` and the decided rules, with the settings the user decided (design decision 3). Write the add-on `.agents/addons/steady-state/addon.md` with the text of the comparison (design decision 6). Verify: `crew check` reports no error for the profile or an add-on; each decided WorkLog rule is in the place its decision names; the three rules from the retired spec are among them.
-- [ ] 3.2 Create `.claude/settings.json` with `"outputStyle": "crew:PM"` (design decision 4). Verify: the file parses as JSON and holds only that key, and a `$schema` key when Crew's how-to shows one.
-- [ ] 3.3 Rewrite the workflow sections of `AGENTS.md` as design decision 4 says, with the Codex line. Verify: `git diff` shows no change in the parity section.
+- [x] 3.1 Write `.agents/profile.md` from Crew's profile template, `project-facts.md` and the decided rules, with the settings the user decided (design decision 3). Write the add-on `.agents/addons/steady-state/addon.md` with the text of the comparison (design decision 6). Verify: `crew check` reports no error for the profile or an add-on; each decided WorkLog rule is in the place its decision names; the three rules from the retired spec are among them.
+- [x] 3.2 Create `.claude/settings.json` with `"outputStyle": "crew:PM"` (design decision 4). Verify: the file parses as JSON and holds only that key, and a `$schema` key when Crew's how-to shows one.
+- [x] 3.3 Rewrite the workflow sections of `AGENTS.md` as design decision 4 says, with the Codex line. Verify: `git diff` shows no change in the parity section.
 
 ## 4. Removal and OpenSpec
 
-- [ ] 4.1 Delete the local roles, agents, templates, workflow file and `docs/agent-workflow.md`, and point the link in `README.md` to `AGENTS.md` (design decision 5). Delete `scripts/review-identity.ps1` (CMP-007). Verify: each deleted file is in `before-crew/` with a matching hash; outside `openspec/changes/`, `openspec/specs/repository-agent-workflow/` and `docs/handoffs/`, no tracked file names a removed file (`git grep`).
-- [ ] 4.2 Add `skillsScope: project` to `openspec/config.yaml` and run `openspec update`. Verify: `.claude/commands/opsx/` is gone; `openspec update --dry-run --json` lists no change; nothing was written in the home folder; the workflow skills that Crew uses are present.
-- [ ] 4.3 In `.github/workflows/validate.yml`, make the `push` trigger run on every branch (design decision 6, CMP-011). Verify: `git diff` shows only the branch filter of `push`; the file parses as YAML; the `pull_request` trigger is unchanged.
+- [x] 4.1 Delete the local roles, agents, templates, workflow file and `docs/agent-workflow.md`, and point the link in `README.md` to `AGENTS.md` (design decision 5). Delete `scripts/review-identity.ps1` (CMP-007). Verify: each deleted file is in `before-crew/` with a matching hash; outside `openspec/changes/`, `openspec/specs/repository-agent-workflow/` and `docs/handoffs/`, no tracked file names a removed file (`git grep`).
+- [x] 4.2 Add `skillsScope: project` to `openspec/config.yaml` and run `openspec update`. Verify: `.claude/commands/opsx/` is gone; `openspec update --dry-run --json` lists no change; nothing was written in the home folder; the workflow skills that Crew uses are present.
+- [x] 4.3 In `.github/workflows/validate.yml`, make the `push` trigger run on every branch (design decision 6, CMP-011). Verify: `git diff` shows only the branch filter of `push`; the file parses as YAML; the `pull_request` trigger is unchanged.
 
 ## 5. Close
 
-- [ ] 5.1 (PM) `crew check` on WorkLog reports no error and no warning, and `openspec validate adopt-crew --strict` passes. Verify: both outputs are in the ledger.
+- [x] 5.1 (PM) `crew check` on WorkLog reports no error and no warning, and `openspec validate adopt-crew --strict` passes. Verify: both outputs are in the ledger.
 
 ## Workflow follow-up
 

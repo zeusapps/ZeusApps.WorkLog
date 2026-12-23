@@ -224,7 +224,7 @@ Maintainers can try an unreleased local build on their versioned installation, w
 
 Set `"updates": { "enabled": false }` in the private config and restart the server to disable automatic checks and notices. Explicit `update --check` and `update` remain available. Source builds must use the manual ZIP installation path before self-update can be used.
 
-See [code organization](docs/architecture.md) for component responsibilities and the logging, reporting, and initialization paths. Repository work by Claude Code and Codex follows a delegated OpenSpec workflow (orchestrator, developer, QA, and code analyzer); see [repository agents](docs/agent-workflow.md).
+See [code organization](docs/architecture.md) for component responsibilities and the logging, reporting, and initialization paths. Repository work by Claude Code and Codex follows a delegated OpenSpec workflow with a PM and specialist roles; see the [repository instructions](AGENTS.md).
 
 ```powershell
 dotnet restore --locked-mode
