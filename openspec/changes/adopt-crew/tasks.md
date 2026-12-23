@@ -4,12 +4,12 @@ Groups run in order. Group 2 ends at a user decision: no file outside the change
 
 ## 1. Safety net
 
-- [ ] 1.1 (PM) Tag `734c9dc` as `pre-crew`. Verify: `git rev-parse --short pre-crew` gives `734c9dc`.
-- [ ] 1.2 Copy every file that this change replaces or deletes into `before-crew/<original path>` in the change folder, and write `before-crew/manifest.md` (path, SHA-256, commit `734c9dc`; generated OpenSpec skills and `/opsx` command files listed, not copied), as design decision 1 says. Verify: each hash in the manifest equals the hash of the file at `734c9dc` (`git show 734c9dc:<path>`); every file of the design's Context table, `README.md`, `AGENTS.md` and `openspec/config.yaml` is in it; no file outside the change folder changed.
+- [x] 1.1 (PM) Tag `734c9dc` as `pre-crew`. Verify: `git rev-parse --short pre-crew` gives `734c9dc`.
+- [x] 1.2 Copy every file that this change replaces or deletes into `before-crew/<original path>` in the change folder, and write `before-crew/manifest.md` (path, SHA-256, commit `734c9dc`; generated OpenSpec skills and `/opsx` command files listed, not copied), as design decision 1 says. Verify: each hash in the manifest equals the hash of the file at `734c9dc` (`git show 734c9dc:<path>`); every file of the design's Context table, `README.md`, `AGENTS.md` and `openspec/config.yaml` is in it; no file outside the change folder changed.
 
 ## 2. Comparison
 
-- [ ] 2.1 Compare each local agent file with its Crew counterpart and write `reports/comparison.md`, as design decision 2 says. Verify: every file of the design's Context table is covered; each row has an ID, the local text with file and lines, Crew's text or "none", a proposed category and, for a WorkLog rule, the proposed text and its place; the three requirements that are specific to WorkLog and `scripts/review-identity.ps1` each have a row; the report ends with the "Moves to the profile" list and the proposed settings.
+- [x] 2.1 Compare each local agent file with its Crew counterpart and write `reports/comparison.md`, as design decision 2 says. Verify: every file of the design's Context table is covered; each row has an ID, the local text with file and lines, Crew's text or "none", a proposed category and, for a WorkLog rule, the proposed text and its place; the three requirements that are specific to WorkLog and `scripts/review-identity.ps1` each have a row; the report ends with the "Moves to the profile" list and the proposed settings.
 - [ ] 2.2 (PM) Show the comparison and the proposed settings to the user and record each decision in the ledger's User decisions. Verify: every row and every setting has a decision.
 
 ## 3. Profile and rules
