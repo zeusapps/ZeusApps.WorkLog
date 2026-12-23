@@ -1,0 +1,41 @@
+# Tasks
+
+Follow [design.md](design.md), the spec delta and the delegated repository workflow. This checklist does not authorize implementation by itself; required checks are included in a later apply authorization.
+
+Review plan: group 1 is a trial with a light QA check of its recorded results. Groups 2 and 3 together are one milestone and the completed change is the second; each gets both role reviews once. A fix gets one reviewer. The Angular dashboard's markup and styles are not expected to change, so no visual comparison matrix is planned. Tests never write to the real Start menu or the default data directory.
+
+## 1. Trial and roadmap
+
+- [ ] 1.1 Add `Photino.NET` pinned to `[4.0.16]` and a minimal internal app mode that shows the running dashboard in a window; in a real package from `scripts/package.ps1`, verify the window shows the dashboard from the single-file executable, that starting it through the top-level entry point with no console leaves no console window, and that the packaged smoke run for `serve` still passes with protocol-only stdout. Record the results under a "Trial results" heading in design.md. If the native library does not load from the single file, stop and report instead of working around it.
+- [ ] 1.2 In the same trial, record how the window treats `window.open(..., "_blank")`, top-level navigation to another origin and `navigator.clipboard.writeText` with browser permissions off, and state in design.md which mechanism of decision 5 is built; verify each observation is backed by a captured log or screenshot in the change's evidence folder.
+- [ ] 1.3 Rewrite step 7 of `docs/roadmaps/dashboard-modernization.md` (table row, target-state "app" block and the step 7 outline) to the application-window plan with a link to this change, and verify every relative link in the file resolves.
+
+## 2. Window and launch flow
+
+- [ ] 2.1 Add the window host abstraction and its Photino implementation (title, icon file, `webview` folder under the data directory, library log off, certificate tolerance and browser permissions off) and the web view runtime check; verify with unit tests of the runtime check and a manual window start recorded in the developer result.
+- [ ] 2.2 Add window placement persistence in the data directory with the rules for missing screens; verify with unit tests for restore, maximized state, a saved screen that is gone and an unreadable placement file.
+- [ ] 2.3 Implement the app mode: server and window in one process, the window on its own STA thread, closing the window stops the server and removes the lease and lock, failures go to an app log in the data directory; verify with tests using a fake window host that the listener and lock are released after close and after a startup failure.
+- [ ] 2.4 Implement the detached default launch (design decision 2) including the bounded readiness wait and the failure report with the log path, and the runtime-missing fallback to a foreground server with the default browser; verify with tests of the decision table (runtime present or missing, start succeeds, start times out, child exits early) and that `--no-open` behavior is unchanged.
+- [ ] 2.5 Record in the lock file whether the instance has a window and implement repeat launches (design decision 3): front the window, open the browser for a windowless instance, print only with `--no-open`; verify with tests for all three cases, for a lock written without the new field, and that no connect token is issued when fronting.
+- [ ] 2.6 Update the `worklog dashboard` help text, README and INSTALL for the window, `--no-open`, closing and repeat launches, and add the window host to `docs/architecture.md`; verify the documented commands behave as written against a Release build.
+
+## 3. Links, clipboard and Start menu
+
+- [ ] 3.1 Make outside links open in the default browser and block other schemes and top-level navigation away from the dashboard, using the mechanism chosen in 1.2; verify with unit tests of the address filter and, if the interface changes, with dashboard unit tests for `openExternal` and the reader link in both modes.
+- [ ] 3.2 Make copy actions work in the window per the 1.2 result, keeping the existing manual fallback; verify in the real window that copying a ticket ID, a work item and a document link puts the text on the clipboard, with the evidence recorded.
+- [ ] 3.3 Add the WorkLog `.ico` (from `favicon.svg`), set it as the executable's icon and write it to the data directory for the window; verify the package's `worklog.exe`, the window and the taskbar show it.
+- [ ] 3.4 Create the Start menu entry once per versioned installation (design decision 7) with the marker, the minimized stable-entry-point target and the directory override for tests; verify with tests in a temporary directory for first launch, deleted entry, existing entry of the same name, `--no-open` and a non-installation build, and document the entry in INSTALL.
+- [ ] 3.5 Milestone review of groups 2 and 3: both role reports on the current target, all findings triaged, no unresolved blocker.
+
+## 4. Package and acceptance
+
+- [ ] 4.1 Refresh the lock files and third-party notices for the new dependency and verify `dotnet restore --locked-mode` passes and the package's file list equals the current allowlist.
+- [ ] 4.2 Add the packaged window check to `tools/WorkLog.Smoke` (open, ready, front by second launch, close, listener and lock gone, Start menu override set) with a bounded timeout and captured logs; verify it passes locally and either runs in Validate or records why the runner cannot run it, and describe it in `docs/dashboard-validation.md`.
+- [ ] 4.3 Run the full validation on the final tree: locked restore, Release build with no warnings, `dotnet test`, dashboard unit tests, both Playwright suites unchanged against the packaged executable, the update fixtures from PowerShell, and a mixed-version check that a dashboard from the previous payload is still reused correctly; verify every result is recorded with its log path.
+- [ ] 4.4 Final review of the completed change: both role reports on the final target, all findings triaged, no unresolved blocker.
+- [ ] 4.5 Hand a development build to the user for a trial of the real window (Start menu entry, placement, outside links, copy, close and relaunch) and record the outcome; verify the user's acceptance is noted before the change is called complete.
+
+## Workflow follow-up
+
+- Mark roadmap step 7 done with the completion date.
+- Archive the change after the user's acceptance and the workflow's archive preconditions.
