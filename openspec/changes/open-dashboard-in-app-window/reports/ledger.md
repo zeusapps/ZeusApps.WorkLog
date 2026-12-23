@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:38
-- Stage: 1. Plan, revision after the trial; nothing is running
+- Updated (UTC): 2026-12-23 22:42
+- Stage: 2. Build of group 2, window host and launch flow (Build 2 running)
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: confirmation of the drafted plan revision for the shortcut route, including the use of the undocumented `conhost.exe --headless` option
-- Next: write the confirmed revision (design, spec, proposal, tasks) and validate; mark tasks 1.1 and 1.2; then group 2. After this change is merged: roadmap step 8
+- Waiting for the user: nothing
+- Next: check the handoff of Build 2, then group 3 (links, clipboard, icon, Start menu entry), then group 4 and the final review. Ask the user before QA opens the window for the final review. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -32,26 +32,28 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:30 | Idea from the user, not a decision: with a window, a plain shortcut might replace the `worklog dashboard` command | The PM weighs it with the options for decision 2 and answers; no plan change yet |
 | 2026-12-23 22:31 | The plan for moving the dashboard tests to the parts they cover is approved, as a follow-up change that starts after this change is done. The user saw in that plan that the PM plans and builds it while the user is away, approves its plan in the user's place, changes no product code, and stops before the push | Roadmap step 8 is recorded. The change `retarget-dashboard-view-tests` starts after this change is merged; unattended work on it is allowed up to gate B |
 | 2026-12-23 22:35 | The shortcut route is chosen for design decision 2: the Start menu shortcut is the main entry, `worklog dashboard` holds the window with no detached launch, and QA may open the real window once more to try a shortcut that starts the launcher with no console, in a disposable folder | QA 3 may run its visible check once. The PM then revises the plan; QA-001 is resolved by the plan revision |
+| 2026-12-23 22:42 | The plan revision for the shortcut route is confirmed, including the Start menu entry that relies on the undocumented `conhost.exe --headless` option | The PM writes the revision; group 2 may start |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | group 3, after the revision of decision 5 | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | assigned | group 3, task 3.1 | pending |
+| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
 | QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | 2026-12-23 22:38 | handed off | [qa-003.md](qa-003.md); `evidence/qa-003-*` | QA-041-060 |
+| Build 2 | developer | Claude Code 2.1.357 / role default (sonnet) | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | | running | handoff in History | none |
 
 ## Findings
 
-Open 2 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 1 · deferred 0 · verified 0 · dismissed 1 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | Yes: the detached default launch is required behavior | awaiting-user-decision | unassigned | pending |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | reported | group 3, after the revision of decision 5 | pending |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | assigned | group 3, task 3.1 | pending |
+| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 
 The trial review QA 1 ran. The final review has not run yet.
 
@@ -111,6 +113,16 @@ The trial review QA 1 ran. The final review has not run yet.
 - QA-001 stays awaiting-user-decision until the plan revision for the shortcut route is confirmed and written.
 - The PM ran the hygiene search over the third report and its evidence.
 
+### 2026-12-23 22:42 · Plan revised to the shortcut route, Build 2 assigned
+
+- The user confirmed the revision. Design: decision 2 is now a default launch that holds the window, with a message box for a failed start from the Start menu entry; decision 5 builds the open-external call and the interface's guard; decision 7 targets the headless console host; decision 4 names the library defaults that stay overridden; the trial results are recorded at the end.
+- Spec: "Dashboard launch modes" says that the dashboard runs until the window is closed. "Start menu entry" says that no console or terminal window shows and that a failed start tells the user why, with a new scenario. The "Unsupported address" scenario is worded for links in dashboard content.
+- Proposal, tasks and brief follow. Tasks 1.1 and 1.2 are checked: the trial has independent evidence in QA 1, QA 2 and QA 3, and its results are in design.md.
+- `openspec validate --strict` passes.
+- QA-001: dismissed. The finding was correct, and the user's decision removed the detached launch from the plan, so nothing is left to fix. No fix round was used.
+- QA-002: assigned to group 3, task 3.1. QA rechecks it in the final review, in the real window.
+- Build 2 assigned: tasks 2.1 to 2.6. The developer opens no window.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -123,4 +135,4 @@ The trial review QA 1 ran. The final review has not run yet.
 - Findings: none
 - Gaps not verified: none recorded yet
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 1 of 18 done (1.3)
+- OpenSpec tasks: 3 of 18 done (1.1, 1.2, 1.3)

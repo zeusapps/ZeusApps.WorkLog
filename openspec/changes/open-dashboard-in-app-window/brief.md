@@ -12,7 +12,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 ## Goal
 
-`worklog dashboard` opens the dashboard in its own desktop window (Photino on WebView2) inside the existing `worklog.exe`, returns the terminal, fronts the window on a second launch, and adds a Start menu entry. `--no-open` keeps today's foreground server. Roadmap step 7.
+`worklog dashboard` opens the dashboard in its own desktop window (Photino on WebView2) inside the existing `worklog.exe` and runs until the window is closed. A second launch fronts the window. A Start menu entry starts it with no console. `--no-open` keeps today's foreground server. Roadmap step 7.
 
 ## Read first
 
@@ -30,7 +30,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 | --- | --- | --- | --- |
 | 1 | Trial: window library in the single-file package | 1.1, 1.2 (1.3 is the PM's) | `src/WorkLog/WorkLog.csproj`, `src/WorkLog/Cli/DashboardCommand.cs`, `src/WorkLog/Dashboard/`, lock files |
 | 2 | Window host and launch flow | 2.1-2.6 | `src/WorkLog/Cli/`, `src/WorkLog/Dashboard/`, `tests/WorkLog.Tests/`, `README.md`, `INSTALL.md`, `docs/architecture.md` |
-| 3 | Links, clipboard, icon, Start menu | 3.1-3.4 | `src/WorkLog/`, `tests/WorkLog.Tests/`, `INSTALL.md`; `dashboard/src/` only if the trial chose the fallback of design decision 5 |
+| 3 | Links, clipboard, icon, Start menu | 3.1-3.4 | `src/WorkLog/`, `tests/WorkLog.Tests/`, `INSTALL.md`, and `dashboard/src/` for the link handling of design decision 5 (no markup or style change) |
 | 4 | Package and acceptance | 4.1-4.3 | lock files, third-party notices, `tools/WorkLog.Smoke/`, `docs/dashboard-validation.md`, `.agents/profile.md` ("Visible checks" only), `.github/workflows/validate.yml` |
 
 Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugin/bin/review-identity.ps1 -Baseline 582dbbf -Paths <the paths of the assignment>`
@@ -44,6 +44,6 @@ Review identity of every run: `pwsh -NoProfile -File D:/Code/ZeusApps.Crew/plugi
 ## Decisions every specialist needs
 
 - A check that opens the real window is a visible check: only QA runs it, and only when the assignment says that the user agreed. The developer verifies with tests and fakes that open no window.
-- If the window library does not load from the single-file executable, stop and report. Do not work around it.
+- The trial passed; its results are at the end of `design.md`. There is no detached launch: the command holds the window (design decision 2).
 - Tests never write to the real Start menu or the default data directory. The Start menu directory has an override for tests.
-- The Angular markup and styles do not change. Both Playwright suites stay as they are and start the server with `--no-open`.
+- The Angular markup and styles do not change; only the link handling of design decision 5 does. Both Playwright suites stay as they are and start the server with `--no-open`.

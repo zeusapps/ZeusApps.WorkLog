@@ -32,15 +32,15 @@ The application SHALL provide `worklog dashboard` with repository, data-director
 ## ADDED Requirements
 
 ### Requirement: Dashboard launch modes
-By default `worklog dashboard` SHALL open the dashboard in its own application window, return once it is running, and leave it running independently of the launching terminal; closing the window SHALL stop it and release its listener. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime the command SHALL say so and run in the foreground with the default browser.
+By default `worklog dashboard` SHALL open the dashboard in its own application window and run until that window is closed; closing the window SHALL stop the dashboard, release its listener and end the command. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime the command SHALL say so and run in the foreground with the default browser.
 
 #### Scenario: Open in the application window
 - **WHEN** the user runs the dashboard command without --no-open and no dashboard for the data directory is running
-- **THEN** the dashboard appears in its own application window, the command exits successfully, and the dashboard keeps running after the launching terminal is closed
+- **THEN** the dashboard appears in its own application window and keeps running until that window is closed
 
 #### Scenario: Closing the window stops the dashboard
 - **WHEN** the user closes the application window
-- **THEN** its dashboard stops, its listener is released, and a later launch starts a new dashboard
+- **THEN** its dashboard stops, its listener is released, the command that opened it exits successfully, and a later launch starts a new dashboard
 
 #### Scenario: Web view runtime missing
 - **WHEN** the user runs the dashboard command without --no-open on a computer without the web view runtime
@@ -76,7 +76,7 @@ Links to addresses outside the dashboard, such as ticket, repository and branch 
 - **THEN** the ticket opens in the default browser and the window still shows the same dashboard view
 
 #### Scenario: Unsupported address
-- **WHEN** content in the window requests an address that is neither http nor https, or tries to replace the dashboard page with an outside address
+- **WHEN** a link in dashboard content points to an address that is neither http nor https, or would replace the dashboard page with an outside address
 - **THEN** nothing is opened and the window keeps showing the dashboard
 
 #### Scenario: Copy in the window
@@ -84,11 +84,15 @@ Links to addresses outside the dashboard, such as ticket, repository and branch 
 - **THEN** the text is on the clipboard and the same confirmation appears as in a browser
 
 ### Requirement: Start menu entry
-The first default launch from a versioned installation SHALL add one "WorkLog" Start menu entry that opens the application window through the installation's stable entry point. The entry SHALL be added once per installation: a deleted entry SHALL NOT be recreated and an existing entry of that name SHALL NOT be replaced. Launches with --no-open and launches outside a versioned installation SHALL NOT add one.
+The first default launch from a versioned installation SHALL add one "WorkLog" Start menu entry that opens the application window through the installation's stable entry point, with no console or terminal window. A failed start from the entry SHALL tell the user why in a visible message. The entry SHALL be added once: a deleted entry SHALL NOT be recreated and an existing one SHALL NOT be replaced. Launches with --no-open or outside a versioned installation SHALL NOT add one.
 
 #### Scenario: First launch from an installation
 - **WHEN** the user runs the dashboard command without --no-open for the first time from a versioned installation
-- **THEN** a "WorkLog" entry exists in the user's Start menu, and choosing it opens the application window without a terminal staying open
+- **THEN** a "WorkLog" entry exists in the user's Start menu, and choosing it opens the application window with no console or terminal window
+
+#### Scenario: Start from the entry fails
+- **WHEN** the user chooses the Start menu entry and the dashboard cannot start
+- **THEN** a message names the failure and where its log is, and no process is left running
 
 #### Scenario: Entry survives an update
 - **WHEN** a newer version is activated and the user chooses the existing Start menu entry
