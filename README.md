@@ -235,6 +235,8 @@ dotnet test -c Release --no-build
 ./scripts/package-update-fixtures.ps1
 ```
 
+An SDK patch update changes the `Microsoft.NET.ILLink.Tasks` version recorded in the lock files, so the locked restore fails with NU1004. To refresh, run `dotnet restore <project> --force-evaluate` for `src/WorkLog`, `src/WorkLog.Launcher` and `tools/WorkLog.LauncherProbe`, then raise `sdk.version` in `global.json` to the SDK you used.
+
 Source builds also require Node.js (the tested version is in `dashboard/.nvmrc`). Run `npm ci --prefix dashboard` for a locked install. The .NET build compiles the Angular production client when inputs change and embeds its assets; missing or stale assets fail validation. Run `npm test --prefix dashboard` for Angular tests and `npm run test:e2e --prefix dashboard` after a Release build for isolated Edge browser acceptance. Browser acceptance supports `WORKLOG_DASHBOARD_EXECUTABLE` to exercise a packaged executable and `WORKLOG_BROWSER_CHANNEL` to choose an installed browser channel. Its sample repositories and journal remain under ignored `artifacts/dashboard-e2e` directories.
 
 With both agent CLIs installed, run `dotnet run --project tools/WorkLog.Smoke -c Release --no-build` for an isolated packaged-executable smoke test. It uses temporary client configuration, verifies private registration/instruction loading, checks Claude's MCP connection, and exercises journal tools. Add `-- --live-agents` only when you intend to use your authenticated accounts and send test prompts to their services; that optional test asks each agent to log and query synthetic entries. Logs stay under ignored artifacts/smoke directories.
