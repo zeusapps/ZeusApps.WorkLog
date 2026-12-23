@@ -11,6 +11,6 @@ WorkLog integrates with Claude Code and Codex through the same local MCP server.
 
 ## Delegated OpenSpec workflow
 
-- The PM is Crew's PM. In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work.
+- The main agent is Crew's PM. In Claude Code the repository's `.claude/settings.json` selects the PM output style (`crew:PM`). In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work.
 - The project facts are in `.agents/profile.md`.
-- The specialists are Crew's roles.
+- The specialists are Crew's roles: `crew:developer`, `crew:qa` and `crew:code-analyzer` in Claude Code, and the `crew-*` roles in Codex.

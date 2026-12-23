@@ -11,14 +11,14 @@ Run from the repository root. CI runs the same sequence in `.github/workflows/va
 - Restore: `dotnet restore --locked-mode`, and `npm ci --prefix dashboard --no-audit --no-fund` for the dashboard
 - Build: `dotnet build -c Release --no-restore` (also builds the dashboard assets embedded in `worklog`)
 - Tests: `dotnet test -c Release --no-build --no-restore`
-- Interface tests. They need `npm ci --prefix dashboard --no-audit --no-fund` once:
+- Interface tests. They need the dashboard restore once:
   - Unit tests: `npm test --prefix dashboard`
   - Browser tests: `npm run test:e2e --prefix dashboard`. They need the Release build, run with no window, and take about 3 to 5 minutes. They make their own fixture under `artifacts/dashboard-e2e/` and use port 47942, so only one run can work at a time. `WORKLOG_DASHBOARD_TEST_PORT` sets another port. Most tests of `dashboard.spec.ts` share one fixture and run in order, so a single test does not replace the suite.
 - Packaged checks (QA):
   - Package: `./scripts/package.ps1` (produces `artifacts/releases/worklog-<version>-win-x64/`).
   - Browser acceptance against the packaged build: set `WORKLOG_DASHBOARD_EXECUTABLE` to the packaged `worklog.exe` and `WORKLOG_DASHBOARD_NO_NODE=true`, then run `npm run test:e2e --prefix dashboard`.
   - Packaged MCP and update smoke: `dotnet run --project tools/WorkLog.Smoke -c Release --no-build -- --updates-only <packaged worklog.exe>`
-  - Mixed-version checks: `./scripts/package-update-fixtures.ps1`. Run `./scripts/package-update-fixtures.ps1` from PowerShell, not from Git Bash.
+  - Mixed-version checks: `./scripts/package-update-fixtures.ps1`. Run it from PowerShell, not from Git Bash.
 - Format (developer): CI does not enforce `dotnet format`, and many existing files are not formatter-clean. Follow `.editorconfig` and the surrounding style in new and changed lines. Never reformat whole existing files. Run `dotnet format ZeusApps.WorkLog.slnx --no-restore --include <file>` only on files you created.
 - Format (reviewers): CI does not enforce `dotnet format`, and many existing files are not formatter-clean. `dotnet format ZeusApps.WorkLog.slnx --no-restore --verify-no-changes --include <files>` is verify-only. Report only violations on lines the target added or changed. Treat other output as pre-existing, and never run the mutating form.
 
@@ -28,18 +28,18 @@ Run from the repository root. CI runs the same sequence in `.github/workflows/va
   - `Cli`: commands.
   - `Configuration`: private settings and repository contexts.
   - `Dashboard`: local HTTP host, catalog, documents, timeline, review markers. It is part of the interface for a change that affects what the dashboard shows or does. Such a change also needs the browser tests.
-  - `Infrastructure`, `Integration`: `init`, managed instructions, per-client adapters under `Clients`. The folder `Integration/Clients` holds the client adapters.
+  - `Infrastructure`, `Integration`: `init`, managed instructions, per-client adapters under `Clients`.
   - `Installation`: checks packages and selects versions.
   - `Journaling`, `Persistence`: SQLite journal, schema 2.
-  - `Mcp`: stdio tools `log_work` and `query_work`.
+  - `Mcp`: stdio tools `log_work`, `save_digest` and `query_work`.
   - `Reporting`, `Repositories`, `Updates`.
 - `src/WorkLog.Launcher`: the small launcher that starts the selected version.
 - `dashboard/`: Angular client (`src/`), Playwright acceptance (`e2e/`), pinned toolchain (`.nvmrc`, `package-lock.json`). This is an interface. Its browser tests are in `dashboard/e2e`.
 - `tests/WorkLog.Tests`: xUnit tests. `tools/WorkLog.Smoke`: packaged acceptance and dashboard fixtures. `tools/WorkLog.LauncherProbe`. `tools/WorkLog.DevInstall`: installs dev builds.
 - `openspec/specs/`: capability specs. `openspec/changes/`: active and archived changes.
 - Validation evidence lives in `docs/dashboard-validation.md` and `docs/mcp-validation.md`.
-- Claude Code and Codex parity: In WorkLog, the AI features are the integration and MCP behavior: `worklog init`, the managed instruction text, the client adapters, the MCP tool contracts and the launcher. Parity applies to integration and MCP behavior: `worklog init`, managed instruction text (shared in `src/WorkLog/Integration/AgentInstructions.cs`), per-client adapters (`src/WorkLog/Integration/Clients`), MCP tool contracts, and launcher behavior. For those changes, reviewers state which client(s) each check covers and flag duplicated per-client policy and unexplained parity gaps. The dashboard is client-neutral. The policy is in [AGENTS.md](../AGENTS.md).
-- Style rules: `.editorconfig` and the style of the code around the change. Architecture rules: `docs/architecture.md`. For `dashboard/`, also the "Shared decisions" of `docs/roadmaps/dashboard-modernization.md`; a change may record a justified exception. Follow and judge against them. Do not restate them.
+- Claude Code and Codex parity: In WorkLog, the AI features are the integration and MCP behavior: `worklog init`, managed instruction text (shared in `src/WorkLog/Integration/AgentInstructions.cs`), per-client adapters (`src/WorkLog/Integration/Clients`), MCP tool contracts, and launcher behavior. For those changes, reviewers state which client(s) each check covers and flag duplicated per-client policy and unexplained parity gaps. The dashboard is client-neutral. The policy is in [AGENTS.md](../AGENTS.md).
+- Style rules: `.editorconfig` and the style of the code around the change. Architecture rules: `docs/architecture.md`. For `dashboard/`, also the "Shared decisions" of `docs/roadmaps/dashboard-modernization.md`; a change may record a justified exception. Follow and judge against them. Do not restate them. Items 1 and 8 of the "Shared decisions", and the rule of identical DOM in item 9, apply only to a change that moves code in the split.
 
 ## Product rules
 
@@ -76,7 +76,11 @@ What is not supported, so add no code for it and raise no findings about it:
   - When a check fails at run time, read the logs, exit codes and crash records of its own processes first, and cite them. `0xE0434352` is a .NET exception that nobody caught.
   - Give each long check a time limit for the whole run, and keep its log: browser suites, fault runs, packaged runs. For the full browser suite, use 30 minutes at most. A run with no result in its limit is reported as failed, with its log. Do not repeat it unchanged.
 - Functional checks for QA:
-  - Name the build that each check ran on: the Release build, or the packaged `worklog.exe`. A pass on the Release build does not replace a packaged check that the acceptance names. QA runs the packaged checks of "Commands" when the change touches packaging, `Installation`, `Updates`, the launcher or the embedded dashboard files, or when the acceptance names them. For other changes, the `Validate` run gives this evidence.
+  - Name the build that each check ran on: the Release build, or the packaged `worklog.exe`. A pass on the Release build does not replace a packaged check that the acceptance names. QA runs the packaged checks of "Commands" by what the change touches:
+    - Packaging: all four checks.
+    - The launcher, `Installation` or `Updates`: Package, Packaged MCP and update smoke, and Mixed-version checks.
+    - How the dashboard files are built or embedded: Package, and Browser acceptance against the packaged build.
+  - QA also runs each packaged check that the acceptance names. For each packaged check that QA does not run, the `Validate` run gives this evidence.
 - Residue patterns: lines that start with `<!-- REVIEW` in a document that is not under review, `test comment`, `foo bar`, `lorem`, `TODO remove`, and fixture text in a real document
 - Screenshots: each dashboard view or state whose look the change alters, in light and dark, from the browser tests with fixture data. Never of the user's dashboard or screen. None when the look does not change. A comparison of many states before and after is made only when the change's design asks for it.
 
