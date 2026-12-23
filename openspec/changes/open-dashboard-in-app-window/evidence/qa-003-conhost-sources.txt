@@ -1,0 +1,5 @@
+# Source and documentation observations, not a run. Read on 2026-12-23. microsoft/terminal main at 852689efb1.
+microsoft/terminal src/host/ConsoleArguments.cpp:10: const std::wstring_view ConsoleArguments::HEADLESS_ARG = L"--headless";  (parsed at line 452)
+microsoft/terminal src/winconpty/winconpty.cpp:196: the pseudoconsole starts the console host with "--headless ... --signal ... --server ..."
+MicrosoftDocs/Console-Docs docs/createpseudoconsole.md:89: minimum supported client Windows 10 October 2018 Update (version 1809); line 90: Windows Server 2019
+Code search for "headless" in MicrosoftDocs/Console-Docs: 0 results. For "conhost headless" in MicrosoftDocs/windowsserverdocs: 0 results.

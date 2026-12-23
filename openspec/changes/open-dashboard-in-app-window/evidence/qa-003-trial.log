@@ -1,0 +1,39 @@
+22:36:33.603Z shortcut target: C:\Windows\System32\conhost.exe
+22:36:33.625Z shortcut arguments (277 chars): --headless "<repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\worklog.exe" dashboard --app-window --data-dir "<repo>\artifacts\trial-window\qa-data4" --port 47950 --repository "<repo>\artifacts\trial-window\qa-repo"
+22:36:33.633Z shortcut window style=1 arguments kept unchanged=True
+22:36:33.644Z parsed arguments: --headless | <repo>\artifacts\trial-window\after\worklog-0.5.0-win-x64\worklog.exe | dashboard | --app-window | --data-dir | <repo>\artifacts\trial-window\qa-data4 | --port | 47950 | --repository | <repo>\artifacts\trial-window\qa-repo
+22:36:36.370Z targets exist: conhost=True launcher=True; port listeners=0; data dir exists=False
+22:36:36.384Z Windows: 26H2 build 26300.10251
+22:36:36.389Z default terminal setting: DelegationConsole={2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69} DelegationTerminal={E12CFF52-A866-4C77-9A90-F570A7AA2C6B}
+22:36:37.232Z Windows Terminal package: Microsoft.WindowsTerminal 1.25.3521.0
+22:36:38.140Z starting the .lnk through the shell (explorer.exe)
+22:36:42.685Z page loaded logged=True
+22:36:47.790Z process: conhost.exe pid=23364 parent=39856 (explorer.exe) headless=True version=- commandHasConnect=False
+22:36:48.057Z process: worklog.exe pid=6196 parent=23364 (conhost.exe) headless=False version=launcher commandHasConnect=False
+22:36:48.313Z process: worklog.exe pid=38872 parent=6196 (worklog.exe) headless=False version=payload commandHasConnect=False
+22:36:48.587Z process: conhost.exe pid=38052 parent=38872 (worklog.exe) headless=False version=- commandHasConnect=False
+22:36:48.851Z process: msedgewebview2.exe pid=13552 parent=38872 (worklog.exe) headless=False version=- commandHasConnect=False
+22:36:49.110Z process: msedgewebview2.exe pid=21556 parent=13552 (msedgewebview2.exe) headless=False version=- commandHasConnect=False
+22:36:49.345Z process: msedgewebview2.exe pid=37612 parent=13552 (msedgewebview2.exe) headless=False version=- commandHasConnect=False
+22:36:49.609Z process: msedgewebview2.exe pid=21676 parent=13552 (msedgewebview2.exe) headless=False version=- commandHasConnect=False
+22:36:49.868Z process: msedgewebview2.exe pid=31988 parent=13552 (msedgewebview2.exe) headless=False version=- commandHasConnect=False
+22:36:50.128Z process: msedgewebview2.exe pid=34308 parent=13552 (msedgewebview2.exe) headless=False version=- commandHasConnect=False
+22:36:50.159Z WorkLog window of this run found=True
+22:36:50.623Z before close: lock exists=True listeners on port=1
+22:36:50.632Z WM_CLOSE sent to the WorkLog window
+22:36:53.051Z after close: processes of the tree still alive=0 
+22:36:53.056Z exit code of msedgewebview2.exe pid=31988: 0
+22:36:53.057Z exit code of conhost.exe pid=23364: 0
+22:36:53.057Z exit code of worklog.exe pid=38872: 0
+22:36:53.058Z exit code of worklog.exe pid=6196: 0
+22:36:53.058Z exit code of conhost.exe pid=38052: 0
+22:36:53.059Z exit code of msedgewebview2.exe pid=37612: 0
+22:36:53.059Z exit code of msedgewebview2.exe pid=13552: 0
+22:36:53.060Z exit code of msedgewebview2.exe pid=34308: 0
+22:36:53.060Z exit code of msedgewebview2.exe pid=21676: 0
+22:36:53.061Z exit code of msedgewebview2.exe pid=21556: 0
+22:36:53.481Z after close: lock exists=False listeners on port=0
+22:36:54.190Z window watcher: 1034 polls (about 10 ms apart) plus EVENT_OBJECT_SHOW hook; 2 records of new visible windows on the whole desktop
+22:36:54.195Z   seen 22:36:41.040Z via=show-event process=worklog pid=38872 class=Photino inTree=True worklogTitle=True
+22:36:54.196Z   seen 22:36:41.040Z via=poll process=worklog pid=38872 class=Photino inTree=True worklogTitle=True
+22:36:54.212Z records with a console or terminal class or process: 0

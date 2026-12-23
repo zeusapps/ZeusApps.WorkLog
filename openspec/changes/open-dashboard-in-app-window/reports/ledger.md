@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 22:35
-- Stage: 3. Review of the trial of group 1, the headless shortcut (QA 3 running)
+- Updated (UTC): 2026-12-23 22:38
+- Stage: 1. Plan, revision after the trial; nothing is running
 - Target: baseline `582dbbf`, identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Waiting for the user: nothing
-- Next: triage QA 3; then revise design decisions 2, 5 and 7, the spec and the tasks to the shortcut route, with the trial results in design.md, and show the revision to the user; then group 2. After this change is merged: roadmap step 8
+- Waiting for the user: confirmation of the drafted plan revision for the shortcut route, including the use of the undocumented `conhost.exe --headless` option
+- Next: write the confirmed revision (design, spec, proposal, tasks) and validate; mark tasks 1.1 and 1.2; then group 2. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -42,7 +42,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
-| QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | | running | `qa-003.md` | QA-041-060 |
+| QA 3 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: a shortcut that starts the launcher with no console, one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:35 | 2026-12-23 22:38 | handed off | [qa-003.md](qa-003.md); `evidence/qa-003-*` | QA-041-060 |
 
 ## Findings
 
@@ -104,6 +104,13 @@ The trial review QA 1 ran. The final review has not run yet.
 - The PM ran the hygiene search over the second report and its evidence: nothing found.
 - The user approved the plan for moving the dashboard tests. The PM recorded it as step 8 of the roadmap.
 
+### 2026-12-23 22:38 · QA 3 handed off, triage
+
+- QA 3: a shortcut with the target `conhost.exe --headless` and the packaged launcher started the window with no console or terminal window at any moment, on Windows build 26300 with Windows Terminal as the default terminal. The dashboard loaded. After the close, all processes ended with code 0 and the port and the lock were freed. No findings.
+- QA 3, limits: `--headless` is not documented by Microsoft; one Windows build and one terminal setting were tried; a click in the real Start menu, taskbar pinning and paths with spaces were not tried. A headless start shows no error text, so a failed start needs its own way to reach the user.
+- QA-001 stays awaiting-user-decision until the plan revision for the shortcut route is confirmed and written.
+- The PM ran the hygiene search over the third report and its evidence.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -111,7 +118,7 @@ The trial review QA 1 ran. The final review has not run yet.
 
 ## Completion
 
-- Current reports: [qa-001.md](qa-001.md) and [qa-002.md](qa-002.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
+- Current reports: [qa-001.md](qa-001.md) , [qa-002.md](qa-002.md) and [qa-003.md](qa-003.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
 - Acceptance: not started
 - Findings: none
 - Gaps not verified: none recorded yet
