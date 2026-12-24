@@ -8,8 +8,8 @@
 
 ## 2. Helpers and the small files
 
-- [ ] 2.1 Add helpers for mounting one view or component with a seeded store to the test helpers; verify by the moved tests of 2.2 using them.
-- [ ] 2.2 Move the tests of `app.detail-drawer`, `app.reader-position`, `app.history`, `app.archive`, `app.links` and `app.spec.ts` to their owners per the inventory and delete the emptied files. Verify: the unit tests pass three times, the counts add up against the inventory, and the mutation spot check of design decision 6 is recorded.
+- [x] 2.1 Add helpers for mounting one view or component with a seeded store to the test helpers; verify by the moved tests of 2.2 using them.
+- [x] 2.2 Move the tests of `app.detail-drawer`, `app.reader-position`, `app.history`, `app.archive`, `app.links` and `app.spec.ts` to their owners per the inventory and delete the emptied files. Verify: the unit tests pass three times, the counts add up against the inventory, and the mutation spot check of design decision 6 is recorded.
 
 ## 3. Daily, board and reviews
 
