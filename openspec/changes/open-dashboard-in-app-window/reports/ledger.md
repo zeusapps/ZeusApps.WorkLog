@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 09:55
-- Stage: 3. Review; nothing is running. Only QA's run with the visible checks is left, and it waits for the user
+- Updated (UTC): 2026-12-24 09:58
+- Stage: 3. Review; QA 5 runs: the recheck of the fixed findings and the visible checks
 - Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` over all changed paths outside `openspec/`. The package for the window run is `artifacts/build7/final/`; the only change since is a test file
-- Waiting for the user: (1) whether QA may open the real window for the final review; (2) confirmation of the design lines listed in History and of the modified requirement "Local data access boundary" (ANALYSIS-022); (3) whether to keep the fix of ANALYSIS-001 although a web link that Windows cannot open no longer gives an error in WorkLog
-- Next: after the user's answers, the plan texts, then one QA run that rechecks QA-061, 062, 064 and ANALYSIS-041 and does the visible checks, with ANALYSIS-002, QA-063, QA-002 and the real-browser check of ANALYSIS-001. After this change is merged: roadmap step 8
+- Waiting for the user: nothing
+- Next: triage QA 5; then acceptance (task boxes, follow-ups, commit of the change on its branch) and gate B with the user's own trial. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -34,6 +34,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:35 | The shortcut route is chosen for design decision 2: the Start menu shortcut is the main entry, `worklog dashboard` holds the window with no detached launch, and QA may open the real window once more to try a shortcut that starts the launcher with no console, in a disposable folder | QA 3 may run its visible check once. The PM then revises the plan; QA-001 is resolved by the plan revision |
 | 2026-12-23 22:42 | The plan revision for the shortcut route is confirmed, including the Start menu entry that relies on the undocumented `conhost.exe --headless` option | The PM writes the revision; group 2 may start |
 | 2026-12-24 08:40 | A start from the Start menu entry without the web view runtime shows a clear message and stops; no hidden server and no browser | The PM revises the spec, design, proposal and tasks (new task 2.7) and assigns it to the developer |
+| 2026-12-24 09:58 | Three answers in one: QA may open the real window on the desktop for the final review, including a ticket link in the default browser, one clipboard write and a step with the browser closed; the PM may add the design notes and the sentence on the second launch operation to the plan; the fix of ANALYSIS-001 is kept although a registered program that fails to start is no longer reported | QA 5 may run its visible checks once on the current target. The PM revises the planning files. ANALYSIS-001 keeps its fix |
 
 ## Runs
 
@@ -54,6 +55,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 7 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-021 and ANALYSIS-023; the security sentence of ANALYSIS-022 | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:45 | 2026-12-24 09:51 | handed off | handoff in History; logs in `artifacts/build7/` |
 | Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-021 and ANALYSIS-023 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:51 | 2026-12-24 09:52 | handed off | [analysis-003.md](analysis-003.md); `evidence/analysis-003-*` | ANALYSIS-041-060 |
 | Build 8 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-041, a test | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:52 | 2026-12-24 09:55 | handed off | handoff in History; logs in `artifacts/build8/` | none | none | none |
+| QA 5 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, second part: recheck of QA-061, 062, 064, ANALYSIS-022, ANALYSIS-041 and QA-002; the visible checks of tasks 2.1, 2.7, 3.1, 3.2, 3.3, 4.2; ANALYSIS-001 with a real browser, ANALYSIS-002, QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 09:58 | | running | [qa-005.md](qa-005.md) | QA-081-100 |
 
 ## Findings
 
@@ -63,7 +65,7 @@ Open 7 · deferred 1 · verified 9 · dismissed 2 · duplicate 0
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ANALYSIS-041 | [Analysis 3](analysis-003.md) | 3.1, test of ANALYSIS-021 | suggestion | No | awaiting-verification (round 1) | Build 8 | pending |
 | ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | verified | Build 7 | [Analysis 3](analysis-003.md) |
-| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | open: the wording waits for the user's confirmation; the documentation sentence is assigned | PM, Build 7 | pending |
+| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | awaiting-verification: the delta is revised and the documentation sentence is verified by Analysis 3 | PM, Build 7 | pending |
 | ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1, 2.3 | warning | Yes: a hung Explorer holds the request and the end of the program | verified | Build 7 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | verified: the mechanism; a real browser waits for the window run | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | open: a hypothesis, measured in the window run | QA, window run | pending |
@@ -228,6 +230,12 @@ The final review ran without the visible checks: QA 4 and Analysis 1. The window
 
 - Build 8: the test of ANALYSIS-041 now asserts that the Explorer route was not called, and the developer showed that it fails when the condition is broken. Only `ShellOpenerTests.cs` changed. The PM checked: the identity matches, the build log shows no warnings, `test-2.log` shows 572 of 572. The first run failed on `SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision`, one of the known unsteady tests.
 - Nothing is running. The rest of the review needs the real window and the user's word.
+### 2026-12-24 09:58 · The user's answers, plan revision, QA 5 assigned
+
+- The user allowed the window run, confirmed the plan texts and kept the fix of ANALYSIS-001 with its cost.
+- Plan revision. Design: the wait of a repeat launch (decision 3), the Explorer route with its limits and cost (decision 5), the application ID, no launch directory and the known limits of the entry (decision 7), a new decision 8 for the notices (tests are now decision 9), and the corrected migration plan (QA-061). Proposal: one sentence on the split requirement.
+- ANALYSIS-022: the validator rejects a requirement text over 500 characters, and "Local data access boundary" has about 1,900. The PM split it by topic with the wording kept: the modified requirement keeps its first three sentences and all ten scenarios; three added requirements take the launch rule (with the second operation and a new scenario), the content and outbound-data rules, and the live-connection rules, each with one new scenario. The user had confirmed one sentence; the PM tells the user about the split. Strict validation passes.
+- QA 5 assigned on the package `artifacts/build7/final/`, whose product code equals the target; only a test file changed since.
 
 ## Follow-ups
 | ID | What | Moved to |

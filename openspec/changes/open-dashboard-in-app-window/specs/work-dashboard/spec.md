@@ -29,7 +29,71 @@ The application SHALL provide `worklog dashboard` with repository, data-director
 - **WHEN** the dashboard is stopped and started again at the same endpoint
 - **THEN** a previously authorized browser can open copied dashboard links without a new launch URL
 
+### Requirement: Local data access boundary
+Dashboard journal and document data SHALL be restricted to the local dashboard browser session and approved local sources. The service SHALL reject cross-origin data access, unexpected host names, unauthorized data requests, and requests escaping source roots, including through filesystem links. Its document writes SHALL be limited to adding, editing, and deleting review markers in active change Markdown files.
+
+#### Scenario: Unrelated website attempts journal access
+- **WHEN** a request from an unrelated web origin attempts to read dashboard data
+- **THEN** the service rejects the request without returning private content
+
+#### Scenario: Unexpected host name
+- **WHEN** a request reaches the listener with a Host header other than the dashboard's loopback address
+- **THEN** the service rejects it without returning private content
+
+#### Scenario: Missing authorization
+- **WHEN** a request without a valid dashboard session requests journal or document data
+- **THEN** the service rejects it and the client explains how to launch the dashboard
+
+#### Scenario: Document request escapes its source
+- **WHEN** a document request uses encoded traversal, an absolute path, or a junction or symbolic link pointing outside its source root
+- **THEN** the service rejects it without reading the outside file
+
+#### Scenario: Unsafe document content
+- **WHEN** a document contains executable markup or an automatically loaded remote image
+- **THEN** the rendered view executes no document script and makes no automatic remote request
+
+#### Scenario: Launch request names an unknown preset or escapes its source
+- **WHEN** an open-in-editor request names an editor outside the fixed presets, or targets a document outside a discovered source through traversal or a filesystem link
+- **THEN** the service rejects it without launching any process
+
+#### Scenario: Unauthorized launch request
+- **WHEN** an open-in-editor request arrives without a valid dashboard session or from another origin
+- **THEN** the service rejects it without launching any process
+
+#### Scenario: Unauthorized or cross-origin live connection
+- **WHEN** negotiation or a browser connection upgrade uses missing authorization, an unexpected Host, or a foreign Origin
+- **THEN** it is rejected without private notifications, even when an unrelated website can address the loopback endpoint
+
+#### Scenario: An established connection loses authorization
+- **WHEN** the dashboard authorization secret is removed or replaced while the browser has an established live connection
+- **THEN** the server prevents subsequent private notifications and terminates that connection through bounded revocation detection, and protected reconnects are refused
+
+#### Scenario: A notification subscription names an unknown source
+- **WHEN** a browser attempts to target an unknown source or an arbitrary external filesystem location
+- **THEN** it cannot cause a watcher, read, notification payload, or local process to access that location
+
 ## ADDED Requirements
+
+### Requirement: Dashboard local launch operations
+Its only local launch operations SHALL be opening a discovered, contained document in one of the fixed editor presets and, for a dashboard that runs in its application window, opening an http or https address in the default browser under the same session, Host and origin checks. The service SHALL resolve the file from the document identity itself, SHALL reject unknown presets, and SHALL NOT accept file paths, command lines, or arguments from the client.
+
+#### Scenario: Open-address request that must not launch
+- **WHEN** an open-address request arrives without a valid dashboard session, from another origin, for a dashboard that runs without its application window, or with an address that is not http or https
+- **THEN** the service rejects it without launching any process
+
+### Requirement: Dashboard content and outbound data
+Markdown content SHALL not execute scripts or trigger automatic remote resource requests. The dashboard SHALL not send journal data, documents, searches, or comments to external services; explicit external links SHALL require user navigation. Notification targets SHALL be limited to approved sources, and notification content SHALL NOT contain document text, observation summaries, authorization material, or arbitrary filesystem paths supplied by a browser.
+
+#### Scenario: Dashboard data stays local
+- **WHEN** the user works in the dashboard without activating an external link
+- **THEN** no journal data, document, search or comment is sent to an external service, and a notification carries no document text, observation summary, authorization material or path supplied by a browser
+
+### Requirement: Dashboard live connection boundary
+Live negotiation, connection establishment, and notifications SHALL retain the same authorization, expected Host, and same-origin browser boundary. Existing live connections SHALL stop receiving private notifications when their authorization is revoked, without depending on a later HTTP request.
+
+#### Scenario: Authorized live connection
+- **WHEN** a browser with a valid dashboard session, the expected Host and the dashboard's own origin establishes a live connection
+- **THEN** it receives notifications, under the same boundary as its other requests
 
 ### Requirement: Dashboard launch modes
 By default `worklog dashboard` SHALL open the dashboard in its own application window and run until that window is closed; closing the window SHALL stop the dashboard, release its listener and end the command. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime a launch from a terminal SHALL say so and run in the foreground with the default browser.

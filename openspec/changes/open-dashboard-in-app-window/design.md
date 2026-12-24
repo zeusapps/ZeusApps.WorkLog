@@ -62,6 +62,8 @@ No named pipe is added. The lock file gains whether the instance has a window. A
 
 The signature check, the health check against the recorded instance and the "port is not trusted" rule stay as they are.
 
+A repeat launch without `--no-open` waits up to 5 seconds for an instance that holds the lease but is still starting or stopping, so that a double launch does not fail.
+
 ### 4. Window host
 
 A small `IWindowHost` (run with a URL, bring to front, close) with one Photino implementation, adapted from the reference: title "WorkLog", icon, the web view's files in a `webview` folder under the data directory, the library's own log off (it would print the connect address), certificate-error tolerance and browser permissions off. Three defaults of the library are always overridden: its notifications stay off, because they would register the program in the user's real Start menu; the web view folder is always set, because the default lies outside the data directory; and its own log stays off. Setting browser permissions off does not deny a permission: the web view then shows its default prompt, which the dashboard never triggers. Placement (size, position, maximized) is stored in its own small JSON file in the data directory, using the reference's rules for screens that are gone. It is not stored in the dashboard's `/api/state`, which belongs to the interface.
@@ -78,6 +80,13 @@ So the interface does the filtering when it runs in the window:
 
 - `openExternal` and the reader's links call an authenticated `POST /api/open-external` instead of `window.open`. The server validates that the address is `http` or `https` and opens it with the shell. Any other scheme is refused.
 - A guard on the document handles a click on any other link in dashboard content, such as a link in a rendered document: an outside `http` or `https` address goes through the same call, and anything else does nothing. No link navigates the window away, and no second window opens.
+
+The server does not start the browser or an editor as its own child. The installed launcher keeps every process that the payload starts in a job that Windows ends when the launcher exits, so a browser started that way would close, with all its tabs, when the window closes. One helper asks the running Explorer to start the address or file (the `ShellExecute` of the desktop's shell object). It is used for outside links, for the default browser of a launch without a window, and for the editor presets.
+
+- An address whose scheme has no registered program skips Explorer and uses the direct shell call, which reports the failure.
+- The Explorer call has a 10-second limit; after it the caller gets a failure and nothing else is started.
+- When the Explorer call itself fails, the direct call is the fallback.
+- Cost, accepted by the owner on 2026-12-24: Explorer returns no result. A registered program that cannot start, and a document file with no program for the "system" preset, are not reported.
 
 In a browser tab the interface behaves as today. The server tells the interface that it runs in the window; the mechanism is the developer's choice in group 3.
 
@@ -100,8 +109,16 @@ The entry's target is the Windows console host, `%SystemRoot%\System32\conhost.e
 
 The icon is a new `.ico` drawn from the existing `favicon.svg`, embedded in the executable and written next to the placement file when missing, because both the window library and a shortcut take an icon as a file. The entry names it explicitly, because its target is the console host. The executable also gets it as `ApplicationIcon`.
 
+The window and the entry share one application ID (`ZeusApps.WorkLog`), so that the taskbar groups the window under the entry and pinning it pins the entry. A start from the entry has no launch directory, so that the entry's working folder is not added as a repository.
+
+Known limits: the entry uses the default data directory and port; its icon lives in the data directory of the first launch; when the launcher itself cannot start, no message appears, because the message box lives in the payload.
+
 Tests never touch the real Start menu: an environment variable overrides the Start menu directory, and the packaged checks that open the window set it to a folder inside their fixture.
-### 8. Tests and review scope
+### 8. Third-party notices
+
+The window library is the first bundled third-party code whose license asks for a notice. `THIRD-PARTY-NOTICES.md` in the repository root holds the notices. It is embedded in the executable and served by the dashboard as `/third-party-notices.txt`, because the package has no place for another file.
+
+### 9. Tests and review scope
 
 - Unit tests (xUnit) cover the launch decision table (decisions 2, 3, 6) with a fake window host and fake runtime check, the failure report with and without a console, placement rules, lock compatibility, Start menu entry rules and the address filter of the open-external call. Dashboard unit tests cover the interface's link handling in the window and in a browser.
 - A packaged check in `tools/WorkLog.Smoke` opens the real window against a fixture, waits for the interface to report ready (the first authorized API call after the token exchange), fronts it with a second launch, closes it, and asserts that the listener and lock are gone. It runs locally and in Validate when the runner has the WebView2 runtime; otherwise the run records that it was skipped and why.
@@ -121,7 +138,7 @@ Tests never touch the real Start menu: an environment variable overrides the Sta
 
 ## Migration Plan
 
-No data migration. The placement file, the marker and the `webview` folder are new and optional. Rolling back to the previous payload restores the browser behavior; the Start menu entry then opens the dashboard in the browser, because it only runs `worklog dashboard`.
+No data migration. The placement file, the marker and the `webview` folder are new and optional. Rolling back to the previous payload restores the browser behavior for `worklog dashboard` in a terminal. The Start menu entry then does nothing and shows no message, because it passes an internal option that older payloads reject; it works again when a version with the window is active. An entry without the option was rejected: on an older payload it would start a hidden server. The installation guide says so.
 
 ## Open Questions
 
