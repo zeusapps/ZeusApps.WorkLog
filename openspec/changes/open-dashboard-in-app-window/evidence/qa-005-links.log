@@ -1,0 +1,25 @@
+10:10:03.597Z W5 opened: rect x=140 y=90 w=1200 h=750 maximized=False minimized=False foreground=False
+10:10:06.124Z page: {"hashEmpty":true,"authorizationText":false,"ticketLinks":16,"bridge":"function/function"}
+10:10:08.418Z c3 ftp before: view="/ongoing&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1 extra=
+10:10:08.785Z c3 click: "clicked"
+10:10:13.388Z c3 ftp after: view="/ongoing&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1 openExternalStatuses=[] extra=
+10:10:13.754Z close reader: true
+10:10:15.096Z close drawer: false
+10:10:16.470Z c1 the link is not covered: true
+10:10:17.987Z c1 before: view="/ongoing" targets=1 treeWindows=1 browserTabs(example.local)=0
+10:10:18.334Z c1 click: "clicked"
+10:10:24.209Z c1 after: view="/ongoing" targets=1 treeWindows=1 openExternalStatuses=[204] foreground=default browser browserTabs(example.local)=1 extra=
+10:10:24.620Z e click Copy ticket ID WL-156: "clicked"
+10:10:25.837Z e confirmation shown=true clipboardChanged=True clipboardEqualsCopiedId=True
+10:10:28.618Z h observation written while minimized, exit=0
+10:10:39.318Z h requests during 10 s minimized (visibility="hidden"): []
+10:10:39.672Z h mark restore at ms=11366
+10:10:45.129Z h requests after restore: [["/api/timeline",11659],["/api/activity/changes",11659],["/api/ongoing/unlinked",11692]]
+10:10:46.940Z W5 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": false,
+  "scale": 1.5
+}

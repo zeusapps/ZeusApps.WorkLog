@@ -1,0 +1,13 @@
+10:12:01.608Z shortcut copy arguments: --headless "D:\Code\ZeusApps.WorkLog\artifacts\qa-005\installation\worklog.exe" dashboard --from-shortcut --data-dir "D:\Code\ZeusApps.WorkLog\artifacts\qa-005\fixture\data" --port 47955
+10:12:11.487Z f started the shortcut copy: loaded=True processes=conhost.exex2,msedgewebview2.exex6,worklog.exex2
+10:12:11.602Z f windows watched for 7 s, polls=429: new console or terminal windows=0; new windows of the started tree: worklog:Photino
+10:12:11.638Z f window open=True foreground=False
+10:12:13.383Z f closed: processesGone=True lockFile=False listeners=0
+10:12:13.405Z shortcut copy arguments: --headless "D:\Code\ZeusApps.WorkLog\artifacts\qa-005\installation\worklog.exe" dashboard --from-shortcut --data-dir "D:\Code\ZeusApps.WorkLog\artifacts\qa-005\fixture\data" --port 47957
+10:12:16.162Z g message box: title='WorkLog' foreground=False
+10:12:16.172Z g Button: OK
+10:12:16.174Z g Static: The WorkLog dashboard could not run. \n  \n Dashboard port 47957 is unavailable. Choose another with --port. No process was adopted. \n  \n Log: D:\Code\ZeusApps.WorkLog\artifacts\qa-005\fixture\data\app-window.log
+10:12:16.487Z g after the box closed: processesGone=True lockFile=False
+10:12:16.877Z cleanup: stopped bash.exe
+10:12:16.880Z cleanup: stopped bash.exe
+10:12:16.881Z cleanup: stopped bash.exe

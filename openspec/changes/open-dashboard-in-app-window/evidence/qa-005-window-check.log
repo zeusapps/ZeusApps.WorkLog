@@ -1,0 +1,8 @@
+window check: copy the package
+window check: default launch
+window check: Start menu entry
+window check: second launch
+window check: close the window
+foreground window is the dashboard: False
+window check: after the close
+WINDOW CHECK PASSED. Logs: D:\Code\ZeusApps.WorkLog\artifacts\window-check\f090131c44af412c8c8d4c856334897b

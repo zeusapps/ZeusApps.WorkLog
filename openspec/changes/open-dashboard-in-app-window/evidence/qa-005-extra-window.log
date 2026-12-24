@@ -1,0 +1,18 @@
+10:11:11.434Z W6 opened: rect x=140 y=90 w=1200 h=750 maximized=False minimized=False foreground=False
+10:11:22.424Z reader has the link: true treeWindows=1
+10:11:23.348Z ftp hover only: "hovered"
+10:11:25.874Z ftp after hover: extra=[class=Chrome_WidgetWin_1 title='' x=150 y=792 w=207 h=39] targets=1
+10:11:26.647Z ftp click: "clicked"
+10:11:31.529Z ftp after click: openExternalStatuses=[] extra=[class=Chrome_WidgetWin_1 title='' x=150 y=792 w=207 h=39] targets=1 view="/ongoing&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=2
+10:11:32.406Z mailto hover only: "hovered"
+10:11:34.978Z mailto after hover: extra= targets=1
+10:11:35.819Z mailto click: "clicked"
+10:11:40.664Z mailto after click: openExternalStatuses=[] extra= targets=1 view="/ongoing&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1
+10:11:42.797Z W6 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": false,
+  "scale": 1.5
+}

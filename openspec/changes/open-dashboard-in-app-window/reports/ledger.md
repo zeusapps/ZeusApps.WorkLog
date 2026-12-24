@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 09:58
-- Stage: 3. Review; QA 5 runs: the recheck of the fixed findings and the visible checks
+- Updated (UTC): 2026-12-24 10:14
+- Stage: 2. Build; Build 9 runs: the fix of QA-063
 - Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` over all changed paths outside `openspec/`. The package for the window run is `artifacts/build7/final/`; the only change since is a test file
-- Waiting for the user: nothing
-- Next: triage QA 5; then acceptance (task boxes, follow-ups, commit of the change on its branch) and gate B with the user's own trial. After this change is merged: roadmap step 8
+- Waiting for the user: confirmation of the narrower wording of the scenario "Unsupported address" (QA-081); asked at gate B
+- Next: check the Build 9 handoff; QA rechecks QA-063 without a window; then acceptance and gate B with the user's own trial. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -55,20 +55,22 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 7 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-021 and ANALYSIS-023; the security sentence of ANALYSIS-022 | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:45 | 2026-12-24 09:51 | handed off | handoff in History; logs in `artifacts/build7/` |
 | Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-021 and ANALYSIS-023 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:51 | 2026-12-24 09:52 | handed off | [analysis-003.md](analysis-003.md); `evidence/analysis-003-*` | ANALYSIS-041-060 |
 | Build 8 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-041, a test | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:52 | 2026-12-24 09:55 | handed off | handoff in History; logs in `artifacts/build8/` | none | none | none |
-| QA 5 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, second part: recheck of QA-061, 062, 064, ANALYSIS-022, ANALYSIS-041 and QA-002; the visible checks of tasks 2.1, 2.7, 3.1, 3.2, 3.3, 4.2; ANALYSIS-001 with a real browser, ANALYSIS-002, QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 09:58 | | running | [qa-005.md](qa-005.md) | QA-081-100 |
+| QA 5 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, second part: recheck of QA-061, 062, 064, ANALYSIS-022, ANALYSIS-041 and QA-002; the visible checks of tasks 2.1, 2.7, 3.1, 3.2, 3.3, 4.2; ANALYSIS-001 with a real browser, ANALYSIS-002, QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 09:58 | 2026-12-24 10:14 | handed off | [qa-005.md](qa-005.md); `evidence/qa-005-*` | QA-081-100 |
+| Build 9 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 10:14 | | running | | none |
 
 ## Findings
 
-Open 7 · deferred 1 · verified 9 · dismissed 2 · duplicate 0
+Open 2 · deferred 1 · verified 15 · dismissed 3 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-041 | [Analysis 3](analysis-003.md) | 3.1, test of ANALYSIS-021 | suggestion | No | awaiting-verification (round 1) | Build 8 | pending |
+| QA-081 | [QA 5](qa-005.md) | 3.1, scenario "Unsupported address" | suggestion | No | open: a wording change of the scenario, waits for the user's confirmation | PM | pending |
+| ANALYSIS-041 | [Analysis 3](analysis-003.md) | 3.1, test of ANALYSIS-021 | suggestion | No | verified | Build 8 | [QA 5](qa-005.md) |
 | ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | verified | Build 7 | [Analysis 3](analysis-003.md) |
-| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | awaiting-verification: the delta is revised and the documentation sentence is verified by Analysis 3 | PM, Build 7 | pending |
+| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | verified | PM, Build 7 | [QA 5](qa-005.md) |
 | ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1, 2.3 | warning | Yes: a hung Explorer holds the request and the end of the program | verified | Build 7 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | verified: the mechanism; a real browser waits for the window run | Build 6 | [Analysis 2](analysis-002.md) |
-| ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | open: a hypothesis, measured in the window run | QA, window run | pending |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | dismissed: measured in the real window; a minimized window is hidden and sends no request | none | [QA 5](qa-005.md) |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | dismissed: the job protects the desktop when the check itself is stopped by force | none | PM decision, recorded in History |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 3.1, 2.3 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
@@ -76,14 +78,14 @@ Open 7 · deferred 1 · verified 9 · dismissed 2 · duplicate 0
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | 2.5 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | 2.1, 3.3 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | 2.3, 3.1, 3.4 | suggestion | No | verified for the fake window; the three older installation fixtures are deferred | Build 6 | [Analysis 2](analysis-002.md) |
-| QA-061 | [QA 4](qa-004.md) | 3.4, design "Migration Plan" | warning | Yes, until the limit is documented and the migration plan corrected | awaiting-verification (round 1): document the limit; the design line waits for the user's confirmation | Build 6, PM | pending |
-| QA-062 | [QA 4](qa-004.md) | "Start menu entry", 2.4 | suggestion | No | awaiting-verification (round 1): one sentence of known limit | Build 6 | pending |
-| QA-063 | [QA 4](qa-004.md) | 2.2, "Placement restored" | suggestion | No | open: checked in the window run | QA, window run | pending |
-| QA-064 | [QA 4](qa-004.md) | 4.1 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | awaiting-verification | Build 3 | pending |
+| QA-061 | [QA 4](qa-004.md) | 3.4, design "Migration Plan" | warning | Yes, until the limit is documented and the migration plan corrected | verified: the limit is documented and the migration plan corrected | Build 6, PM | [QA 5](qa-005.md) |
+| QA-062 | [QA 4](qa-004.md) | "Start menu entry", 2.4 | suggestion | No | verified | Build 6 | [QA 5](qa-005.md) |
+| QA-063 | [QA 4](qa-004.md), [QA 5](qa-005.md) | 2.2, "Placement restored" | warning (raised from suggestion: reproduced in the real window) | Yes: the maximized state is required behavior | fix-assigned (round 1) | Build 9 | pending |
+| QA-064 | [QA 4](qa-004.md) | 4.1 | suggestion | No | verified | Build 6 | [QA 5](qa-005.md) |
+| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | verified | Build 3 | [QA 5](qa-005.md) |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 
-The final review ran without the visible checks: QA 4 and Analysis 1. The window run has not run yet.
+The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the visible checks.
 
 ## History
 
@@ -236,6 +238,17 @@ The final review ran without the visible checks: QA 4 and Analysis 1. The window
 - Plan revision. Design: the wait of a repeat launch (decision 3), the Explorer route with its limits and cost (decision 5), the application ID, no launch directory and the known limits of the entry (decision 7), a new decision 8 for the notices (tests are now decision 9), and the corrected migration plan (QA-061). Proposal: one sentence on the split requirement.
 - ANALYSIS-022: the validator rejects a requirement text over 500 characters, and "Local data access boundary" has about 1,900. The PM split it by topic with the wording kept: the modified requirement keeps its first three sentences and all ten scenarios; three added requirements take the launch rule (with the second operation and a new scenario), the content and outbound-data rules, and the live-connection rules, each with one new scenario. The user had confirmed one sentence; the PM tells the user about the split. Strict validation passes.
 - QA 5 assigned on the package `artifacts/build7/final/`, whose product code equals the target; only a test file changed since.
+### 2026-12-24 10:14 · QA 5 triaged, Build 9 assigned
+
+- QA 5 covers the identity `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b`, the same before and after. QA packaged again into `artifacts/qa-005/`, because a source file was newer than the earlier package. The PM searched the new evidence for a cookie or a connect link and found none.
+- Passed in the real window: the packaged window check; start, authorization with no prompt, title, icon, close frees port and lock, repeat launch fronts the window, placement after resize and move; ticket and document links open the default browser and the window keeps its view, no second window; one copy with its confirmation; the Start menu entry written once into the disposable folder, with no console at any moment, started through a copy of the entry with a disposable data directory and port; the message box for a failed start. `dotnet test` 572 of 572, dashboard unit tests 575 of 575.
+- Verified: QA-002, QA-061, QA-062, QA-064, ANALYSIS-022, ANALYSIS-041.
+- ANALYSIS-002: dismissed. Minimized, the page is hidden and sends no request; it refreshes 0.3 seconds after the restore.
+- QA-063: reproduced, raised to warning, fix assigned.
+- QA-081: a script navigation (`location.assign`) replaces the page; links do not. Design decision 5 already says that only links are filtered. The PM proposes to narrow the scenario to links with other schemes and asks the user at gate B.
+- Not run, and left for the user's own trial: the browser staying alive when no browser ran before the click (the user's browser was running, and QA did not close it); the real Start menu entry and pinning; copying a work item and a document link; a second screen. The missing-runtime message box cannot be produced on this machine.
+- QA's script cleanup stopped three `bash.exe` processes. QA reports that their command lines held the text of QA's own script. The PM tells the user.
+- Left on the user's desktop by QA: two browser tabs, and `WL-156` on the clipboard.
 
 ## Follow-ups
 | ID | What | Moved to |

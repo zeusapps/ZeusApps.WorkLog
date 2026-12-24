@@ -1,0 +1,77 @@
+10:07:28.404Z real Start menu WorkLog entries before: 0
+10:07:39.812Z W1 opened: rect x=320 y=164 w=1920 h=1200 maximized=False minimized=False foreground=False
+10:07:39.838Z W1 title='WorkLog'; visible windows of the tree=1
+10:07:39.843Z W1 command lines with a connect token: 0
+10:07:40.215Z W1 page: {"exception":"SyntaxError: Unexpected identifier 'a'"}
+10:07:40.380Z W1 WM_GETICON big: 32x32, saved
+10:07:40.417Z f entries in the override folder: WorkLog.lnk; marker=True
+10:07:40.513Z f target=C:\Windows\System32\conhost.exe
+10:07:40.516Z f arguments=--headless "D:\Code\ZeusApps.WorkLog\artifacts\qa-005\installation\worklog.exe" dashboard --from-shortcut
+10:07:40.552Z f workingDirectory=D:\Code\ZeusApps.WorkLog\artifacts\qa-005\installation icon=D:\Code\ZeusApps.WorkLog\artifacts\qa-005\fixture\data\worklog.ico,0 description=Open the WorkLog dashboard appId=ZeusApps.WorkLog
+10:07:40.781Z f taskbar buttons with AutomationId 'Appid: ZeusApps.WorkLog': 1 name='worklog - 1 running window'
+10:07:42.125Z c1 ticket link before: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1
+10:07:42.497Z c1 ticket link click: "clicked"
+10:07:47.774Z c1 ticket link after: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1 openExternalStatuses=[] foreground=default browser; browserWindowsTitled(example.local)=0 (Example Domain)=0
+10:07:53.061Z c6 browser tab on the same instance (headless): {"bridge":"undefined","popupUrl":"https://example.local/browse/WL-156","openExternalRequests":0,"tabStayedOn":"/ongoing"}
+10:07:53.387Z e click Copy ticket ID WL-156: "clicked"
+10:07:54.731Z e confirmation shown=false clipboard changed=False clipboardEqualsCopiedId=not read
+10:07:55.164Z open drawer: true
+10:07:57.506Z choose checkout: true
+10:08:00.890Z open proposal.md: false
+10:08:04.038Z c2 document link to an outside https address before: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1
+10:08:04.385Z c2 document link to an outside https address click: "clicked"
+10:08:09.667Z c2 document link to an outside https address after: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1 openExternalStatuses=[204] foreground=default browser; browserWindowsTitled(example.local)=0 (Example Domain)=0
+10:08:10.919Z c3 document link ftp before: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=1
+10:08:11.302Z c3 document link ftp click: "clicked"
+10:08:16.552Z c3 document link ftp after: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=2 openExternalStatuses=[] foreground=default browser; browserWindowsTitled(example.local)=0 (Example Domain)=0
+10:08:17.718Z c4 document link mailto before: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=2
+10:08:18.050Z c4 document link mailto click: "clicked"
+10:08:23.216Z c4 document link mailto after: view="/ongoing?source=001597AD44F428D618CF93D67BF9D7669013F7A568C2E07309C3AD9B38F7F6EB&change=activity-timeline&doc=proposal.md" targets=1 treeWindows=2 openExternalStatuses=[] foreground=default browser; browserWindowsTitled(example.local)=0 (Example Domain)=0
+10:08:25.996Z h minimized=True visibilityState="hidden"
+10:08:26.655Z h observation written, exit=0
+10:08:35.015Z h requests while still minimized (path, ms after the write): {"minimized":"hidden","requests":[]} minimized=True
+10:08:37.834Z b repeat launch: exited=True exit=0 stdout='Brought the running dashboard window to the front.' minimizedAfter=False foreground=WorkLog window worklogWindows=1 listeners=1
+10:08:38.543Z c5 location.assign to an outside address: "called"
+10:08:43.555Z c5 after: page="https://example.com" targets=1 treeWindows=1
+10:08:48.005Z b moved and resized: x=140 y=90 w=1200 h=750
+10:08:49.182Z W1 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": false,
+  "scale": 1.5
+}
+10:08:49.188Z f deleted the entry in the override folder
+10:08:53.943Z W2 opened: rect x=140 y=90 w=1200 h=750 maximized=False minimized=False foreground=False
+10:08:53.944Z f after relaunch: entry exists=False
+10:08:54.965Z W2 maximized=True
+10:08:56.115Z W2 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": true,
+  "scale": 1.5
+}
+10:09:00.896Z W3 opened: rect x=-11 y=-11 w=2582 h=1550 maximized=True minimized=False foreground=False
+10:09:01.918Z W3 QA-063 minimized after maximized: minimized=True
+10:09:02.942Z W3 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": false,
+  "scale": 1.5
+}
+10:09:07.966Z W4 opened: rect x=140 y=90 w=1200 h=750 maximized=False minimized=False foreground=False
+10:09:08.969Z W4 after restore: x=140 y=90 w=1200 h=750 maximized=False
+10:09:10.046Z W4 closed: exited=True exit=0 processesGone=True lockFile=False leaseFree=True listeners=0 placement={
+  "x": 140,
+  "y": 90,
+  "width": 1200,
+  "height": 750,
+  "maximized": false,
+  "scale": 1.5
+}
+10:09:10.065Z real Start menu WorkLog entries after: 0

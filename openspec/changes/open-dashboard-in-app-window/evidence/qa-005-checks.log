@@ -1,0 +1,11 @@
+== restore
+== build
+  WorkLog.Tests -> D:\Code\ZeusApps.WorkLog\tests\WorkLog.Tests\bin\Release\net10.0\WorkLog.Tests.dll
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+== test
+Passed!  - Failed:     0, Passed:   572, Skipped:     0, Total:   572, Duration: 45 s - WorkLog.Tests.dll (net10.0)
+== unit
+ Test Files  45 passed (45)
+      Tests  575 passed (575)
