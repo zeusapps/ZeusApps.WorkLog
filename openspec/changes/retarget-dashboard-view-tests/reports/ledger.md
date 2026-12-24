@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 13:55
-- Stage: 2 Build; Build 3 (groups 3 and 4: daily, board, reviews, live status) is running
-- Target: baseline `81086ac`, identity after Build 2 `files=21 diff=ff163048fd5f untracked=8/2f3747e1582f`
+- Updated (UTC): 2026-12-24 14:09
+- Stage: 2 Build; Build 4 (groups 5 and 6: reliability, cleanup, documents) is running
+- Target: baseline `81086ac`, identity after Build 3 `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1`
 - Waiting for the user: nothing. Unattended work, up to gate B
-- Next: groups 5-7, the final review by QA and the code analyzer, acceptance, and the stop before the push
+- Next: the final review by QA (with the full validation of task 7.1) and the code analyzer, the final review by QA and the code analyzer, acceptance, and the stop before the push
 
 ## Current orchestrator
 
@@ -38,7 +38,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: tasks 1.1-1.3 | `81086ac` | 2026-12-24 13:35 | 2026-12-24 13:48 | handed off | `inventory.md`; handoff in History | none |
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Group 2: tasks 2.1, 2.2; duplicates D11, D12 | `81086ac` + `files=0`, inventory written | 2026-12-24 13:48 | 2026-12-24 13:55 | handed off | handoff in History | none |
-| Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 3 and 4: tasks 3.1, 4.1; duplicates D7-D10 | `81086ac` + `files=21 diff=ff163048fd5f untracked=8/2f3747e1582f` | 2026-12-24 13:55 |  | running | handoff in History | none |
+| Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 3 and 4: tasks 3.1, 4.1; duplicates D7-D10 | `81086ac` + `files=21 diff=ff163048fd5f untracked=8/2f3747e1582f` | 2026-12-24 13:55 | 2026-12-24 14:09 | handed off | handoff in History | none |
+| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 5 and 6: tasks 5.1, 6.1-6.3; duplicates D1-D6 | `81086ac` + `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1` | 2026-12-24 14:09 |  | running | handoff in History | none |
 
 ## Findings
 
@@ -73,6 +74,13 @@ No review has run yet.
 - Corrections to the inventory during the move: three link tests mount the Ongoing view and not the ticket list, to keep their board checks; no test uses the shell's `keyboard` getter any more.
 - Tasks 2.1 and 2.2 checked. Build 3 takes groups 3 and 4 in one run, because no review runs between groups.
 
+### 2026-12-24 14:09 · Build 3 handed off, Build 4 assigned
+
+- Build 3: `app.daily`, `app.board`, `app.reviews` and `app.live-status` deleted; 118 tests moved, 2 merged (D8, D10), 2 removed (D7, D9); 569 tests in 45 files, three runs passed in 19.4, 19.3 and 19.5 seconds; the type check passed. Six mutation checks failed moved tests as expected; product code restored.
+- The PM ran the review identity and got the developer's value; only test files and test helper files changed. The largest new test file has 529 lines.
+- Only `app.reliability.spec.ts` is left at the root (`app-window.spec.ts` tests the module `app-window.ts` and is not a root-level test).
+- Tasks 3.1 and 4.1 checked. Build 4 takes groups 5 and 6 in one run.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -85,4 +93,4 @@ No review has run yet.
 - Findings: none yet
 - Gaps not verified: none recorded yet
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 5 of 12 done
+- OpenSpec tasks: 7 of 12 done

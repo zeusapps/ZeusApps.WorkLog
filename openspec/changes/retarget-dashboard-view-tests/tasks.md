@@ -13,11 +13,11 @@
 
 ## 3. Daily, board and reviews
 
-- [ ] 3.1 Move the tests of `app.daily`, `app.board` and `app.reviews` to their views and slices per the inventory, apply the duplicate list for these areas, and delete the emptied files. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
+- [x] 3.1 Move the tests of `app.daily`, `app.board` and `app.reviews` to their views and slices per the inventory, apply the duplicate list for these areas, and delete the emptied files. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
 
 ## 4. Live status
 
-- [ ] 4.1 Move the tests of `app.live-status` to the shell and live sync per the inventory, apply the duplicate list for this area, and delete the emptied file. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
+- [x] 4.1 Move the tests of `app.live-status` to the shell and live sync per the inventory, apply the duplicate list for this area, and delete the emptied file. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
 
 ## 5. Reliability
 
