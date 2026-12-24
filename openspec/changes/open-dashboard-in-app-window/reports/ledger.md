@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:35
-- Stage: Gate B; the development build 0.5.9001 is selected in the user's installation and the user is trying it
+- Updated (UTC): 2026-12-24 10:50
+- Stage: Gate B; the user tried the development build 0.5.9001 and reported that it looks good. The build is still selected in the user's installation
 - Target: baseline `582dbbf`, final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`, committed on the branch `open-dashboard-in-app-window`
-- Waiting for the user: (1) the outcome of the trial; (2) approval of push and merge; (3) whether to roll the installation back to 0.5.0 or keep the development build
-- Next: after the trial, record its outcome (tasks 3.2 and 4.5); after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
+- Waiting for the user: (1) approval of push and merge; (2) whether to roll the installation back to 0.5.0 or keep the development build
+- Next: after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
 
 ## Current orchestrator
 
@@ -37,6 +37,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24 09:58 | Three answers in one: QA may open the real window on the desktop for the final review, including a ticket link in the default browser, one clipboard write and a step with the browser closed; the PM may add the design notes and the sentence on the second launch operation to the plan; the fix of ANALYSIS-001 is kept although a registered program that fails to start is no longer reported | QA 5 may run its visible checks once on the current target. The PM revises the planning files. ANALYSIS-001 keeps its fix |
 | 2026-12-24 10:33 | The user wants to try a development build, and confirms the narrower scenario "Unsupported address" (links only) | The PM narrows the scenario and starts the skill `install-dev-build`, asking before each operation. QA-081 is resolved by the plan revision |
 | 2026-12-24 10:35 | The user authorizes the switch of the installation to the development build 0.5.9001 | The PM ran the switch through the skill `install-dev-build`. Previous selection 0.5.0 is recorded for rollback |
+| 2026-12-24 10:50 | After the trial of the development build the user reports: "looks good". The user named no problem and no skipped step | The PM records the trial as passed and checks tasks 3.2 and 4.5. This is not an approval of push or merge |
 
 ## Runs
 
@@ -274,6 +275,12 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 - Built from commit `ed436a9` with a clean tree: `0.5.9001 dev ed436a9`. Preflight passed and changed nothing. After the user's authorization the switch selected 0.5.9001 for new processes (generation 14); no process was stopped or restarted. Operation record: `artifacts/dev-builds/operations/5716be7d4d8643d2870a5a6e4af63f2d.json`.
 - Rollback needs the user's authorization for that operation.
 
+### 2026-12-24 10:50 · The user's trial
+
+- The user tried the development build 0.5.9001 with the eight trial steps given at gate B (terminal launch, the real Start menu entry, repeat launch, pinning, a ticket link with the browser closed before, copy of a work item and a document link, placement, second screen) and answered "looks good".
+- The user did not report on each step separately. The PM takes the answer as covering the steps and tells the user so.
+- Task 4.5 is checked. Task 3.2 is checked: QA 5 saw the copy of a ticket ID in the real window, and the copy of a work item and a document link was a step of the user's trial.
+
 ## Follow-ups
 | ID | What | Moved to |
 | --- | --- | --- |
@@ -285,8 +292,8 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 ## Completion
 
 - Current reports: [qa-004.md](qa-004.md), [qa-005.md](qa-005.md), [qa-006.md](qa-006.md), [qa-007.md](qa-007.md), [analysis-001.md](analysis-001.md), [analysis-002.md](analysis-002.md), [analysis-003.md](analysis-003.md). QA 6 and QA 7 cover the final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`; the earlier ones cover the targets before the fixes they asked for
-- Acceptance: done by the PM on 2026-12-24 10:31 UTC; the user's trial is open
+- Acceptance: done by the PM on 2026-12-24 10:31 UTC; the user's trial passed on 2026-12-24 10:50 UTC
 - Findings: 17 verified, 3 dismissed, 1 deferred part, none open
 - Gaps not verified: see History, "QA 7, acceptance"
 - Commit: the commit after this ledger entry on the branch `open-dashboard-in-app-window`, and its CI run: not run, nothing is pushed
-- OpenSpec tasks: 17 of 19 done; open: 3.2 and 4.5
+- OpenSpec tasks: 19 of 19 done
