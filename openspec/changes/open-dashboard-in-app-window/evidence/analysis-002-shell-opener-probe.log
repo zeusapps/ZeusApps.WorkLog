@@ -1,0 +1,15 @@
+# Probes for the recheck of ANALYSIS-001. Run on 2026-12-24, Windows build 26300. No window was opened.
+# A stand-in payload was compiled from the reviewed ShellOpener.cs and WindowsNative.cs and put behind the packaged launcher
+# in a disposable copy. The target was a silent stand-in program in a folder named 'a b, c & %20 d'.
+
+== 1. ShellOpener.Open from a pool thread, through the launcher
+open returned after 461 ms
+exit 0
+stand-in standin.exe started with 0 arguments; alive after the launcher's exit: True; parent: explorer.exe
+
+== 2. The desktop's shell object taken 60 times, each on a new short thread, ShellExecute not called
+without a garbage collection: after 1: handles 257, threads 11; after 10: handles 285, threads 11; after 60: handles 435, threads 11
+with one before each reading: after 1: handles 257, threads 11; after 10: handles 258, threads 11; after 60: handles 258, threads 11
+
+== 3. Read-only lookup of a scheme under HKEY_CLASSES_ROOT
+100 lookups of a scheme that is not registered: 20 ms, not found; http and https: found

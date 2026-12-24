@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 09:39
-- Stage: 3. Review; Analysis 2 rechecks the fixes of round 1. QA's recheck and the visible checks wait for the user
+- Updated (UTC): 2026-12-24 09:45
+- Stage: 2. Build; Build 7 runs: fixes for ANALYSIS-021 and ANALYSIS-023 and the security sentence for ANALYSIS-022
 - Target: baseline `582dbbf`, identity `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` over all changed paths outside `openspec/`
-- Waiting for the user: (1) whether QA may open the real window for the final review; (2) confirmation of the design lines listed in History; (3) whether to keep the fix of ANALYSIS-001 although a link that Windows cannot open no longer gives an error in WorkLog
-- Next: triage Analysis 2; after the user's word, one QA run that rechecks the fixed findings and does the visible checks. After this change is merged: roadmap step 8
+- Waiting for the user: (1) whether QA may open the real window for the final review; (2) confirmation of the design lines listed in History and of the modified requirement "Local data access boundary" (ANALYSIS-022); (3) whether to keep the fix of ANALYSIS-001 although a web link that Windows cannot open no longer gives an error in WorkLog
+- Next: check the Build 7 handoff; after the user's word, one QA run that rechecks all fixed findings and does the visible checks. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -50,23 +50,27 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 4 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, the part with no window: all tasks and scenarios, full validation of task 4.3 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | 2026-12-24 09:26 | handed off | [qa-004.md](qa-004.md); `evidence/qa-004-*` | QA-061-080 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.357 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | 2026-12-24 09:05 | handed off | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
 | Build 6 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, 003, 005, 006, 007, 008, 009; QA-061, 062, 064 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 09:26 | 2026-12-24 09:39 | handed off | handoff in History; logs in `artifacts/build6/` |
-| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of the fixes of round 1 and of the new `ShellOpener` | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:39 | | running | [analysis-002.md](analysis-002.md) | ANALYSIS-021-040 | none |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of the fixes of round 1 and of the new `ShellOpener` | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:39 | 2026-12-24 09:45 | handed off | [analysis-002.md](analysis-002.md); `evidence/analysis-002-*` | ANALYSIS-021-040 |
+| Build 7 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-021 and ANALYSIS-023; the security sentence of ANALYSIS-022 | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:45 | | running | | none | none |
 
 ## Findings
 
-Open 12 · deferred 1 · verified 0 · dismissed 2 · duplicate 0
+Open 8 · deferred 1 · verified 7 · dismissed 2 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | awaiting-verification (round 1) | Build 6 | pending |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | fix-assigned (round 1) | Build 7 | pending |
+| ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | open: the wording waits for the user's confirmation; the documentation sentence is assigned | PM, Build 7 | pending |
+| ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1, 2.3 | warning | Yes: a hung Explorer holds the request and the end of the program | fix-assigned (round 1) | Build 7 | pending |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | verified: the mechanism; a real browser waits for the window run | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | open: a hypothesis, measured in the window run | QA, window run | pending |
-| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | dismissed: the job protects the desktop when the check itself is stopped by force | none | PM decision, recorded in History |
-| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 3.1, 2.3 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
-| ANALYSIS-006 | [Analysis 1](analysis-001.md) | 2.3, 3.4 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
-| ANALYSIS-007 | [Analysis 1](analysis-001.md) | 2.5 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
-| ANALYSIS-008 | [Analysis 1](analysis-001.md) | 2.1, 3.3 | suggestion | No | awaiting-verification (round 1) | Build 6 | pending |
-| ANALYSIS-009 | [Analysis 1](analysis-001.md) | 2.3, 3.1, 3.4 | suggestion | No | awaiting-verification (round 1) for the fake window; the three older installation fixtures are deferred | Build 6 | pending |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 3.1, 2.3 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-006 | [Analysis 1](analysis-001.md) | 2.3, 3.4 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-007 | [Analysis 1](analysis-001.md) | 2.5 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-008 | [Analysis 1](analysis-001.md) | 2.1, 3.3 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
+| ANALYSIS-009 | [Analysis 1](analysis-001.md) | 2.3, 3.1, 3.4 | suggestion | No | verified for the fake window; the three older installation fixtures are deferred | Build 6 | [Analysis 2](analysis-002.md) |
 | QA-061 | [QA 4](qa-004.md) | 3.4, design "Migration Plan" | warning | Yes, until the limit is documented and the migration plan corrected | awaiting-verification (round 1): document the limit; the design line waits for the user's confirmation | Build 6, PM | pending |
 | QA-062 | [QA 4](qa-004.md) | "Start menu entry", 2.4 | suggestion | No | awaiting-verification (round 1): one sentence of known limit | Build 6 | pending |
 | QA-063 | [QA 4](qa-004.md) | 2.2, "Placement restored" | suggestion | No | open: checked in the window run | QA, window run | pending |
@@ -201,6 +205,13 @@ The final review ran without the visible checks: QA 4 and Analysis 1. The window
 - One test failed in the first of three runs: `DevInstallTests.RetireRefusesAPayloadWhoseExecutableIsRunningAndNeverStopsIt`, an access error on a running executable. Test and installer code are unchanged by this change. It joins the list of unsteady tests.
 - Format check: passes on the new files. On existing files it reports line endings of the checkout and the one-line style of `DashboardHost.cs`; the PM accepts the file's style.
 - Analysis 2 assigned: recheck of the fixed ANALYSIS findings. QA's recheck of QA-061, 062 and 064 goes with the window run.
+### 2026-12-24 09:45 · Analysis 2 triaged, Build 7 assigned
+
+- Analysis 2 covers the identity `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab`, the same before and after. It verified ANALYSIS-001 (the mechanism, by its own probe), 003, 005, 006, 007, 008 and the fake-window part of 009.
+- ANALYSIS-021: fix. Before the Explorer route, check that the scheme or file type has a program; with none, use the direct call, which reports the failure. This also narrows the cost of ANALYSIS-001 that the PM put to the user.
+- ANALYSIS-023: fix. The Explorer call runs on a background thread with a wait of about 10 seconds and no direct call after it.
+- ANALYSIS-022: the PM agrees. The delta gets the requirement "Local data access boundary" as modified, naming the second launch operation. The wording waits for the user. The developer adds the matching sentence to the security text of `docs/installation.md`.
+- Build 7 assigned. No window, message box or browser is opened.
 
 ## Follow-ups
 | ID | What | Moved to |
