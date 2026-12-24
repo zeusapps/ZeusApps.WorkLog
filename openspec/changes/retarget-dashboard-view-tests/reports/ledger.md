@@ -6,18 +6,18 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 17:59
-- Stage: 5 Accept done; waiting at gate B
+- Updated (UTC): 2026-12-24 21:30
+- Stage: 6 Close; gate B approved, push and CI next
 - Target: baseline `81086ac`, reviewed identity `files=47 diff=78df6dd696ca untracked=22/a49842989665`, committed on the branch `retarget-dashboard-view-tests`
-- Waiting for the user: gate B. Keep or change the choices made in their place; approve the push and the merge. Not approved: push, merge, archive
-- Next: after the approval: push, CI, merge, archive, follow-up list, roadmap
+- Waiting for the user: nothing now. Not approved: archive
+- Next: push the branch, wait for the `Validate` run, merge into `main`, then ask to archive; follow-up list and roadmap at the close
 
 ## Current orchestrator
 
-- Client / version: Claude Code 2.1.357
-- Session identity: PM session started 2026-12-23
-- Since (UTC): 2026-12-24 13:35
-- Previous owner: none
+- Client / version: Claude Code 2.1.358
+- Session identity: PM session started 2026-12-24 21:20
+- Since (UTC): 2026-12-24 21:30
+- Previous owner: Claude Code 2.1.357, PM session started 2026-12-23
 
 ## User decisions
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24 13:48 | In the user's place: one test file per owner; a second file by topic only when the first passes about 600 lines with its setup. The developer's inventory proposed 34 target files, many with fewer than 8 tests. The other option: the 34 small files | Fewer, larger test files |
 | 2026-12-24 13:48 | In the user's place: the board test that also checks that a phrase is absent keeps its full check and mounts the shell. The other option: mount only the Ongoing view and check less | No assertion is weakened |
 | 2026-12-24 13:48 | In the user's place: a test title that names the wrong owner after the move (two reliability tests say "DashboardShell" and go to the search slice) is reworded, and the inventory records the old and the new title. The other option: keep every title | Titles stay true |
+| 2026-12-24 21:30 | Gate B: the user keeps the choices made in their place, with no change, and approves the push of the branch and the merge into `main` after the `Validate` run passes | Push, CI and merge may go on; the archive is asked separately |
 
 ## Runs
 
@@ -133,6 +134,11 @@ Open 0 · deferred 1 · verified 8 · dismissed 0 · duplicate 2
 - Run time, baseline and current tree in turn on a machine loaded by the other review: wall 52.7, 27.0, 23.6 seconds before and 25.4, 22.0, 19.7 seconds now; Vitest's own time 28.96, 14.38, 12.99 before and 11.13, 9.69, 8.67 now. The first baseline run was probably cold.
 - Acceptance by the PM: the change has no user-visible result; the PM compared the committed paths with the intent (test files, test helpers, two documents, the change's records) and searched them for secrets and links with a connect fragment: none.
 - Not verified: the arrow functions of the reader, the coordinator and the store were not swept; the faults of the smaller slices were not run.
+
+### 2026-12-24 21:30 · Gate B approved
+
+- A new PM session took the change over from the files; no run was active.
+- The PM listed the five kinds of choices made in the user's place. The user kept them all and approved the push and the merge after a passing CI run.
 
 ## Follow-ups
 
