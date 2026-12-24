@@ -85,7 +85,7 @@ These apply to every step unless a change records a justified exception.
 | 5b | [`extract-dashboard-shell`](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/proposal.md) | Persistent `DashboardShell` and `DashboardCoordinator`; `App` reduced to root composition | done (2026-12-21) |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
 | 7 | [`open-dashboard-in-app-window`](../../openspec/changes/archive/2026-12-24-open-dashboard-in-app-window/proposal.md) | Application window hosted by `worklog.exe`, repeat launch that fronts the window, Start menu entry | done (2026-12-24) |
-| 8 | `retarget-dashboard-view-tests` (after step 7 is merged) | The root-level `app.*.spec.ts` tests move to the view, component or slice they cover; duplicate unit tests are merged or removed | planned |
+| 8 | [`retarget-dashboard-view-tests`](../../openspec/changes/retarget-dashboard-view-tests/proposal.md) | The root-level `app.*.spec.ts` tests move to the view, component or slice they cover; duplicate unit tests are merged or removed | in progress |
 
 Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. Step 4 now owns Ongoing board data, order, repository presentation, Daily projections and the root time-boundary scheduler through `AppStore`; `DailyView` and `OngoingView` consume those selectors directly.
 
