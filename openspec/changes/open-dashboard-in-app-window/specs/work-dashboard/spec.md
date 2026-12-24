@@ -140,7 +140,7 @@ Links to addresses outside the dashboard, such as ticket, repository and branch 
 - **THEN** the ticket opens in the default browser and the window still shows the same dashboard view
 
 #### Scenario: Unsupported address
-- **WHEN** a link in dashboard content points to an address that is neither http nor https, or would replace the dashboard page with an outside address
+- **WHEN** the user activates a link in dashboard content whose address is neither http nor https
 - **THEN** nothing is opened and the window keeps showing the dashboard
 
 #### Scenario: Copy in the window
