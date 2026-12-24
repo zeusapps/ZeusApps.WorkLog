@@ -1,0 +1,21 @@
+== v0.5.0 runs, new payload launches again
+repeat exit=0; printed the running instance's port=True; stderr=''
+first still running=True; lock={ "pid": 35088, "port": 47954, "instance": "b4bc677d0f834a1a9ce78c0d5088f16c" }
+stopped; listeners on 47954=0
+== new payload runs, v0.5.0 launches again
+repeat exit=0; printed the running instance's port=True; stderr=''
+first still running=True; lock={ "pid": 37324, "port": 47955, "instance": "cf063096d1694c19aa62717978cec7c0", "window": false }
+open-external without a cookie: 401
+bootstrap: 200
+open-external on a windowless instance, authorized: 403 {"error":"This dashboard has no application window."}
+third-party-notices.txt: 200, 18111 chars, same as the repository file=True
+3rdpartylicenses.txt: 200
+stopped; listeners on 47955=0
+== icon
+<repo>\artifacts\qa-007\releases\worklog-0.5.0-win-x64\versions\0.5.0\worklog.exe: 8 of 8 images of worklog.ico found
+<repo>\artifacts\qa-007\releases\worklog-0.5.0-win-x64\worklog.exe: 0 of 8 images of worklog.ico found
+== Start menu override folder entries: 0; offered marker in package: False
+== serve
+serve answered initialize=True
+payload processes=1; window modules loaded=0
+serve exited=True exit=0

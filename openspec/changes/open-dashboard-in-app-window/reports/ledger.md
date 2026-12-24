@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:20
-- Stage: 3. Review; QA 7 runs the full validation of task 4.3 on the final tree, with no window
-- Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0` over all changed paths outside `openspec/`. Package: `artifacts/build9/final/`
-- Waiting for the user: confirmation of the narrower wording of the scenario "Unsupported address" (QA-081); asked at gate B
-- Next: check QA 7; then acceptance (task boxes, follow-ups, commit of the change on its branch) and gate B with the user's own trial. After this change is merged: roadmap step 8
+- Updated (UTC): 2026-12-24 10:31
+- Stage: 5. Accept done; the change is committed on its branch. Gate B waits for the user
+- Target: baseline `582dbbf`, final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`, committed on the branch `open-dashboard-in-app-window`
+- Waiting for the user: (1) the user's own trial of a development build, through the skill `install-dev-build`, or the choice not to try; (2) confirmation of the narrower wording of the scenario "Unsupported address" (QA-081); (3) approval of push and merge
+- Next: after the trial, record its outcome (tasks 3.2 and 4.5); after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
 
 ## Current orchestrator
 
@@ -58,7 +58,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 5 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, second part: recheck of QA-061, 062, 064, ANALYSIS-022, ANALYSIS-041 and QA-002; the visible checks of tasks 2.1, 2.7, 3.1, 3.2, 3.3, 4.2; ANALYSIS-001 with a real browser, ANALYSIS-002, QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 09:58 | 2026-12-24 10:14 | handed off | [qa-005.md](qa-005.md); `evidence/qa-005-*` | QA-081-100 |
 | Build 9 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 10:14 | 2026-12-24 10:18 | handed off | handoff in History; logs in `artifacts/build9/` |
 | QA 6 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Recheck of QA-063, no window | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/202053a928f0` | 2026-12-24 10:18 | 2026-12-24 10:20 | handed off | [qa-006.md](qa-006.md); `evidence/qa-006-checks.log` | QA-101-120 |
-| QA 7 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 4.3: the full validation on the final tree, no window | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/202053a928f0` | 2026-12-24 10:20 | | running | [qa-007.md](qa-007.md) | QA-121-140 | none |
+| QA 7 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 4.3: the full validation on the final tree, no window | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/202053a928f0` | 2026-12-24 10:20 | 2026-12-24 10:31 | handed off | [qa-007.md](qa-007.md); `evidence/qa-007-*` | QA-121-140 | none |
 
 ## Findings
 
@@ -259,17 +259,28 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 
 - QA 6: QA-063 is verified by code and tests on the identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`; `dotnet test` 575 of 575. No test covers the host wiring, so the real window decides; the steps are in the report and go into the user's trial.
 - The browser suites, the update fixtures and the mixed-version check last ran on the target of QA 4, before the fix rounds. Task 4.3 asks for the final tree, so QA 7 runs the full validation again, with no window.
+### 2026-12-24 10:31 · QA 7, acceptance
+
+- QA 7 on the final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`: task 4.3 passes. Restore, Release build with no warnings, `dotnet test` 575 of 575, dashboard unit tests 575 of 575, the package with the release's ten files, both browser suites 61 of 61 against the package, the update fixtures, the mixed-version check both ways, `--updates-only`, the `serve` probe. No findings.
+- Acceptance. The PM looked at QA's screenshots of the window and the message box: they show only the WorkLog window with fixture data. Every scenario has evidence by a test, a packaged check or the window run of QA 5, except the three items below.
+- Task boxes checked on this evidence: 2.1 to 2.7, 3.1, 3.3, 3.4, 4.1 to 4.4. Open: 3.2, because QA copied only a ticket ID in the real window and the task names a work item and a document link too; 4.5, the user's trial.
+- Not verified, for the user's trial: the browser staying alive when no browser ran before the click (ANALYSIS-001 in a real browser); the maximized state after a close while minimized, in the real window (QA-063); the real Start menu entry and pinning; a second screen. The missing-runtime message box is covered by tests only.
+- QA-081 stays open as a wording question for the user. It blocks nothing.
+- The real window check last ran in QA 5, before Build 9, which changed only the placement code.
 
 ## Follow-ups
 | ID | What | Moved to |
 | --- | --- | --- |
 | ANALYSIS-009 (part) | The three older copies of the installation fixture move to `FakeInstallation` | at acceptance: `docs/follow-ups.md` |
+| Tests | Four tests fail now and then, none caused by this change: `DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow` (a race in the test, see [Analysis 1](analysis-001.md)), `DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision`, `DevInstallTests.RetireRefusesAPayloadWhoseExecutableIsRunningAndNeverStopsIt`, `c06-realtime.spec.ts:138` | at close: `docs/follow-ups.md` |
+| Entry | The failed-start message from the Start menu entry suggests `--port`, which the entry cannot take | at close: `docs/follow-ups.md` |
+| Limits | Known limitations noted by [Analysis 1](analysis-001.md): a repeat launch in the moment the window closes; placement not saved when the user logs off with the window open | at close: `docs/follow-ups.md` |
 
 ## Completion
 
-- Current reports: [qa-001.md](qa-001.md) , [qa-002.md](qa-002.md) and [qa-003.md](qa-003.md), a trial review of group 1 on identity `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f`
-- Acceptance: not started
-- Findings: none
-- Gaps not verified: none recorded yet
-- Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 3 of 19 done (1.1, 1.2, 1.3)
+- Current reports: [qa-004.md](qa-004.md), [qa-005.md](qa-005.md), [qa-006.md](qa-006.md), [qa-007.md](qa-007.md), [analysis-001.md](analysis-001.md), [analysis-002.md](analysis-002.md), [analysis-003.md](analysis-003.md). QA 6 and QA 7 cover the final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`; the earlier ones cover the targets before the fixes they asked for
+- Acceptance: done by the PM on 2026-12-24 10:31 UTC; the user's trial is open
+- Findings: 16 verified, 3 dismissed, 1 deferred part, 1 open (QA-081, a wording question)
+- Gaps not verified: see History, "QA 7, acceptance"
+- Commit: the commit after this ledger entry on the branch `open-dashboard-in-app-window`, and its CI run: not run, nothing is pushed
+- OpenSpec tasks: 17 of 19 done; open: 3.2 and 4.5

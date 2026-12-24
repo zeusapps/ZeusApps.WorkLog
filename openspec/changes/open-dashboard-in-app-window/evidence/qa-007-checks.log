@@ -1,0 +1,39 @@
+== restore
+  4 of 6 projects are up-to-date for restore.
+== build
+    0 Warning(s)
+    0 Error(s)
+== test
+Passed!  - Failed:     0, Passed:   575, Skipped:     0, Total:   575, Duration: 44 s - WorkLog.Tests.dll (net10.0)
+== unit
+ Test Files  45 passed (45)
+      Tests  575 passed (575)
+== package
+Bytes      : 82183495
+== updates-only
+BOOTSTRAP PASSED: self-contained launcher/version, MCP protocol/EOF, offline status. Artifacts: <repo>\artifacts\update-smoke\c1e0080835034b58973eaad04adebda9
+== update-fixtures
+LAUNCHER PASSED: exact argv/cwd/environment, concurrent byte streams/backpressure/EOF/stderr/exit, isolated CTRL+C and nested-job refusal. Artifacts: <repo>\artifacts\launcher-smoke\4d41da51a6284efab8c92ffd236f75b2
+MIXED-VERSION PASSED: original PID/stream survived, new version adopted, retries/starts/cursors/settings/status/rollback/recovery/retention and launcher lifetime verified. Artifacts: <repo>\artifacts\update-smoke\85d69d3989aa4a38b0987fb70ce76e96
+== e2e (packaged)
+  61 passed (4.0m)
+== file list against v0.5.0: identical
+current.json
+INSTALL.md
+launcher.json
+README.md
+versions/0.5.0/INSTALL.md
+versions/0.5.0/README.md
+versions/0.5.0/release.json
+versions/0.5.0/worklog.exe
+versions/0.5.0/worklog.pdb
+worklog.exe
+== window check --dry-run
+WINDOW CHECK DRY RUN: nothing was started or written.
+port: 59805
+WebView2 runtime: available
+== end state
+worklog process ids after: 18516,24324 (before the run: 18516,24324; both not started by this run)
+listeners on 47942, 47954, 47955: 0
+WorkLog entries in the user's and the common Start menu: 0
+processes running from artifacts\qa-007: 0
