@@ -1,0 +1,25 @@
+Task 7.1 on Windows, head 3d58ec9 with the uncommitted implementation. Trimmed, no paths.
+
+dotnet restore --locked-mode: restore exit 0
+dotnet build -c Release --no-restore:
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+build exit 0
+dotnet test -c Release --no-build --no-restore:
+Passed!  - Failed:     0, Passed:   575, Skipped:     0, Total:   575, Duration: 42 s
+exit 0 secs 46
+npm test --prefix dashboard (wall 23.1 s, 32.1 s, 19.6 s; the machine also ran the other review):
+run 1: Test Files  49 passed (49)
+run 1: Tests  563 passed (563)
+run 1: Duration  12.49s (transform 25.01s, setup 37.15s, import 56.90s, tests 38.97s, environment 178.35s)
+run 2: Test Files  49 passed (49)
+run 2: Tests  563 passed (563)
+run 2: Duration  10.87s (transform 17.93s, setup 35.00s, import 45.75s, tests 29.02s, environment 178.16s)
+run 3: Test Files  49 passed (49)
+run 3: Tests  563 passed (563)
+run 3: Duration  9.57s (transform 12.07s, setup 23.68s, import 35.25s, tests 28.51s, environment 159.25s)
+npx tsc -p tsconfig.spec.json --noEmit: exit 0
+npm run test:e2e --prefix dashboard (headless, 30-minute limit, port 47942):
+  61 passed (5.4m)
+exit 0 secs 326

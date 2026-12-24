@@ -1,0 +1,69 @@
+Product edits were made only in a scratch copy of the target (identical to the checkout before each set, and again after). The checkout was not edited.
+
+Mutations on moved tests (spec file of the moved test only):
+== M1 refresh saves preferences [dashboard-coordinator.ts] rc=1
+× performs no preference save when it renders, refreshes, or steps through days, and never saves the board order
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/components/dashboard-shell.spec.ts > Daily view preferences > performs no preference save when it renders, refreshes, or steps through days, and never saves the board order
+== M2 midnight rollover saves preferences [state/with-time-refresh.ts] rc=0
+Tests  6 passed (6)
+== M3 open-in-editor 401 not reported [dashboard-coordinator.ts] rc=1
+× posts only the document identity, line and preset, and reports a launch failure
+Tests  1 failed | 16 passed (17)
+FAIL  |dashboard| src/dashboard-coordinator.spec.ts > Archive view and Open in editor > posts only the document identity, line and preset, and reports a launch failure
+== M4 change-wide mark ignores 401 [state/with-reader.ts] rc=1
+× stops a change-wide mark on authorization loss and reports other failures separately
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/state/with-reader.spec.ts > read baselines in the reader > stops a change-wide mark on authorization loss and reports other failures separately
+== M5 focus day after load [components/dashboard-shell.ts] rc=1
+× focuses the selected day before loading that History range through the store owner
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/components/dashboard-shell.spec.ts > History pagination across refreshes > focuses the selected day before loading that History range through the store owner
+== M6 server zone rejection ignored [state/with-history.ts] rc=1
+× keeps the previous zone, results and saved preferences when the server rejects a zone the browser accepts
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/state/with-history.spec.ts > the History range over the journal server > keeps the previous zone, results and saved preferences when the server rejects a zone the browser accepts
+== M7 detail-first Escape removed [components/dashboard-shell.ts] rc=1
+× uses DashboardShell's one document keyboard dispatcher and preserves detail-first Escape handling
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/components/dashboard-shell.spec.ts > DetailDrawer preparation > uses DashboardShell's one document keyboard dispatcher and preserves detail-first Escape handling
+== M8 shell destroy keeps session [components/dashboard-shell.ts] rc=1
+× invalidates a delayed History response when the application shell is destroyed
+× cancels the debounce and prevents a delayed result from publishing after DashboardShell destruction
+× releases foreground revision waiters and ignores a catalog response after destruction
+× does not start or publish Ongoing work when startup resumes after shell destruction
+× does not request an Ongoing next page or unlinked entries after destruction during page one
+× does not paginate or read unlinked entries after destruction during a later Ongoing page
+Tests  6 failed (6)
+FAIL  |dashboard| src/components/dashboard-shell.teardown.spec.ts > shell destruction > invalidates a delayed History response when the application shell is destroyed
+== M9 editor preset not stored [components/dashboard-shell.ts] rc=1
+× remembers the editor preset in the preferences and ignores unknown values
+Tests  1 failed | 19 passed (20)
+FAIL  |dashboard| src/components/dashboard-shell.spec.ts > Archive view and Open in editor > remembers the editor preset in the preferences and ignores unknown values
+M2 (a preference save added at the midnight rollover), whole spec files:
+== m2-cur
+      Tests  3 failed | 3 passed (6)
+     × loads Daily for the new Warsaw day while retaining an explicitly selected past day
+     × reevaluates relative History at Warsaw midnight after the 23-hour DST day without unrelated reads or writes
+     × routes History rollovers through the final loader instance and keeps custom and focused ranges guarded
+== m2-base
+      Tests  6 failed | 72 passed (78)
+     × expires an Ongoing card exactly seven days after its last recorded instant without REST reads
+     × loads Daily for the new Warsaw day while retaining an explicitly selected past day
+     × reevaluates a long-hidden Ongoing view before one authoritative resume while preserving its route and draft
+     × reevaluates relative History at Warsaw midnight after the 23-hour DST day without unrelated reads or writes
+     × routes History rollovers through the final loader instance and keeps custom and focused ranges guarded
+     × schedules quiet state by selected-zone calendar day and keeps explicit History dates unchanged
+== m2-cur-rest
+      Tests  1 failed | 22 passed (23)
+     × reevaluates a long-hidden Ongoing view before one authoritative resume while preserving its route and draft
+== m2-ongoing-asis
+      Tests  12 passed (12)
+== m2-ongoing-with-adapter
+      Tests  2 failed | 10 passed (12)
+     × expires an Ongoing card exactly seven days after its last recorded instant without REST reads
+     × schedules quiet state by selected-zone calendar day and keeps explicit History dates unchanged
+== ongoing-with-adapter-no-mutation
+      Tests  12 passed (12)
+
+m2-ongoing-asis = with-ongoing-data.spec.ts as delivered, under M2: passes. with-adapter = the same with registerPreferencesStub() added to the two tests: fails as it should.

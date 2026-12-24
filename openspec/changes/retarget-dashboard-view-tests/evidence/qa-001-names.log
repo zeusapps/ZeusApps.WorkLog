@@ -1,0 +1,19 @@
+Test names: baseline run of 81086ac (git archive copy) against a run of the current tree, both with the Vitest JSON reporter.
+base 575 cur 563 nonpass 0
+root 237 11
+matched 224 missing 13
+MISS app.daily.spec.ts | Daily view rendering and loading > requests the digest with the start of today, the zone, the selection, and no day by default
+MISS app.daily.spec.ts | Daily view rendering and loading > sends the selected day and the repository selection
+MISS app.daily.spec.ts | Daily view navigation > falls back to the last recorded day when the server rejects the selected day
+MISS app.daily.spec.ts | Daily view preferences > ignores an unknown format and defaults to text without links
+MISS app.links.spec.ts | quiet active changes > marks a 15-day change quiet with its latest date, leaves a 13-day change alone, and flags a change without activity
+MISS app.links.spec.ts | quiet active changes > loads the activity on Ongoing work and not on History, and reloads when the journal snapshot moves
+MISS app.reliability.spec.ts | history range > does not enter the workspace when a spent launch token cannot prove the existing session
+MISS app.reliability.spec.ts | history range > retries a network-failed launch token from memory without starting a browser interval
+MISS app.reliability.spec.ts | history range > rejects a range whose start follows its end before querying
+MISS app.reliability.spec.ts | bounded preferences > reports repeated save failures once, without the global error
+MISS app.reliability.spec.ts | revision-driven updates > a load superseded by a foreground call of the same loader (ANALYSIS-702) > sets DashboardShell authorization state for a superseded search when the replacement is unauthorized
+MISS app.reliability.spec.ts | revision-driven updates > a load superseded by a foreground call of the same loader (ANALYSIS-702) > sets DashboardShell authorization state for a search superseded by a cleared query
+MISS app.reliability.spec.ts | revision-driven updates > shows an accessible paused status and preserves the last successful refresh
+cur unmatched 1
+NEW state/with-search.spec.ts | a search superseded during live updates > sets the authorization state for a superseded search when the replacement is unauthorized

@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 14:21
-- Stage: 3 Review; the final review is running: QA 1 (with the full validation of task 7.1) and Analysis 1
+- Updated (UTC): 2026-12-24 15:37
+- Stage: 2 Build, fix round 1; Build 5 is running
 - Target: baseline `81086ac`, final build identity `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e`
 - Waiting for the user: nothing. Unattended work, up to gate B
-- Next: triage, fixes if needed, acceptance, the commit on the branch, and the stop before the push, the final review by QA and the code analyzer, acceptance, and the stop before the push
+- Next: recheck of the fixes by QA and the code analyzer, acceptance, the commit on the branch, and the stop before the push, the final review by QA and the code analyzer, acceptance, and the stop before the push
 
 ## Current orchestrator
 
@@ -40,17 +40,28 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Group 2: tasks 2.1, 2.2; duplicates D11, D12 | `81086ac` + `files=0`, inventory written | 2026-12-24 13:48 | 2026-12-24 13:55 | handed off | handoff in History | none |
 | Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 3 and 4: tasks 3.1, 4.1; duplicates D7-D10 | `81086ac` + `files=21 diff=ff163048fd5f untracked=8/2f3747e1582f` | 2026-12-24 13:55 | 2026-12-24 14:09 | handed off | handoff in History | none |
 | Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 5 and 6: tasks 5.1, 6.1-6.3; duplicates D1-D6 | `81086ac` + `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1` | 2026-12-24 14:09 | 2026-12-24 14:21 | handed off | handoff in History | none |
-| QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Final review: all tasks, the inventory against the result, task 7.1 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 |  | running | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
-| Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 |  | running | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
+| QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Final review: all tasks, the inventory against the result, task 7.1 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 | 2026-12-24 15:37 | handed off | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
+| Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 | 2026-12-24 15:37 | handed off | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
+| Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Fix round 1: QA-001, QA-002, QA-003, ANALYSIS-001-007 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 15:37 |  | running | handoff in History | none |
 
 ## Findings
 
-Open 0 · deferred 0 · verified 0 · dismissed 0 · duplicate 0
+Open 9 · deferred 1 · verified 0 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-001 | [qa-001.md](qa-001.md) | design decision 3 | warning | yes: an empty check | assigned | Build 5 | pending |
+| QA-002 | [qa-001.md](qa-001.md) | design decision 3; design risk on glue code | warning | yes: moved tests no longer fail when a shell or overlay method does nothing | assigned | Build 5 | pending |
+| QA-003 | [qa-001.md](qa-001.md) | 6.3 | suggestion | no | assigned | Build 5 | pending |
+| ANALYSIS-001 | [analysis-001.md](analysis-001.md) | steady unit tests | warning | yes: tests fail by file order | assigned | Build 5 | pending |
+| ANALYSIS-002 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: an empty check | assigned | Build 5 | pending |
+| ANALYSIS-003 | [analysis-001.md](analysis-001.md) | design risk on glue code | warning | part of QA-002 | duplicate | Build 5 | pending |
+| ANALYSIS-004 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: a weakened check | assigned | Build 5 | pending |
+| ANALYSIS-005 | [analysis-001.md](analysis-001.md) | design risk on glue code; inventory section 6 | warning | part of QA-002 | duplicate | Build 5 | pending |
+| ANALYSIS-006 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | assigned | Build 5 | pending |
+| ANALYSIS-007 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | assigned | Build 5 | pending |
+| ANALYSIS-008 | [analysis-001.md](analysis-001.md) | steady unit tests | suggestion | no | deferred | unassigned | pending |
 
-No review has run yet.
 
 ## History
 
@@ -93,10 +104,23 @@ No review has run yet.
 - The roadmap's text on step 8 still describes the old files; the PM updates it at the close.
 - Tasks 5.1 and 6.1-6.3 checked. QA 1 and Analysis 1 assigned on the same target.
 
+### 2026-12-24 15:37 · QA 1 and Analysis 1 triaged, Build 5 assigned
+
+- Both reports cover the same identity, before and after. Task 7.1 passed in QA 1: Release build with no warnings, .NET tests 575 of 575, unit tests 563 of 563 three times (23.1, 32.1, 19.6 seconds while the other review also ran), type check, both browser suites 61 of 61. Only tests and the two documents changed. No test is missing by name; D1-D12 hold in both reports.
+- QA-002 blocks: moved tests call the store where the old tests called the component, so eight methods of the shell and the reader overlay can be emptied with all tests passing, while the old tests failed. ANALYSIS-003 and ANALYSIS-005 are parts of it and are linked as duplicates; both reports stay. QA's sweep did not reach the views and the ticket list (stopped for low memory); Build 5 repeats it for all components.
+- QA-001, ANALYSIS-002 and ANALYSIS-004: checks that became empty or weaker. ANALYSIS-001: one moved test group leaves fake timers on, so results depend on the file order. All fixed in round 1, in test code only.
+- ANALYSIS-006 and the small part of ANALYSIS-007 (one shared `journalReader`) are fixed now because they are cheap. The rest of ANALYSIS-007 (one live-connection fake for 16 hand-written copies) and ANALYSIS-008 (diff tests depend on 50 ms of real time, also at the baseline) go to the follow-up list, with the analyzer's two follow-up ideas.
+- QA-003: the validation document names the detail drawer's test file.
+- Task 7.1 is not checked yet: it is repeated on the tree after the fixes.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-008 | Reader diff tests depend on 50 ms of real time and can fail on a busy machine; the same at the baseline | at close: `docs/follow-ups.md` |
+| ANALYSIS-007 (part) | One shared live-connection fake in place of 16 hand-written copies in the tests | at close: `docs/follow-ups.md` |
+| Analysis 1, ideas | A check on a static member that can never fail (`dashboard-shell.startup.spec.ts`, from the baseline); three nearly equal board setups in `dashboard-shell.spec.ts` | at close: `docs/follow-ups.md` |
+| Inventory, section 6 | Gaps in coverage that the inventory lists and this change does not fill | at close: `docs/follow-ups.md` |
 
 ## Completion
 

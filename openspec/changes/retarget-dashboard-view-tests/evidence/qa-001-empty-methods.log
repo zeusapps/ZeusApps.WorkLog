@@ -1,0 +1,106 @@
+Each method body of the component replaced by an empty one, whole unit suite, scratch copies only.
+cur = the tree under review; base = 81086ac, run only for a method that cur did not catch.
+LOST = baseline tests fail, current tests all pass. neither = no unit test in either tree (a gap older than this change).
+An empty count after 'caught' means the run ended without a test summary.
+The sweep was stopped for low memory after the shell, the detail drawer and reader-overlay. views/ and ticket-list were not swept.
+
+cur caught components/dashboard-shell.ts ngAfterViewInit Tests  2 failed | 561 passed (563)
+cur caught components/dashboard-shell.ts ngOnDestroy Tests  6 failed | 557 passed (563)
+neither components/dashboard-shell.ts retryStartup 
+cur caught components/dashboard-shell.ts keepFocusOffRetry Tests  1 failed | 562 passed (563)
+cur caught components/dashboard-shell.ts retryLiveUpdates Tests  1 failed | 562 passed (563)
+cur caught components/dashboard-shell.ts presentedLabel Tests  6 failed | 557 passed (563)
+cur caught components/dashboard-shell.ts labelFor Tests  6 failed | 557 passed (563)
+cur caught components/dashboard-shell.ts liveIndicatorLabel Tests  4 failed | 559 passed (563)
+cur caught components/dashboard-shell.ts lastRefreshLabel Tests  2 failed | 561 passed (563)
+neither components/dashboard-shell.ts toggleTheme 
+cur caught components/dashboard-shell.ts setEditor Tests  1 failed | 562 passed (563)
+neither components/dashboard-shell.ts openInEditor 
+neither components/dashboard-shell.ts openReview 
+neither components/dashboard-shell.ts toggleRepository 
+LOST components/dashboard-shell.ts selectAll Tests  2 failed | 573 passed (575)
+LOST components/dashboard-shell.ts scopeChanged Tests  2 failed | 573 passed (575)
+neither components/dashboard-shell.ts changeView 
+LOST components/dashboard-shell.ts refreshData Tests  1 failed | 574 passed (575)
+cur caught components/dashboard-shell.ts rememberDaily Tests  1 failed | 562 passed (563)
+cur caught components/dashboard-shell.ts rememberBoardOrder Tests  3 failed | 560 passed (563)
+LOST components/dashboard-shell.ts acceptedHistoryTimezone Tests  1 failed | 574 passed (575)
+neither components/dashboard-shell.ts rememberHistory 
+cur caught components/dashboard-shell.ts focusHistoryDay Tests  1 failed | 562 passed (563)
+cur caught components/dashboard-shell.ts openChange Tests  1 failed | 562 passed (563)
+neither components/dashboard-shell.ts openMatch 
+neither components/dashboard-shell.ts visibilityChanged 
+neither components/dashboard-shell.ts windowFocused 
+cur caught components/dashboard-shell.ts keyboard Tests  2 failed | 561 passed (563)
+neither components/detail-drawer.ts openExternal 
+cur caught components/detail-drawer.ts handleKeyboard Tests  1 failed | 562 passed (563)
+neither components/reader-overlay.ts ngOnDestroy 
+cur caught components/reader-overlay.ts presentedLabel Tests  4 failed | 559 passed (563)
+cur caught components/reader-overlay.ts lastRefreshLabel Tests  3 failed | 560 passed (563)
+neither components/reader-overlay.ts liveIndicatorLabel 
+cur caught components/reader-overlay.ts changeStatus Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts trackCopy Tests  1 failed | 562 passed (563)
+neither components/reader-overlay.ts sourceLabel 
+neither components/reader-overlay.ts openChange 
+neither components/reader-overlay.ts openDocument 
+neither components/reader-overlay.ts selectReaderDocument 
+cur caught components/reader-overlay.ts closeMobileDocumentNavigation Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts closeDocument Tests  2 failed | 561 passed (563)
+neither components/reader-overlay.ts refreshDocument 
+LOST components/reader-overlay.ts markRead Tests  3 failed | 572 passed (575)
+LOST components/reader-overlay.ts markChangeRead Tests  5 failed | 570 passed (575)
+cur caught components/reader-overlay.ts saveComment Tests  1 failed | 562 passed (563)
+LOST components/reader-overlay.ts deleteReview Tests  1 failed | 574 passed (575)
+cur caught components/reader-overlay.ts setSourceView Tests  2 failed | 561 passed (563)
+neither components/reader-overlay.ts setEditor 
+cur caught components/reader-overlay.ts editReview Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts cancelReviewEdit Tests  1 failed | 562 passed (563)
+LOST components/reader-overlay.ts requestDeleteReview Tests  1 failed | 574 passed (575)
+neither components/reader-overlay.ts openReview 
+cur caught components/reader-overlay.ts scrollTo Tests  2 failed | 561 passed (563)
+cur caught components/reader-overlay.ts taskAnchor Tests  1 failed | 562 passed (563)
+neither components/reader-overlay.ts selectBlock 
+neither components/reader-overlay.ts readerKey 
+cur caught components/reader-overlay.ts readerClick Tests  2 failed | 561 passed (563)
+cur caught components/reader-overlay.ts followLink Tests  2 failed | 561 passed (563)
+cur caught components/reader-overlay.ts openCurrentInEditor Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts openInEditor Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts readerLine Tests  1 failed | 562 passed (563)
+neither components/reader-overlay.ts copyLink 
+cur caught components/reader-overlay.ts onScroll Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts navigateChange Tests  4 failed | 559 passed (563)
+cur caught components/reader-overlay.ts retryLiveFromReader Tests  2 failed | 561 passed (563)
+cur caught components/reader-overlay.ts handleKeyboard Tests  2 failed | 561 passed (563)
+cur caught components/reader-overlay.ts createPresentationBridge Tests  9 failed | 554 passed (563)
+cur caught components/reader-overlay.ts scheduleReaderBridge Tests  8 failed | 555 passed (563)
+cur caught components/reader-overlay.ts attachTaskAnchors Tests  1 failed | 562 passed (563)
+cur caught components/reader-overlay.ts syncStops Tests  4 failed | 559 passed (563)
+cur caught components/reader-overlay.ts stops 
+cur caught components/reader-overlay.ts restoreScroll Tests  3 failed | 560 passed (563)
+
+Targeted runs before the sweep:
+cur empty markRead rc=0       Tests  563 passed (563)
+cur empty markChangeRead rc=0       Tests  563 passed (563)
+cur empty saveComment rc=1       Tests  1 failed | 562 passed (563)
+     × retains an existing-note edit across document navigation and a conflict reload
+cur empty deleteReview rc=0       Tests  563 passed (563)
+cur empty selectAll rc=0       Tests  563 passed (563)
+base empty markRead rc=1       Tests  3 failed | 572 passed (575)
+     × gives a fresh dashboard launch action when marking one document loses authorization
+     × highlights what an agent changed after the last read, and Mark as read clears it
+     × treats a stale mark as a conflict and keeps the baseline
+base empty markChangeRead rc=1       Tests  5 failed | 570 passed (575)
+     × marks every document of the open change read
+     × reports a deleted document without claiming the dashboard connection failed
+     × reports a read-state storage failure with one aggregate retry hint
+base empty saveComment rc=1       Tests  3 failed | 572 passed (575)
+     × does not highlight the user's own comment when the document was read just before saving it
+     × keeps an unread agent edit highlighted when the user saves a comment after it
+     × retains an existing-note edit across document navigation and a conflict reload
+base empty deleteReview rc=1       Tests  1 failed | 574 passed (575)
+     × does not highlight the user's own comment when the document was read just before saving it
+base empty selectAll rc=1       Tests  2 failed | 573 passed (575)
+       × ends Live with no new revision when a scope change reloads the reviews during a live reconcile
+       × still fails the reconcile when the newer call genuinely fails
+
+Removing only 'await this.refreshData();' from acceptedHistoryTimezone: baseline 1 failed of 575 (keeps reconciliation pending until the latest Daily timezone scope succeeds); current 563 of 563 passed.
