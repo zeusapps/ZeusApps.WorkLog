@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 09:51
-- Stage: 3. Review; Analysis 3 rechecks ANALYSIS-021 and ANALYSIS-023. QA's recheck and the visible checks wait for the user
+- Updated (UTC): 2026-12-24 09:52
+- Stage: 2. Build; Build 8 runs: the test fix of ANALYSIS-041. Then only QA's window run is left of the review, and it waits for the user
 - Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` over all changed paths outside `openspec/`
 - Waiting for the user: (1) whether QA may open the real window for the final review; (2) confirmation of the design lines listed in History and of the modified requirement "Local data access boundary" (ANALYSIS-022); (3) whether to keep the fix of ANALYSIS-001 although a web link that Windows cannot open no longer gives an error in WorkLog
-- Next: triage Analysis 3; after the user's word, one QA run on the package in `artifacts/build7/final/` that rechecks all fixed findings and does the visible checks. After this change is merged: roadmap step 8
+- Next: check the Build 8 handoff; after the user's word, one QA run that rechecks QA-061, 062, 064 and ANALYSIS-041 and does the visible checks. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -52,17 +52,19 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 6 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, 003, 005, 006, 007, 008, 009; QA-061, 062, 064 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 09:26 | 2026-12-24 09:39 | handed off | handoff in History; logs in `artifacts/build6/` |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of the fixes of round 1 and of the new `ShellOpener` | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:39 | 2026-12-24 09:45 | handed off | [analysis-002.md](analysis-002.md); `evidence/analysis-002-*` | ANALYSIS-021-040 |
 | Build 7 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-021 and ANALYSIS-023; the security sentence of ANALYSIS-022 | `582dbbf` + `files=54 diff=162ee9b7d664 untracked=30/0315a65173ab` | 2026-12-24 09:45 | 2026-12-24 09:51 | handed off | handoff in History; logs in `artifacts/build7/` |
-| Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-021 and ANALYSIS-023 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:51 | | running | [analysis-003.md](analysis-003.md) | ANALYSIS-041-060 | none | none |
+| Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-021 and ANALYSIS-023 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:51 | 2026-12-24 09:52 | handed off | [analysis-003.md](analysis-003.md); `evidence/analysis-003-*` | ANALYSIS-041-060 |
+| Build 8 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-041, a test | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:52 | | running | | none | none | none |
 
 ## Findings
 
-Open 8 · deferred 1 · verified 7 · dismissed 2 · duplicate 0
+Open 7 · deferred 1 · verified 9 · dismissed 2 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | awaiting-verification (round 1) | Build 7 | pending |
+| ANALYSIS-041 | [Analysis 3](analysis-003.md) | 3.1, test of ANALYSIS-021 | suggestion | No | fix-assigned (round 1) | Build 8 | pending |
+| ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | verified | Build 7 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | open: the wording waits for the user's confirmation; the documentation sentence is assigned | PM, Build 7 | pending |
-| ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1, 2.3 | warning | Yes: a hung Explorer holds the request and the end of the program | awaiting-verification (round 1) | Build 7 | pending |
+| ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1, 2.3 | warning | Yes: a hung Explorer holds the request and the end of the program | verified | Build 7 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | verified: the mechanism; a real browser waits for the window run | Build 6 | [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | open: a hypothesis, measured in the window run | QA, window run | pending |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | verified | Build 6 | [Analysis 2](analysis-002.md) |
@@ -218,6 +220,10 @@ The final review ran without the visible checks: QA 4 and Analysis 1. The window
 - Build 7: the fixes for ANALYSIS-021 and ANALYSIS-023 and the security sentence for ANALYSIS-022 are built. The PM checked: the identity matches, the build log shows no warnings, both test logs show 572 of 572, the probe run after formatting shows the stand-in alive with the new call, and the user's real Start menu has no WorkLog entry. No window, message box, browser or editor was opened.
 - What stays unreported after the fix: a registered program that cannot start, and a document file with no program for the "system" editor preset. This is the remaining cost of ANALYSIS-001 that the user decides on.
 - Not verified: a real browser or editor, the foreground, a session with no Explorer, the window check.
+### 2026-12-24 09:52 · Analysis 3 triaged, Build 8 assigned
+
+- Analysis 3 covers the identity `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4`, the same before and after. It verified ANALYSIS-021 (by reading; no real shell call) and ANALYSIS-023 (by a probe with a call that never answers), and that the documentation sentence for ANALYSIS-022 matches the code. The spec text for ANALYSIS-022 is still open.
+- ANALYSIS-041: fix. The test for a missing program must fail when the Explorer route is called. QA rechecks it in its next run.
 
 ## Follow-ups
 | ID | What | Moved to |

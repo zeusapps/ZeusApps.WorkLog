@@ -1,0 +1,16 @@
+# Probe for the recheck of ANALYSIS-023. Run on 2026-12-24, Windows build 26300. No window was opened, and Explorer was not used.
+# The reviewed ShellOpener.cs was compiled into a small program. Its route made a real COM call into an apartment that did
+# not answer, like a hung Explorer. The limit was 1 second. The direct call would have printed DIRECT CALL.
+
+== the other side never answers
+caller after 1015 ms: Explorer did not answer in time, so it is not known whether the program opened.
+route: waiting, background True, STA, alive True
+main ends at 1021 ms
+exit 0; whole process 1515 ms
+
+== the other side answers after 2 seconds
+caller after 1007 ms: Explorer did not answer in time, so it is not known whether the program opened.
+route: waiting, background True, STA, alive True
+later: answered, alive False
+main ends at 3515 ms
+exit 0; whole process 3770 ms
