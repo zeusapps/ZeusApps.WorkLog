@@ -1,0 +1,23 @@
+# Public release v0.5.0 (SHA-256 verified), top-level launcher. The Start menu entry passes: dashboard --from-shortcut.
+# --no-open and disposable folders are added so that nothing can open a window or browser.
+$ worklog.exe --version
+0.5.0
+$ worklog.exe dashboard --from-shortcut --no-open --port 47953 --data-dir <disposable> --repository <disposable>
+
+Unrecognized command or argument '--from-shortcut'.
+
+Description:
+  Open the private local work dashboard and OpenSpec reader.
+
+Usage:
+  worklog dashboard [options]
+
+Options:
+  --repository <repository>  Git repository path. Init defaults to the current repository; serve uses explicit entry identities when omitted.
+  --data-dir <data-dir>      Local journal directory. Defaults to WORKLOG_DATA_DIR or the per-user application data directory.
+  --port <port>              Loopback port (default 47831). [default: 47831]
+  --no-open                  Print the URL without opening a browser, including repeat launches.
+  -?, -h, --help             Show help and usage information
+
+exit 1
+data directory created: no

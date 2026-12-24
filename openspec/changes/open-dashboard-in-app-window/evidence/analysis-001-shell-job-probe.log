@@ -1,0 +1,7 @@
+# Probe for ANALYSIS-001: does a program that the shell opens outlive the launcher?
+# Run on 2026-12-24, Windows build 26300. No window was opened.
+# The launcher is the packaged top-level worklog.exe in a disposable copy. cmd.exe stands in for the payload.
+# The payload runs a script that opens 'wscript.exe //B sleep.vbs' with UseShellExecute = true, as OpenWithShell does,
+# waits 3 seconds and ends. The probe then looks for the opened program by its process ID.
+direct: exit 0; shell-opened program running before the parent exit: True, after: True
+through launcher: exit 0; shell-opened program running before the parent exit: True, after: False

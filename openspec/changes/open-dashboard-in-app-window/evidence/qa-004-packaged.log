@@ -1,0 +1,36 @@
+== v0.5.0 runs, new payload launches again
+repeat exit=0; printed the running instance's port=True; stderr=''
+first still running=True; lock={ "pid": 30268, "port": 47954, "instance": "4da5c769991648129bf581fbb0e6d244" }
+stopped; listeners on 47954=0
+== new payload runs, v0.5.0 launches again
+repeat exit=0; printed the running instance's port=True; stderr=''
+first still running=True; lock={ "pid": 42092, "port": 47955, "instance": "ef71bd046e0d4596ac42d88df92d53a0", "window": false }
+open-external without a cookie: 401
+bootstrap: 400
+open-external on a windowless instance, authorized: 401 {"error":"Launch worklog dashboard to authorize this browser."}
+third-party-notices.txt: 200, 18111 chars, same as the repository file=True
+3rdpartylicenses.txt: 200
+stopped; listeners on 47955=0
+== icon
+<repo>\artifacts\qa-004\releases\worklog-0.5.0-win-x64\versions\0.5.0\worklog.exe: 8 of 8 images of worklog.ico found
+<repo>\artifacts\qa-004\releases\worklog-0.5.0-win-x64\worklog.exe: 0 of 8 images of worklog.ico found
+== Start menu override folder entries: 0; offered marker in package: False
+exit 0
+
+--- the first log's sign-in call failed with 400 (quoting in the QA script); repeated:
+== new payload runs (sign-in repeated)
+repeat exit=0; printed the running instance's port=True; stderr=''
+first still running=True; lock={ "pid": 33460, "port": 47956, "instance": "adec919ed3a14e5ca1555ae258dbc3aa", "window": false }
+open-external without a cookie: 401
+token length=64; bootstrap: 200 
+open-external on a windowless instance, authorized: 403 {"error":"This dashboard has no application window."}
+third-party-notices.txt: 200, 18111 chars, same as the repository file=True
+3rdpartylicenses.txt: 200
+stopped; listeners on 47956=0
+exit 0
+--- serve probe
+serve replied: {"result":{"protocolVersion":"2025-06-18","capabilities":{"l
+window modules loaded by serve: 0
+serve exit: 0
+extracted: Photino.Native.dll, WebView2Loader.dll
+direct: exit 0; background child running before parent exit: 1, after: 1

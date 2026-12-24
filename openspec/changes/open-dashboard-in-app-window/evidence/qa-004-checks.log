@@ -1,0 +1,111 @@
+# Full logs: artifacts/qa-004/logs/
+== restore
+  All projects are up-to-date for restore.
+restore exit 0
+== build
+    0 Warning(s)
+    0 Error(s)
+build exit 0
+== package
+exit 0
+== dotnet test, five full runs
+run 1: Passed!  - Failed:     0, Passed:   577, Skipped:     0, Total:   577, Duration: 54 s - WorkLog.Tests.dll (net10.0)
+run 2: Failed!  - Failed:     1, Passed:   576, Skipped:     0, Total:   577, Duration: 49 s - WorkLog.Tests.dll (net10.0)
+  Failed WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision [5 s]
+  Error Message:
+   Assert.False() Failure
+Expected: False
+Actual:   True
+  Stack Trace:
+     at WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision() in <repo>\tests\WorkLog.Tests\Dashboard\DashboardLiveCoordinatorTests.cs:line 708
+   at WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision() in <repo>\tests\WorkLog.Tests\Dashboard\DashboardLiveCoordinatorTests.cs:line 718
+   at WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision() in <repo>\tests\WorkLog.Tests\Dashboard\DashboardLiveCoordinatorTests.cs:line 718
+run 3: Passed!  - Failed:     0, Passed:   577, Skipped:     0, Total:   577, Duration: 54 s - WorkLog.Tests.dll (net10.0)
+run 4: Passed!  - Failed:     0, Passed:   577, Skipped:     0, Total:   577, Duration: 51 s - WorkLog.Tests.dll (net10.0)
+run 5: Passed!  - Failed:     0, Passed:   577, Skipped:     0, Total:   577, Duration: 55 s - WorkLog.Tests.dll (net10.0)
+== baseline 582dbbf, eight full runs (the DevInstallTests failures come from the disposable copy, which has no commit)
+run 1: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 56 s - WorkLog.Tests.dll (net10.0)
+run 2: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 1 m 2 s - WorkLog.Tests.dll (net10.0)
+run 3: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 1 m - WorkLog.Tests.dll (net10.0)
+run 4: Failed!  - Failed:    18, Passed:   482, Skipped:     0, Total:   500, Duration: 58 s - WorkLog.Tests.dll (net10.0)
+  Failed WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow [10 s]
+run 5: Failed!  - Failed:    19, Passed:   481, Skipped:     0, Total:   500, Duration: 1 m 9 s - WorkLog.Tests.dll (net10.0)
+  Failed WorkLog.Tests.Mcp.DigestContractTests.OptionalDigestFailureKeepsSavedLoggingAndStdoutProtocolUsable(fixtureLabel: "Claude Code protocol fixture") [8 s]
+  Failed WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.InjectedClockEnforcesFiftyMillisecondDebounceAndTwoHundredFiftyMillisecondMaximumAge [40 s]
+run 6: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 1 m 3 s - WorkLog.Tests.dll (net10.0)
+run 7: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 1 m 5 s - WorkLog.Tests.dll (net10.0)
+run 8: Failed!  - Failed:    17, Passed:   483, Skipped:     0, Total:   500, Duration: 59 s - WorkLog.Tests.dll (net10.0)
+  Failed WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow [10 s]
+  Error Message:
+   System.Threading.Tasks.TaskCanceledException : A task was canceled.
+  Stack Trace:
+     at WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.WaitUntil(Func`1 condition) in <repo>\artifacts\qa-004\baseline\tests\WorkLog.Tests\Dashboard\DashboardLiveCoordinatorTests.cs:line 1284
+   at WorkLog.Tests.Dashboard.DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow() in <repo>\artifacts\qa-004\baseline\tests\WorkLog.Tests\Dashboard\DashboardLiveCoordinatorTests.cs:line 180
+== dashboard unit
+ Test Files  45 passed (45)
+      Tests  575 passed (575)
+exit 0
+== e2e
+  ✘   8 e2e\c06-realtime.spec.ts:138:7 › C06 live transport acceptance › raises the Reconnecting and Updates paused bars only when updates really are unavailable, and Retry recovers (24.9s)
+  1 failed
+  60 passed (5.2m)
+exit 1
+== e2e-run2
+  61 passed (4.6m)
+exit 0
+== e2e-c06-new
+  5 passed (1.1m)
+exit 0
+== e2e-c06-v050
+  5 passed (1.2m)
+exit 0
+== c06 failure in the first run
+  1) e2e\c06-realtime.spec.ts:138:7 › C06 live transport acceptance › raises the Reconnecting and Updates paused bars only when updates really are unavailable, and Retry recovers 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-testid=\'live-announcer\']')
+    Expected substring: "Live"
+    Received string:    ""
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-testid=\'live-announcer\']') with timeout 15000ms
+      - waiting for locator('[data-testid=\'live-announcer\']')
+        33 × locator resolved to <div role="status" aria-live="polite" class="visually-hidden" _ngcontent-ng-c4259243645="" data-testid="live-announcer"></div>
+           - unexpected value ""
+
+== updates-only
+BOOTSTRAP PASSED: self-contained launcher/version, MCP protocol/EOF, offline status. Artifacts: <repo>\artifacts\update-smoke\4b006bb6efd3404ca860ac7f49817cfe
+exit 0
+== update fixtures started from Git Bash (not the documented way)
+Unhandled exception. System.IO.IOException: Hidden console fixture failed; report: <repo>\artifacts\launcher-smoke\68308198fc024147bc202a75d704d705\console-controller.json
+exit 1
+== update fixtures from PowerShell
+LAUNCHER PASSED: exact argv/cwd/environment, concurrent byte streams/backpressure/EOF/stderr/exit, isolated CTRL+C and nested-job refusal. Artifacts: <repo>\artifacts\launcher-smoke\ff12e76e823e4a19ba327c363d588e05
+MIXED-VERSION PASSED: original PID/stream survived, new version adopted, retries/starts/cursors/settings/status/rollback/recovery/retention and launcher lifetime verified. Artifacts: <repo>\artifacts\update-smoke\044d9ebd7d5e4eed9184c2407e6b79e9
+exit 0
+== package file list: release v0.5.0 vs this package
+identical
+INSTALL.md
+README.md
+current.json
+launcher.json
+versions/0.5.0/INSTALL.md
+versions/0.5.0/README.md
+versions/0.5.0/release.json
+versions/0.5.0/worklog.exe
+versions/0.5.0/worklog.pdb
+worklog.exe
+== format, verify only, whitespace on changed or new lines
+distinct 618 on changed or new lines 10
+src/WorkLog/Cli/DashboardCommand.cs 17 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 76 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 92 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 114 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 115 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 120 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 232 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 275 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 276 WHITESPACE
+src/WorkLog/Dashboard/DashboardHost.cs 301 WHITESPACE

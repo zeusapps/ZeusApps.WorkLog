@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 08:44
-- Stage: 3. Review; the final review runs: QA 4 (everything that needs no window) and Analysis 1
+- Updated (UTC): 2026-12-24 09:26
+- Stage: 4. Triage done for QA 4 and Analysis 1; back in 2. Build: Build 6 runs, fix round 1
 - Target: baseline `582dbbf`, identity `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` over all changed paths outside `openspec/`
-- Waiting for the user: whether QA may open the real window for the final review. The missing-runtime question is answered
-- Next: triage the reports of QA 4 and Analysis 1. QA's visible checks (tasks 2.1, 3.1, 3.2, 3.3, 4.2, recheck of QA-002) run as a separate QA run after the user allows them. After this change is merged: roadmap step 8
+- Waiting for the user: (1) whether QA may open the real window for the final review; (2) confirmation of the design lines listed in History under this time
+- Next: check the Build 6 handoff; then QA rechecks the fixed findings together with the visible checks, after the user allows the window, and the code analyzer rechecks ANALYSIS-001. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -47,19 +47,33 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | 2026-12-23 23:04 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | 2026-12-23 23:24 | partial | handoff in History; logs `artifacts/trial-window/b4-*` | none |
 | Build 5 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 2.7 and a README link to the notices | `582dbbf` + `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` | 2026-12-24 08:42 | 2026-12-24 08:44 | handed off | handoff in History; logs `artifacts/trial-window/b5-*` | none |
-| QA 4 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, the part with no window: all tasks and scenarios, full validation of task 4.3 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | | running | [qa-004.md](qa-004.md) | QA-061-080 |
-| Analysis 1 | code-analyzer | Claude Code 2.1.357 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | | running | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020 |
+| QA 4 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, the part with no window: all tasks and scenarios, full validation of task 4.3 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | 2026-12-24 09:26 | handed off | [qa-004.md](qa-004.md); `evidence/qa-004-*` | QA-061-080 |
+| Analysis 1 | code-analyzer | Claude Code 2.1.357 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | 2026-12-24 09:05 | handed off | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
+| Build 6 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1: ANALYSIS-001, 003, 005, 006, 007, 008, 009; QA-061, 062, 064 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 09:26 | | running | | none |
 
 ## Findings
 
-Open 1 · deferred 0 · verified 0 · dismissed 1 · duplicate 0
+Open 12 · deferred 1 · verified 0 · dismissed 2 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANALYSIS-001 | [Analysis 1](analysis-001.md) | 3.1, "Navigation out of the application window" | critical | Yes: closing the window can end the user's browser | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1, add-on `steady-state` | suggestion | No | open: a hypothesis, measured in the window run | QA, window run | pending |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | 4.2 | suggestion | No | dismissed: the job protects the desktop when the check itself is stopped by force | none | PM decision, recorded in History |
+| ANALYSIS-005 | [Analysis 1](analysis-001.md) | 3.1, 2.3 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-006 | [Analysis 1](analysis-001.md) | 2.3, 3.4 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-007 | [Analysis 1](analysis-001.md) | 2.5 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-008 | [Analysis 1](analysis-001.md) | 2.1, 3.3 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
+| ANALYSIS-009 | [Analysis 1](analysis-001.md) | 2.3, 3.1, 3.4 | suggestion | No | fix-assigned (round 1) for the fake window; the three older installation fixtures are deferred | Build 6 | pending |
+| QA-061 | [QA 4](qa-004.md) | 3.4, design "Migration Plan" | warning | Yes, until the limit is documented and the migration plan corrected | fix-assigned (round 1): document the limit; the design line waits for the user's confirmation | Build 6, PM | pending |
+| QA-062 | [QA 4](qa-004.md) | "Start menu entry", 2.4 | suggestion | No | fix-assigned (round 1): one sentence of known limit | Build 6 | pending |
+| QA-063 | [QA 4](qa-004.md) | 2.2, "Placement restored" | suggestion | No | open: checked in the window run | QA, window run | pending |
+| QA-064 | [QA 4](qa-004.md) | 4.1 | suggestion | No | fix-assigned (round 1) | Build 6 | pending |
 | QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | awaiting-verification | Build 3 | pending |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 
-The trial review QA 1 ran. The final review has not run yet.
+The final review ran without the visible checks: QA 4 and Analysis 1. The window run has not run yet.
 
 ## History
 
@@ -167,10 +181,22 @@ The trial review QA 1 ran. The final review has not run yet.
 - Build 5, not verified: the real message box, and a machine without the runtime. The notices link in the README does not resolve inside the package, which does not hold that file; the dashboard serves the notices.
 - The package under `artifacts/trial-window/build4/` predates Build 5. QA packages again before any packaged check.
 - Final review started without the visible checks, because the user has not yet allowed them. They run as a separate QA run on the same target after the user's word.
+### 2026-12-24 09:26 · QA 4 and Analysis 1 triaged, Build 6 assigned
+
+- Both reports cover the identity `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859`, the same before and after each run. The PM searched the new reports and evidence for a cookie or a connect link and found none.
+- QA 4: locked restore, Release build with no warnings, dashboard unit tests 575 of 575, package with the release's file list, the packaged checks with no window, the update fixtures and the mixed-version check passed. Browser suites: 60 of 61, then 61 of 61. `dotnet test`: four clean runs of five.
+- Unsteady tests, none caused by this change by QA's and the analyzer's evidence: `InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow` (fails on baseline too; a race in the test), one failure of a `SlowOpenSpecSource` test, one failure of `c06-realtime.spec.ts:138`. They go to the follow-up list at acceptance. The `OpenExternalTests` failure did not recur in QA's runs or in the analyzer's 51 runs.
+- ANALYSIS-001: fix. The developer tries a start of the address through the running Explorer and proves it with the analyzer's probe. If no route works, the PM asks the user.
+- ANALYSIS-004: dismissed. The PM keeps the job in the window check, because it closes the window when the check is stopped by force.
+- QA-061: the PM chooses the documented limit over an entry that works with older payloads. An entry without the option would start a hidden server on an old payload, which is worse than a start that does nothing. A rollback to the version before the window is rare.
+- ANALYSIS-002 and QA-063 are source observations that only a real window can confirm. They join the window run.
+- Design lines that wait for the user's confirmation: the migration plan says that after a rollback to a version without the window the entry does nothing (QA-061); outside addresses are started outside the launcher's job (ANALYSIS-001, after the route is proven); and the lines noted earlier: the 5-second wait of a repeat launch, the application ID, the notices, no launch directory from the entry, the known limits.
+- Build 6 assigned: fix round 1. No window, message box or browser is opened.
 
 ## Follow-ups
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-009 (part) | The three older copies of the installation fixture move to `FakeInstallation` | at acceptance: `docs/follow-ups.md` |
 
 ## Completion
 
