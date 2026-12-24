@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 08:42
-- Stage: 2. Build; Build 5 runs (task 2.7 and the README link to the notices). The final review follows it
-- Target: baseline `582dbbf`, identity after group 4 `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` over the paths of the Build 4 assignment; Build 5 adds to it
+- Updated (UTC): 2026-12-24 08:44
+- Stage: 3. Review; the final review runs: QA 4 (everything that needs no window) and Analysis 1
+- Target: baseline `582dbbf`, identity `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` over all changed paths outside `openspec/`
 - Waiting for the user: whether QA may open the real window for the final review. The missing-runtime question is answered
-- Next: check the Build 5 handoff, then the final review by QA and the code analyzer on the stable target; QA's visible checks only after the user allows them. After this change is merged: roadmap step 8
+- Next: triage the reports of QA 4 and Analysis 1. QA's visible checks (tasks 2.1, 3.1, 3.2, 3.3, 4.2, recheck of QA-002) run as a separate QA run after the user allows them. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -46,7 +46,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | 2026-12-23 22:50 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | 2026-12-23 23:04 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | 2026-12-23 23:24 | partial | handoff in History; logs `artifacts/trial-window/b4-*` | none |
-| Build 5 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 2.7 and a README link to the notices | `582dbbf` + `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` | 2026-12-24 08:42 | | running | | none |
+| Build 5 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 2.7 and a README link to the notices | `582dbbf` + `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` | 2026-12-24 08:42 | 2026-12-24 08:44 | handed off | handoff in History; logs `artifacts/trial-window/b5-*` | none |
+| QA 4 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, the part with no window: all tasks and scenarios, full validation of task 4.3 | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | | running | [qa-004.md](qa-004.md) | QA-061-080 |
+| Analysis 1 | code-analyzer | Claude Code 2.1.357 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `582dbbf` + `files=52 diff=3d777bdaa7d4 untracked=30/17ae4693f859` | 2026-12-24 08:44 | | running | [analysis-001.md](analysis-001.md) | ANALYSIS-001-020 |
 
 ## Findings
 
@@ -158,6 +160,13 @@ The trial review QA 1 ran. The final review has not run yet.
 - The user chose the message for a start from the Start menu entry without the web view runtime. The PM revised the planning files: the launch-modes requirement now speaks of a launch from a terminal, the Start menu entry requirement has a new scenario, design decision 6 has the entry's behavior, and task 2.7 is new. Strict validation passes.
 - Correction: two finding rows had been copied into the Runs table by mistake. The PM removed them there; the Findings table is unchanged.
 - Build 5 assigned: task 2.7 and a README link to the notices. No window, message box or browser is opened.
+### 2026-12-24 08:44 · Build 5 handed off, final review started
+
+- Build 5: task 2.7 and the README link to the notices are built. The PM checked: the identity matches, `b5-test.log` shows 577 of 577 passed in one run, `b5-build.log` shows no warnings. No window, message box or browser was opened.
+- Build 5: the start from the entry without the runtime uses the failed-start path and exits with 1. It shows the message also when a dashboard already runs for the data directory, and does not open the browser on it. The PM accepts this: it follows design decision 6 as written.
+- Build 5, not verified: the real message box, and a machine without the runtime. The notices link in the README does not resolve inside the package, which does not hold that file; the dashboard serves the notices.
+- The package under `artifacts/trial-window/build4/` predates Build 5. QA packages again before any packaged check.
+- Final review started without the visible checks, because the user has not yet allowed them. They run as a separate QA run on the same target after the user's word.
 
 ## Follow-ups
 | ID | What | Moved to |
