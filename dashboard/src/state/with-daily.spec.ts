@@ -5,6 +5,7 @@ import type { DailyDigest } from "../models";
 import { AppStore } from "./app-store";
 import { seed, setNow } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
+import { dailyRouter, seedDaily, todayStart } from "../daily-fixtures.testing";
 
 const digest = (day: string | null): DailyDigest => ({ day, previousDay: null, nextDay: null, items: [], today: [] });
 
@@ -58,6 +59,10 @@ describe("withDaily", () => {
     expect(bodies).toEqual([{ before: "2026-11-15T00:00:00.000Z", timezone: "UTC", repositories: ["a"], day: "2026-11-10" }]);
     expect(store.dailyData()?.digest.day).toBe("2026-11-14");
     expect(store.dailyLoading()).toBe(false);
+    // Without a selected day the body names none.
+    seed({ dailyDay: null, selectedRepos: [] });
+    await store.loadDaily();
+    expect(bodies[1]).toEqual({ before: "2026-11-15T00:00:00.000Z", timezone: "UTC", repositories: [] });
   });
 
   it("lets the newest load win: a superseded load publishes nothing and fails", async () => {
@@ -141,6 +146,8 @@ describe("withDaily", () => {
 
   it("normalizes and restores the remembered format and links choice", () => {
     const { store } = setup();
+    expect(store.dailyFormat()).toBe("text");
+    expect(store.dailyLinks()).toBe(false);
     store.setDailyFormat("html");
     expect(store.dailyFormat()).toBe("text");
     store.setDailyFormat("markdown");
@@ -163,5 +170,18 @@ describe("withDaily", () => {
     expect(await store.refreshDaily()).toBe(true);
     expect(await store.guardedDaily()).toBe(true);
     expect(bodies).toHaveLength(2);
+  });
+});
+
+describe("Daily view navigation", () => {
+  it("asks for the new day's digest after the date rolls over", async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: dailyRouter() }] });
+    const { calls } = seedDaily();
+    seed({ view: "daily" });
+    await TestBed.inject(AppStore).loadDaily();
+    setNow(() => new Date("2026-10-29T08:00:00Z"));
+    await TestBed.inject(AppStore).loadDaily();
+    const bodies = calls.filter((c) => c.path === "/api/daily").map((c) => c.body.before);
+    expect(bodies).toEqual([todayStart, "2026-10-29T00:00:00.000Z"]);
   });
 });

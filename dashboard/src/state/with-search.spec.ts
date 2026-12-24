@@ -4,6 +4,7 @@ import { AppStore } from "./app-store";
 import { seed } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 import type { SearchResults } from "../models";
+import { journalStore, stubLive, holdFirst } from "../journal-server.testing";
 
 const results: SearchResults = { matches: [], limitReached: false, unavailable: [] };
 const response = () => Response.json(results);
@@ -120,6 +121,7 @@ describe("withSearch", () => {
     expect(await pending).toBe(false);
     expect(report).toHaveBeenCalledTimes(1);
     expect(store.searchResults()).toBeNull();
+    expect(TestBed.inject(LiveSyncService).unauthorized()).toBe(true);
   });
 
   it("registers exactly the existing search shell slot and runs it only for a nonblank query", async () => {
@@ -156,4 +158,24 @@ describe("withSearch", () => {
     await pending;
     expect(store.searchResults()).toBeNull();
   });
+});
+
+describe("a search superseded during live updates", () => {
+  it("sets the authorization state for a superseded search when the replacement is unauthorized", async () => {
+      const { store } = journalStore();
+      store.setReady(true);
+      stubLive();
+      store.setSearchText("needle");
+      const held = holdFirst("/api/search", () => Response.json({ error: "Unauthorized." }, { status: 401 }));
+
+      const superseded = store.search();
+      await vi.waitFor(() => expect(held.requests()).toBe(1));
+      store.setSearchText("replacement");
+      const newer = store.search();
+      held.release(Response.json({ matches: [], limitReached: false, unavailable: [] }));
+
+      expect(await newer).toBe(false);
+      expect(await superseded).toBe(false);
+      expect(TestBed.inject(LiveSyncService).unauthorized()).toBe(true);
+    });
 });

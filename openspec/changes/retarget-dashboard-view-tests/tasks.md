@@ -31,4 +31,4 @@
 
 ## 7. Final validation
 
-- [ ] 7.1 Run the full validation on the final tree: restore, Release build with no warnings, `dotnet test`, the dashboard unit tests, and both browser suites once. Verify all pass and the browser suites are unchanged in `git diff`.
+- [x] 7.1 Run the full validation on the final tree: restore, Release build with no warnings, `dotnet test`, the dashboard unit tests, and both browser suites once. Verify all pass and the browser suites are unchanged in `git diff`.

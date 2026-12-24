@@ -1,0 +1,4 @@
+QA-001 break: a preference save added after current.evaluateHistory() in state/with-time-refresh.ts (scratch copy), with-ongoing-data.spec.ts:
+      Tests  2 failed | 10 passed (12)
+     × expires an Ongoing card exactly seven days after its last recorded instant without REST reads
+     × schedules quiet state by selected-zone calendar day and keeps explicit History dates unchanged

@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Change, ChangeActivity } from "../models";
 import { AppStore } from "./app-store";
-import { seed, seedLiveSnapshot } from "./app-store.testing";
+import { seedLiveSnapshot } from "./app-store.testing";
 import { LiveSyncService } from "./live-sync";
 
 const record = (change: string): ChangeActivity => ({
@@ -15,8 +15,10 @@ const record = (change: string): ChangeActivity => ({
 
 function setup() {
   const requests: unknown[] = [];
+  const paths: string[] = [];
   let reply: ChangeActivity[] | Error = [record("a")];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (_path, options) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (path, options) => {
+    paths.push(String(path));
     requests.push(JSON.parse(String((options as RequestInit).body)));
     if (reply instanceof Error) return Response.json({ error: reply.message }, { status: 500 });
     return Response.json(reply);
@@ -28,6 +30,7 @@ function setup() {
     store,
     report,
     requests,
+    paths,
     fail: (message: string) => { reply = new Error(message); },
     serve: (list: ChangeActivity[]) => { reply = list; },
   };
@@ -40,10 +43,11 @@ afterEach(() => {
 
 describe("withActivity", () => {
   it("loads the activity of the selected repositories once per journal snapshot and selection", async () => {
-    const { store, requests } = setup();
+    const { store, requests, paths } = setup();
     expect(store.activityReady()).toBe(false);
     expect(await store.loadActivity()).toBe(true);
     expect(requests).toEqual([{ repositories: [] }]);
+    expect(paths).toEqual(["/api/activity/changes"]);
     expect(store.activity().map((a) => a.change)).toEqual(["a"]);
     expect(store.activityScope()).toBe("[]");
     expect(store.activityReady()).toBe(true);

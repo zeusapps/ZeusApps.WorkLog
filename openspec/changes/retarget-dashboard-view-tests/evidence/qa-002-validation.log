@@ -1,0 +1,22 @@
+Unit tests, type check and Release build on the checkout; all on Windows.
+dotnet build -c Release --no-restore: 0 warnings, 0 errors
+run 1: Tests  563 passed (563)
+run 1: Duration  13.53s
+run 2: Tests  563 passed (563)
+run 2: Duration  11.64s
+run 3: Tests  563 passed (563)
+run 3: Duration  10.66s
+tsc -p tsconfig.spec.json --noEmit: exit 0
+
+Timing, alternated, same session (wall in tenths of a second; load = CPU percent before the run, from the other review):
+run 1 base rc=0 wall=527ds load_before=70 |  Tests 575 passed (575)  Duration 28.96s 
+run 1 cur2 rc=0 wall=254ds load_before=74 |  Tests 563 passed (563)  Duration 11.13s 
+run 2 base rc=0 wall=270ds load_before=70 |  Tests 575 passed (575)  Duration 14.38s 
+run 2 cur2 rc=0 wall=220ds load_before=67 |  Tests 563 passed (563)  Duration 9.69s 
+run 3 base rc=0 wall=236ds load_before=50 |  Tests 575 passed (575)  Duration 12.99s 
+run 3 cur2 rc=0 wall=197ds load_before=76 |  Tests 563 passed (563)  Duration 8.67s 
+
+Names check:
+base 575 cur 563 nonpass 0
+root 237 11
+matched 224 missing 13

@@ -8,6 +8,10 @@ import { AppStore } from "./app-store";
 import { LiveSyncHost, LiveSyncService, reconnectingGraceMs } from "./live-sync";
 import { REFRESH_JOBS, RefreshJobDeclaration, refreshJobs } from "./refresh-jobs";
 import { DASHBOARD_CLOCK } from "./with-clock";
+import { Router } from "@angular/router";
+import { routerStub } from "../mount.testing";
+import { catalog, stubLoaders, fakeLive } from "../live-fixtures.testing";
+import { seed } from "./app-store.testing";
 
 const snapshot = (patch: Partial<RevisionSnapshot> = {}): RevisionSnapshot => ({
   instance: "i", catalog: 1, documents: 1, journal: 1, digests: 1, reads: 1, dirty: [], ...patch,
@@ -397,5 +401,107 @@ describe("LiveSyncService status", () => {
     TestBed.tick();
     expect(sync.liveAnnouncement()).toBe("Live");
     expect(sync.liveBarVisible()).toBe(false);
+  });
+});
+
+describe("connecting and hidden-tab states (DEV-044, DEV-045)", () => {
+  function setup() {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: routerStub("/ongoing") }] });
+    const store = TestBed.inject(AppStore);
+    seed({ catalog: catalog });
+    store.setReady(true);
+    return { store };
+  }
+
+  it("keeps a first snapshot that arrives while the tab is hidden pending without pausing, then reconciles to Live", async () => {
+    setup();
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const live = {
+      stop: async () => {},
+      markReconciling: vi.fn(),
+      markReconciled: () => TestBed.inject(LiveSyncService).setLiveStatus("live"),
+      markDeferred: vi.fn(),
+      markPaused: vi.fn(() => TestBed.inject(LiveSyncService).setLiveStatus("paused")),
+    };
+    TestBed.inject(LiveSyncService).liveConnection = live as never;
+    const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
+    const success = await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false);
+    expect(success).toBe(false);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending().length).toBeGreaterThan(0);
+    // The same revision again (a checkpoint) while still hidden is also only deferred.
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...snapshot, journal: 6 });
+    expect(live.markPaused).not.toHaveBeenCalled();
+    expect(live.markReconciling).not.toHaveBeenCalled();
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("connecting");
+
+    // The tab becomes visible: the pending work reconciles and Live is shown.
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    stubLoaders();
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot({ ...snapshot, journal: 6 }, false)).toBe(true);
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
+  });
+
+  it("is not Live while a newer revision waits for a hidden tab, and reconciles after it becomes visible (ANALYSIS-781)", async () => {
+    setup();
+    stubLoaders();
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive();
+    const first = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
+    await TestBed.inject(LiveSyncService).receiveRevision(first);
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
+
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...first, journal: 6 });
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("connecting");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toContain("journal");
+
+    hidden.mockReturnValue(false);
+    await TestBed.inject(LiveSyncService).receiveRevision({ ...first, journal: 6 });
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
+  });
+
+  it("does not pause when window focus resumes before the visibility change (ANALYSIS-781)", async () => {
+    setup();
+    stubLoaders();
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive();
+    const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    hidden.mockReturnValue(false);
+    // Focus arrives first: the apply is not marked forced by visibilitychange yet.
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(true);
+    expect(TestBed.inject(LiveSyncService).liveStatus()).toBe("live");
+  });
+});
+
+describe("presented status details", () => {
+  function setup() {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: routerStub("/ongoing") }] });
+    const store = TestBed.inject(AppStore);
+    seed({ catalog: catalog });
+    store.setReady(true);
+    return { store };
+  }
+
+  it("retries a failed refresh on the first visible apply after a deferral, whichever event comes first", async () => {
+    setup();
+    stubLoaders();
+    TestBed.inject(LiveSyncService).liveConnection = fakeLive();
+    let fail = true;
+    vi.spyOn(TestBed.inject(AppStore), "loadOngoing").mockImplementation(async () => !fail);
+    const snapshot = { instance: "i", catalog: 1, documents: 1, journal: 5, digests: 1, reads: 1, dirty: [] };
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(false);
+    expect(TestBed.inject(LiveSyncService)["deferredWhileHidden"]).toBe(true);
+    hidden.mockReturnValue(false);
+    fail = false;
+    expect(await TestBed.inject(LiveSyncService).applyRevisionSnapshot(snapshot, false)).toBe(true);
+    expect(TestBed.inject(LiveSyncService).revisionTracker.pending()).toEqual([]);
   });
 });

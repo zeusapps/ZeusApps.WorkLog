@@ -1,163 +1,52 @@
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
-import { Subject } from "rxjs";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { DashboardShell } from "./components/dashboard-shell";
-import { By } from "@angular/platform-browser";
-import { seed, seedLiveSnapshot, setNow, seedCoordinatorDataLoaded } from "./state/app-store.testing";
-import { AppStore } from "./state/app-store";
-import { DailyView } from "./views/daily-view";
-import { LiveSyncService } from "./state/live-sync";
-import type { Catalog, Change, ChangeActivity, DailyDigest, DailyItem, Entry, Row, Ticket } from "./models";
-import { primeLiveRevision, sendRevision } from "./app-live-test-helpers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dailyRouter, dep1240, digest, entry, hoursAgo, item, lines, repo, seedDaily, type DailyOptions } from "../daily-fixtures.testing";
+import type { DailyDigest } from "../models";
+import { AppStore } from "../state/app-store";
+import { seed } from "../state/app-store.testing";
+import { DailyView } from "./daily-view";
 
-const repo = "github.com/acme/api";
-const now = new Date("2026-10-28T12:00:00Z");
-const todayStart = "2026-10-28T00:00:00.000Z";
-const daysAgo = (days: number) => new Date(now.getTime() - days * 86400000).toISOString();
-const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3600000).toISOString();
-const dep1232: Ticket = { provider: "jira", scope: "acme.atlassian.net", id: "DEP-1232" };
-const dep1240: Ticket = { provider: "jira", scope: "acme.atlassian.net", id: "DEP-1240" };
-
-const change = (name: string, completed: number | null, total: number | null): Change => ({
-  sourceId: "s", name, directoryName: name, variant: "v-" + name, archived: false, archivedOn: null, repositories: [repo],
-  documents: [{ path: "design.md", label: "design", fingerprint: "1:1" }], completedTasks: completed, totalTasks: total, error: null,
-});
-const activity = (name: string, lastAt: string): ChangeActivity => ({ repository: repo, change: name, firstAt: daysAgo(30), lastAt, lastStatus: "in_progress" });
-const row = (id: string, title: string, tickets: Ticket[], lastAt: string): Row => ({
-  id, repository: repo, title, status: "in_progress", firstAt: daysAgo(3), startedAt: null, lastAt, elapsedSeconds: 0,
-  activityDates: [], completionDates: [], resumedDates: [], changes: [], tickets, observationCount: 1, visibleCount: 1, clippedStart: false,
-});
-const entry = (id: string, occurredAt: string, summary: string | null, extra: Partial<Entry> = {}): Entry => ({
-  id, repository: repo, change: null, status: "in_progress", summary, occurredAt, agent: "claude", branch: null, tickets: [], extractedTicketId: null, ...extra,
-});
-const item = (id: string, title: string, tickets: Ticket[], status: string, primary: Entry, extra: Partial<DailyItem> = {}): DailyItem => ({
-  id, title, repository: repo, tickets, changes: [], status, primary, others: [], ...extra,
-});
-
-const yesterdayItems = [
-  item("r", "DEP-1232", [dep1232], "done", entry("r1", "2026-10-22T15:00:00Z", "Retry policy for export jobs merged", { status: "done" }), {
-    changes: ["retry-policy"],
-    others: [entry("r0", "2026-10-22T10:00:00Z", "Started the retry work", { status: "started" })],
-  }),
-  item("w", "add-work-dashboard", [], "in_progress", entry("w1", "2026-10-22T12:00:00Z", "Review comments edit/delete"), { changes: ["add-work-dashboard"] }),
-  item("adhoc:a", "Tried a spike", [], "in_progress", entry("a", "2026-10-22T09:00:00Z", "Tried a spike")),
-];
-const digest = (extra: Partial<DailyDigest> = {}): DailyDigest => ({
-  day: "2026-10-22",
-  previousDay: "2026-10-21",
-  nextDay: null,
-  items: yesterdayItems,
-  today: [
-    item("exp-identity", "DEP-1240", [dep1240], "in_progress", entry("x1", hoursAgo(2), "Export retries wired to the job scheduler; load test remains"), {
-      others: [entry("x0", hoursAgo(5), "Wrote the scheduler hook")],
-    }),
-  ],
-  ...extra,
-});
-
-interface Call {
-  path: string;
-  method: string;
-  body: any;
-}
-function setup(options: { daily?: DailyDigest; query?: Record<string, string>; fail?: number } = {}) {
-  const calls: Call[] = [];
-  const events = new Subject<unknown>();
-  const router = {
-    events,
-    url: "/daily",
-    navigate: vi.fn().mockResolvedValue(true),
-    parseUrl: () => ({ root: { children: { primary: { segments: [{ path: "daily" }] } } }, queryParams: options.query ?? {} }),
-  };
-  TestBed.configureTestingModule({ imports: [DashboardShell], providers: [{ provide: Router, useValue: router }] });
-  const fixture = TestBed.createComponent(DashboardShell);
-  const app = fixture.componentInstance;
-  setNow(() => now);
-  const catalog = {
-    repositories: [{ id: repo, label: "api" }], sources: [{ id: "s", repositories: [repo], location: "project", error: null }],
-    changes: [change("add-work-dashboard", 2, 9), change("quiet-one", 0, 9), change("idea", 0, 9), change("export-retries", 0, 9)],
-    launchRepository: null, revision: "1", notices: [], journalSnapshot: 3,
-  } as Catalog;
-  const served = { catalog };
-  seed({ catalog: catalog });
-  app.store.setReady(true);
-  seed({ activityScope: "[]" });
-  seed({ activity: [activity("add-work-dashboard", daysAgo(1)), activity("quiet-one", daysAgo(20))] });
-  seed({ ongoing: [row("exp-identity", "DEP-1240", [dep1240], hoursAgo(2))], ongoingScope: "[]" });
-  seedCoordinatorDataLoaded();
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const path = String(input);
-    calls.push({ path, method: init?.method ?? "GET", body: init?.body ? JSON.parse(init.body as string) : undefined });
-    if (path === "/api/state") return new Response(null, { status: 204 });
-    if (path === "/api/catalog") return Response.json(served.catalog);
-    if (path === "/api/daily") {
-      if (options.fail) return Response.json({ error: "day must be earlier than the current local date." }, { status: options.fail });
-      return Response.json(options.daily ?? digest());
-    }
-    if (path === "/api/timeline") return Response.json({ snapshot: 7, rows: [], total: 0, nextOffset: null, insights: { longestSpans: [], completions: [], subsequentWork: [], days: [] } });
-    if (path === "/api/ongoing/unlinked") return Response.json({ snapshot: 7, entries: [], truncated: false });
-    throw new Error("Unexpected request: " + path);
-  });
-  return { app, fixture, calls, router, events, served, element: fixture.nativeElement as HTMLElement };
+function setup(options: DailyOptions = {}) {
+  const router = dailyRouter(options);
+  TestBed.configureTestingModule({ imports: [DailyView], providers: [{ provide: Router, useValue: router }] });
+  const fixture = TestBed.createComponent(DailyView);
+  const { calls, served, store } = seedDaily(options);
+  return { fixture, view: fixture.componentInstance, calls, router, served, store, element: fixture.nativeElement as HTMLElement };
 }
 afterEach(() => {
+  Reflect.deleteProperty(navigator, "clipboard");
   vi.useRealTimers();
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
 });
 
-const saves = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.path === "/api/state");
-const lines = (element: HTMLElement, section: string) =>
-  Array.from(element.querySelectorAll(`[data-testid="${section}"] .daily-line`)).map((l) => l.querySelector(".daily-title")!.textContent!.trim());
-/** The Daily view of a rendered shell; its derived lines and copy actions live here. */
-const dailyView = (fixture: ComponentFixture<DashboardShell>) => fixture.debugElement.query(By.directive(DailyView)).componentInstance as DailyView;
-const flush = () => new Promise((resolve) => setTimeout(resolve));
-
 describe("Daily view rendering and loading", () => {
-  it("requests the digest with the start of today, the zone, the selection, and no day by default", async () => {
-    const { app, calls, fixture } = setup();
-    seed({ view: "daily" });
-    await TestBed.inject(AppStore).loadDaily();
-    expect(calls.find((c) => c.path === "/api/daily")!.body).toEqual({ before: todayStart, timezone: "UTC", repositories: [] });
-    fixture.destroy();
-  });
-
   it("shows a loading state and does not copy until the Ongoing rows for the selection have loaded", async () => {
-    const { app, fixture, element } = setup();
+    const { store, fixture, element, view } = setup();
     seed({ ongoingScope: null });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
-    expect(dailyView(fixture).todayView()).toBeNull();
+    expect(view.todayView()).toBeNull();
     expect(element.querySelector('[data-testid="daily-today"]')!.textContent).toContain("Reading today's work");
     const blockers = element.querySelector('[data-testid="daily-blockers"]')!;
     expect(blockers.textContent).toContain("Reading today's work");
     expect(blockers.textContent).not.toContain("No blockers recorded");
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(true);
-    await app.store.loadOngoing();
+    await store.loadOngoing();
     fixture.detectChanges();
-    expect(dailyView(fixture).todayView()).not.toBeNull();
+    expect(view.todayView()).not.toBeNull();
     expect(element.querySelector<HTMLButtonElement>('[data-testid="copy-daily"]')!.disabled).toBe(false);
     // A different selection is not covered by what has loaded.
     seed({ selectedRepos: [repo] });
     fixture.detectChanges();
-    expect(dailyView(fixture).todayView()).toBeNull();
-    fixture.destroy();
-  });
-
-  it("sends the selected day and the repository selection", async () => {
-    const { app, calls, fixture } = setup();
-    seed({ view: "daily" });
-    seed({ dailyDay: "2026-10-20" });
-    seed({ selectedRepos: [repo] });
-    await TestBed.inject(AppStore).loadDaily();
-    expect(calls.find((c) => c.path === "/api/daily")!.body).toEqual({ before: todayStart, timezone: "UTC", repositories: [repo], day: "2026-10-20" });
+    expect(view.todayView()).toBeNull();
     fixture.destroy();
   });
 
   it("renders Today from the board first, then Yesterday in the server order, then Blockers", async () => {
-    const { app, fixture, element } = setup();
+    const { fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -174,7 +63,7 @@ describe("Daily view rendering and loading", () => {
   });
 
   it("shows today's status and summary on a Today line, the others collapsed, and only the title for a card with nothing today", async () => {
-    const { app, fixture, element } = setup();
+    const { fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -190,7 +79,7 @@ describe("Daily view rendering and loading", () => {
   });
 
   it("collapses other observations of a Yesterday line and shows an unlinked line by its summary only", async () => {
-    const { app, fixture, element } = setup();
+    const { fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -205,7 +94,7 @@ describe("Daily view rendering and loading", () => {
   });
 
   it("states that no earlier work exists and still shows Today", async () => {
-    const { app, fixture, element } = setup({ daily: digest({ day: null, previousDay: null, nextDay: null, items: [] }) });
+    const { fixture, element } = setup({ daily: digest({ day: null, previousDay: null, nextDay: null, items: [] }) });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -216,7 +105,7 @@ describe("Daily view rendering and loading", () => {
   });
 
   it("lists Today in the saved priority order", async () => {
-    const { app, fixture, element } = setup();
+    const { fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     seed({ boardOrder: ["change:" + repo + "/add-work-dashboard", "ticket:exp-identity"] });
@@ -229,7 +118,7 @@ describe("Daily view rendering and loading", () => {
   });
 
   it("identifies the repository of each line", async () => {
-    const { app, fixture, element } = setup();
+    const { fixture, element } = setup();
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -240,7 +129,7 @@ describe("Daily view rendering and loading", () => {
 
 describe("Daily view navigation", () => {
   it("steps to the previous and next recorded days through the URL", async () => {
-    const { app, fixture, element, router } = setup({ daily: digest({ nextDay: "2026-10-23" }) });
+    const { fixture, element, router } = setup({ daily: digest({ nextDay: "2026-10-23" }) });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
@@ -253,131 +142,12 @@ describe("Daily view navigation", () => {
   });
 
   it("disables stepping where no neighbouring recorded day exists", async () => {
-    const { app, fixture, element } = setup({ daily: digest({ previousDay: null }) });
+    const { fixture, element } = setup({ daily: digest({ previousDay: null }) });
     seed({ view: "daily" });
     await TestBed.inject(AppStore).loadDaily();
     fixture.detectChanges();
     expect((element.querySelector('[data-testid="daily-previous"]') as HTMLButtonElement).disabled).toBe(true);
     expect((element.querySelector('[data-testid="daily-next"]') as HTMLButtonElement).disabled).toBe(true);
-    fixture.destroy();
-  });
-
-  it("reads the day from the URL when the route changes and loads when it changes", async () => {
-    const { app, calls, fixture } = setup({ query: { day: "2026-10-20" } });
-    await app.coordinator["routeChanged"]();
-    await flush();
-    expect(app.view()).toBe("daily");
-    expect(TestBed.inject(AppStore).dailyDay()).toBe("2026-10-20");
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
-    expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBe("2026-10-20");
-    await app.coordinator["routeChanged"]();
-    await flush();
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
-    fixture.destroy();
-  });
-
-  it("ignores an invalid day in the URL", async () => {
-    const { app, calls, fixture } = setup({ query: { day: "yesterday" } });
-    await app.coordinator["routeChanged"]();
-    await flush();
-    expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
-    expect(calls.find((c) => c.path === "/api/daily")!.body.day).toBeUndefined();
-    fixture.destroy();
-  });
-
-  it("falls back to the last recorded day when the server rejects the selected day", async () => {
-    const { app, router, fixture } = setup({ fail: 400 });
-    seed({ view: "daily" });
-    seed({ dailyDay: "2026-10-28" });
-    const load = TestBed.inject(AppStore).loadDaily();
-    await load;
-    expect(TestBed.inject(AppStore).dailyDay()).toBeNull();
-    expect(router.navigate).toHaveBeenCalledWith(["/daily"], { replaceUrl: true });
-    expect(app.store.notice()).toContain("Showing the last recorded day");
-    fixture.destroy();
-  });
-
-  it("refreshes with the data refresh while the Daily view is open, and not otherwise", async () => {
-    const { app, calls, fixture } = setup();
-    seed({ view: "ongoing" });
-    await app.coordinator.refreshData();
-    expect(calls.some((c) => c.path === "/api/daily")).toBe(false);
-    seed({ view: "daily" });
-    await app.coordinator.refreshData();
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
-    fixture.destroy();
-  });
-
-  it("reloads Daily when only the digest revision moved, and not for an unchanged vector", async () => {
-    const { app, calls, fixture, served } = setup();
-    seed({ view: "daily" });
-    app.store.evaluateHistory();
-    seedLiveSnapshot(3, 10);
-    served.catalog = { ...served.catalog, digestRevision: 10 };
-    primeLiveRevision( { journal: 3, digests: 10 });
-    await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(0);
-    served.catalog = { ...served.catalog, digestRevision: 11 };
-    await sendRevision( { digests: 11, dirty: ["digests"] });
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
-    expect(calls.some((c) => c.path === "/api/timeline")).toBe(false);
-    await TestBed.inject(LiveSyncService).receiveRevision(TestBed.inject(LiveSyncService).revisionTracker.desired()!);
-    expect(calls.filter((c) => c.path === "/api/daily")).toHaveLength(1);
-    fixture.destroy();
-  });
-
-  it("asks for the new day's digest after the date rolls over", async () => {
-    const { app, calls, fixture } = setup();
-    seed({ view: "daily" });
-    await TestBed.inject(AppStore).loadDaily();
-    setNow(() => new Date("2026-10-29T08:00:00Z"));
-    await TestBed.inject(AppStore).loadDaily();
-    const bodies = calls.filter((c) => c.path === "/api/daily").map((c) => c.body.before);
-    expect(bodies).toEqual([todayStart, "2026-10-29T00:00:00.000Z"]);
-    fixture.destroy();
-  });
-});
-
-describe("Daily view preferences", () => {
-  it("performs no preference save when it renders, refreshes, or steps through days, and never saves the board order", async () => {
-    vi.useFakeTimers();
-    const { app, calls, fixture } = setup();
-    seed({ view: "daily" });
-    fixture.detectChanges();
-    await TestBed.inject(AppStore).loadDaily();
-    fixture.detectChanges();
-    await app.coordinator.refreshData();
-    await dailyView(fixture).stepDaily("2026-10-21");
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(saves(calls)).toEqual([]);
-    expect(app.store.preferences().board).toBeUndefined();
-    expect(app.store.preferences().daily).toBeUndefined();
-    fixture.destroy();
-  });
-
-  it("remembers the copy format and the links choice, and never remembers the day", async () => {
-    vi.useFakeTimers();
-    const { app, calls, fixture, router } = setup();
-    router.url = "/daily?day=2026-10-21";
-    seed({ view: "daily" });
-    fixture.detectChanges();
-    dailyView(fixture).setFormat("markdown");
-    dailyView(fixture).setLinks(true);
-    await vi.advanceTimersByTimeAsync(1000);
-    const body = saves(calls).at(-1)!.body;
-    expect(body.daily).toEqual({ format: "markdown", links: true });
-    expect(body.lastRoute).toBe("/daily");
-    expect(body).not.toHaveProperty("board");
-    fixture.destroy();
-  });
-
-  it("ignores an unknown format and defaults to text without links", () => {
-    const { fixture } = setup();
-    const store = TestBed.inject(AppStore);
-    expect(store.dailyFormat()).toBe("text");
-    expect(store.dailyLinks()).toBe(false);
-    store.setDailyFormat("html");
-    expect(store.dailyFormat()).toBe("text");
     fixture.destroy();
   });
 });
@@ -405,14 +175,14 @@ describe("Copy for daily", () => {
     harness.fixture.detectChanges();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    await dailyView(harness.fixture).copyDaily();
+    await harness.view.copyDaily();
     return { ...harness, writeText };
   }
 
   it("copies the plain-text block without links by default", async () => {
-    const { writeText, app, fixture } = await copied();
+    const { writeText, store, fixture } = await copied();
     expect(writeText).toHaveBeenCalledWith(plain);
-    expect(app.store.copyToast()).toBe("Daily copied.");
+    expect(store.copyToast()).toBe("Daily copied.");
     fixture.destroy();
   });
 
@@ -457,8 +227,8 @@ describe("Copy for daily", () => {
     seed({ boardOrder: ["ticket:exp-identity", "change:" + repo + "/add-work-dashboard"] });
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
     harness.fixture.detectChanges();
-    await dailyView(harness.fixture).copyDaily();
-    expect(harness.app.store.manualCopy()).toEqual({ title: "Copy this daily", text: plain, multiline: true });
+    await harness.view.copyDaily();
+    expect(harness.store.manualCopy()).toEqual({ title: "Copy this daily", text: plain, multiline: true });
     harness.fixture.destroy();
   });
 
@@ -468,7 +238,7 @@ describe("Copy for daily", () => {
     harness.fixture.detectChanges();
     const writeText = vi.fn();
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    await dailyView(harness.fixture).copyDaily();
+    await harness.view.copyDaily();
     expect(writeText).not.toHaveBeenCalled();
     harness.fixture.destroy();
   });
@@ -535,7 +305,7 @@ describe("Daily agent digests", () => {
       digestIssue: { category: "unavailable", message: "Saved digests are temporarily unavailable." },
     };
     const harness = await shown(payload);
-    const { app, fixture, element } = harness;
+    const { fixture, element } = harness;
     const serve = vi.mocked(globalThis.fetch).getMockImplementation()!;
     vi.mocked(globalThis.fetch).mockImplementation(async (input, init) =>
       String(input) === "/api/daily" ? Response.json(payload) : serve(input, init));
@@ -642,7 +412,7 @@ describe("Daily agent digests", () => {
     const copyAll = async (harness: Awaited<ReturnType<typeof shown>>) => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-      await dailyView(harness.fixture).copyDaily();
+      await harness.view.copyDaily();
       return writeText;
     };
     const stored = [

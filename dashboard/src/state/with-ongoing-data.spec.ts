@@ -2,7 +2,11 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api";
 import { AppStore } from "./app-store";
-import { seed, setNow } from "./app-store.testing";
+import { seed, setNow, clockSource } from "./app-store.testing";
+import { demoCatalog } from "../fixtures.testing";
+import { seedBoard, boardChanges } from "../board-fixtures.testing";
+import { registerPreferencesStub } from "../mount.testing";
+import { journalStore } from "../journal-server.testing";
 
 const instant = new Date("2026-10-28T12:00:00.000Z");
 const page = (snapshot: number, rows: unknown[] = [], nextOffset: number | null = null) => ({
@@ -19,6 +23,7 @@ function setup() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
 });
@@ -166,5 +171,92 @@ describe("withOngoingData", () => {
     expect(store.isExpanded("adhoc:a")).toBe(true);
     store.setBoardFilter("");
     expect(store.moveBoardCard("change:r/a", "down")).toEqual(["change:r/b", "change:r/a"]);
+  });
+});
+
+describe("Angular workspace behavior", () => {
+  it("scopes active changes without manufacturing journal activity", () => {
+    const { store } = setup();
+    seed({ catalog: demoCatalog() });
+    expect(store.activeChanges()).toHaveLength(1);
+    seed({ selectedRepos: ["other"] });
+    expect(store.activeChanges()).toHaveLength(0);
+  });
+});
+
+describe("loading and saving", () => {
+  function boardData() {
+    TestBed.configureTestingModule({});
+    return seedBoard(boardChanges());
+  }
+
+  it("loads a 7-day window and the unlinked observations under the timeline's snapshot", async () => {
+    const { store, calls } = boardData();
+    vi.spyOn(clockSource(), "now");
+    await store.loadOngoing();
+    const timeline = calls.find((c) => c.path === "/api/timeline")!.body;
+    expect((Date.parse(timeline.to) - Date.parse(timeline.from)) / 86400000).toBeCloseTo(7, 3);
+    const unlinked = calls.find((c) => c.path === "/api/ongoing/unlinked")!.body;
+    expect(unlinked).toEqual({ repositories: [], from: timeline.from, to: timeline.to, snapshot: 7 });
+  });
+});
+
+describe("Ongoing cards as time passes", () => {
+  it("expires an Ongoing card exactly seven days after its last recorded instant without REST reads", async () => {
+    vi.useFakeTimers();
+    const start = new Date("2026-10-07T23:59:59.999Z");
+    vi.setSystemTime(start);
+    const { store, server } = journalStore();
+    registerPreferencesStub();
+    setNow(() => new Date());
+    store.setReady(true);
+    seed({ unlinked: [{
+      id: "entry",
+      repository: "r",
+      change: null,
+      status: "in_progress",
+      summary: "Small task",
+      occurredAt: "2026-10-01T00:00:00.000Z",
+      agent: null,
+      branch: null,
+      tickets: [],
+    }] , ongoingScope: "[]" });
+    store.evaluateHistory();
+    expect(store.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(true);
+    TestBed.inject(AppStore).startTimeRefresh();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.fullBoard().in_progress.some((card) => card.kind === "adhoc")).toBe(false);
+    expect(server.calls).toEqual([]);
+  });
+
+  it("schedules quiet state by selected-zone calendar day and keeps explicit History dates unchanged", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-06T22:59:59.999Z"));
+    const { store, server } = journalStore();
+    registerPreferencesStub();
+    setNow(() => new Date());
+    store.setTimezone("Europe/Warsaw");
+    store.setReady(true);
+    seed({ activity: [{ repository: "r", change: "demo", firstAt: "2026-10-23T12:00:00.000Z", lastAt: "2026-10-23T12:00:00.000Z", lastStatus: "in_progress" }] });
+    seed({ activityScope: "[]" });
+    store.evaluateHistory();
+    const card = store.fullBoard().in_progress.find((item) => item.kind === "change")!;
+    expect(store.quiet(card)).toBe(false);
+    TestBed.inject(AppStore).startTimeRefresh();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.quiet(card)).toBe(true);
+    expect(server.calls).toEqual([]);
+
+    seed({ view: "history" });
+    TestBed.inject(AppStore).setHistoryFromInput("2026-10-01");
+    TestBed.inject(AppStore).setHistoryToInput("2026-10-03");
+    expect(TestBed.inject(AppStore).acceptHistoryDates()).toBe(true);
+    store.evaluateHistory();
+    const loadHistory = vi.spyOn(TestBed.inject(AppStore), "loadHistory").mockResolvedValue(true);
+    const fixed = [TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()];
+    vi.setSystemTime(new Date("2026-11-07T00:10:00Z"));
+    TestBed.inject(AppStore).reevaluateTime();
+    expect([TestBed.inject(AppStore).historyFrom(), TestBed.inject(AppStore).historyTo()]).toEqual(fixed);
+    expect(loadHistory).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,63 @@
+QA 2 sweep: each method or arrow body emptied in scratch copies identical to the target (cur) and to 81086ac (base; run only when cur did not fail).
+8 workers. A cur run first used the owner's spec files plus the shell spec files, and the whole suite when nothing failed there.
+
+components/ticket-list.ts openExternal | cur fails 1 
+components/ticket-list.ts copyTicket | cur fails 1 
+views/archive-view.ts commentCount | cur fails 1 
+views/archive-view.ts openChange | cur fails 1 
+views/daily-view.ts stepDaily | cur fails 1 
+views/daily-view.ts setFormat | cur fails 1 
+views/daily-view.ts setLinks | cur fails 1 
+views/daily-view.ts copyDaily | cur fails 6 
+views/daily-view.ts title | cur fails 1 
+views/daily-view.ts parts | cur fails 13 
+views/history-view.ts ticketChanged | cur passes 0 | base passes 0
+views/history-view.ts clearTicket | cur passes 0 | base passes 0
+views/history-view.ts controlsChanged | cur passes 0 | base passes 0
+views/history-view.ts selectPreset | cur passes 0 | base passes 0
+views/history-view.ts datesChanged | cur passes 0 | base passes 0
+views/history-view.ts timezoneChanged | cur passes 0 | base passes 0
+views/history-view.ts focusDay | cur passes 0 | base passes 0
+views/history-view.ts clearFocus | cur passes 0 | base passes 0
+views/history-view.ts openItem | cur fails 1 
+views/ongoing-view.ts setScope | cur passes 0 | base passes 0
+views/ongoing-view.ts commentCount | cur fails 2 
+views/ongoing-view.ts setFilter | cur fails 1 
+views/ongoing-view.ts clearFilter | cur fails 1 
+views/ongoing-view.ts changeEditor | cur passes 0 | base passes 0
+views/ongoing-view.ts repositoryLabel | cur passes 0 | base passes 0
+views/ongoing-view.ts sourceShort | cur passes 0 | base passes 0
+views/ongoing-view.ts statusLabel | cur fails 2 
+views/ongoing-view.ts formatDate | cur fails 3 
+views/ongoing-view.ts formatTime | cur passes 0 | base passes 0
+views/ongoing-view.ts quiet | cur fails 1 
+views/ongoing-view.ts isExpanded | cur fails 1 
+views/ongoing-view.ts toggleCard | cur fails 1 
+views/ongoing-view.ts openCard | cur fails 1 
+views/ongoing-view.ts selectItem | cur fails 1 
+views/ongoing-view.ts moveCard | cur fails 6 
+views/ongoing-view.ts dragStart | cur fails 2 
+views/ongoing-view.ts dragEnd | cur fails 1 
+views/ongoing-view.ts dragOver | cur fails 2 
+views/ongoing-view.ts dropOn | cur fails 2 
+views/ongoing-view.ts focusCard | cur fails 1 
+components/dashboard-shell.ts selectAll | cur fails 2 
+components/dashboard-shell.ts scopeChanged | cur fails 2 
+components/dashboard-shell.ts refreshData | cur fails 1 
+components/dashboard-shell.ts acceptedHistoryTimezone | cur fails 1 
+components/reader-overlay.ts markRead | cur fails 3 
+components/reader-overlay.ts markChangeRead | cur fails 5 
+components/reader-overlay.ts deleteReview | cur fails 1 
+components/reader-overlay.ts requestDeleteReview | cur fails 1 
+components/dashboard-shell.ts arrow isHidden | cur fails 1 
+components/dashboard-shell.ts arrow applyTheme | cur passes 0 | base passes 0
+components/dashboard-shell.ts arrow readLaunchLocation | cur fails 1 
+components/dashboard-shell.ts arrow removeLaunchFragment | cur fails 2 
+components/dashboard-shell.ts arrow removeLinkGuard handler | cur passes 0 | base passes 0
+views/ongoing-view.ts arrow reviewTotal | cur passes 0 | base passes 0
+views/ongoing-view.ts arrow cardDecorations | cur fails 1 
+
+Arrow fields whose first mutation did not compile or did not match, repeated with a mutation that does:
+components/dashboard-shell.ts arrow selectedRepoLabel | cur passes (563) | base passes
+views/archive-view.ts arrow archiveList | cur fails 3
+views/ongoing-view.ts arrow reviewGroups | cur fails 2

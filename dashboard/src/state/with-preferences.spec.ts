@@ -2,6 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppStore } from "./app-store";
 import { LiveSyncService } from "./live-sync";
+import { seedBoard, boardChanges, saves } from "../board-fixtures.testing";
+import { registerPreferencesStub } from "../mount.testing";
+import { seed } from "./app-store.testing";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -82,6 +85,25 @@ describe("withPreferences", () => {
     expect(store.preferencesNotice()).toBe(firstNotice);
     expect(store.preferences().theme).toBe("light");
     expect(store.error()).toBe("");
+
+    // A server that refuses the size is told once too, over later changes, and a dismissed notice stays away after a save.
+    fail.mockClear();
+    fail.mockImplementation(async () => Response.json({ error: "Dashboard preferences exceed 64 KiB." }, { status: 413 }));
+    await store.persistPreferences();
+    for (let i = 0; i < 3; i++) {
+      store.setThemePreference(i % 2 ? "light" : "dark");
+      await store.persistPreferences();
+    }
+    expect(fail).toHaveBeenCalledTimes(4);
+    expect(store.preferencesNotice()).toBe(firstNotice);
+    expect(store.error()).toBe("");
+    store.dismissPreferencesNotice();
+    fail.mockImplementation(async () => new Response(null, { status: 204 }));
+    store.setThemePreference("light");
+    await store.persistPreferences();
+    expect(store.preferencesNotice()).toBe("");
+    expect(store.error()).toBe("");
+    expect(store.preferences().theme).toBe("light");
   });
 
   it("routes a preference 401 through session authorization handling", async () => {
@@ -98,5 +120,83 @@ describe("withPreferences", () => {
     expect(lost).toHaveBeenCalledTimes(1);
     expect(store.preferencesNotice()).toBe("");
     expect(store.error()).toBe("expired");
+  });
+});
+
+describe("loading and saving", () => {
+  function boardPreferences() {
+    TestBed.configureTestingModule({});
+    const seeded = seedBoard(boardChanges());
+    registerPreferencesStub();
+    return seeded;
+  }
+
+  it("saves nothing about the board for preferences that never had one", async () => {
+    const { store, calls } = boardPreferences();
+    seed({ preferences: { schemaVersion: 1, theme: "light" } });
+    await store.persistPreferences();
+    expect(saves(calls)).toHaveLength(1);
+    expect(saves(calls)[0].body).not.toHaveProperty("board");
+    expect(store.boardOrder()).toEqual([]);
+  });
+
+  it("drops the lowest ranks before a save that would exceed 64 KiB", async () => {
+    const { store, calls } = boardPreferences();
+    const repo2 = "github.com/some-organization/a-long-repository-name";
+    const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
+    seed({ preferences: { schemaVersion: 1, positions: { filler: 1 }, documents: { filler: "x".repeat(50000) }, board: { order } } });
+    seed({ boardOrder: order });
+    await store.persistPreferences();
+    const body = saves(calls)[0].body;
+    expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(65536);
+    expect(body.board.order.length).toBeLessThan(200);
+    expect(body.board.order).toEqual(order.slice(0, body.board.order.length));
+    expect(store.boardOrder()).toEqual(body.board.order);
+  });
+
+  it("keeps the saved preferences within the server's byte count, which escapes some characters to 6 bytes", async () => {
+    const { store, calls } = boardPreferences();
+    const repo2 = "github.com/some-organization/a-long-repository-name";
+    const order = Array.from({ length: 200 }, (_, i) => "change:" + repo2 + "," + repo2 + "-two/a-fairly-long-change-name-" + i);
+    seed({ preferences: {
+      schemaVersion: 1,
+      lastRoute: "/ongoing?" + "a=1&".repeat(40),
+      positions: { "Ünï/spec&plan+x.md": 1 },
+      documents: { filler: "x".repeat(46000) },
+      board: { order },
+    } });
+    seed({ boardOrder: order });
+    await store.persistPreferences();
+    const body = JSON.stringify(saves(calls)[0].body);
+    // The server's default encoder writes `&`, `+`, `<`, `>`, `'`, the backtick and every non-ASCII UTF-16 unit as \uXXXX (6 bytes).
+    let serverBytes = 0;
+    for (const char of body) serverBytes += /[&+<>'`]/.test(char) || char.charCodeAt(0) > 127 ? 6 * char.length : 1;
+    expect(serverBytes).toBeLessThanOrEqual(65536);
+    expect(saves(calls)[0].body.board.order.length).toBeLessThan(200);
+  });
+
+  it("loads a saved order and keeps it in later saves", async () => {
+    const { store, calls } = boardPreferences();
+    const order = ["change:github.com/acme/api/second"];
+    seed({ preferences: { schemaVersion: 1, board: { order } } });
+    seed({ boardOrder: order });
+    await store.persistPreferences();
+    expect(saves(calls)[0].body.board).toEqual({ order });
+  });
+});
+
+describe("board rendering", () => {
+  function boardPreferences() {
+    TestBed.configureTestingModule({});
+    const seeded = seedBoard(boardChanges());
+    registerPreferencesStub();
+    return seeded;
+  }
+
+  it("does not remember the filter in preferences", async () => {
+    const { store, calls } = boardPreferences();
+    TestBed.inject(AppStore).setBoardFilter("busy");
+    await store.persistPreferences();
+    expect(JSON.stringify(saves(calls)[0].body)).not.toContain("busy");
   });
 });

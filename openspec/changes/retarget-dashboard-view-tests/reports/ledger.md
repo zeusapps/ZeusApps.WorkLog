@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 16:24
-- Stage: 3 Review; the recheck of fix round 1 is running: QA 2 and Analysis 2
-- Target: baseline `81086ac`, identity after fix round 1 `files=47 diff=78df6dd696ca untracked=22/a49842989665`
-- Waiting for the user: nothing. Unattended work, up to gate B
-- Next: acceptance, the commit on the branch, and the stop before the push, the final review by QA and the code analyzer, acceptance, and the stop before the push
+- Updated (UTC): 2026-12-24 17:59
+- Stage: 5 Accept done; waiting at gate B
+- Target: baseline `81086ac`, reviewed identity `files=47 diff=78df6dd696ca untracked=22/a49842989665`, committed on the branch `retarget-dashboard-view-tests`
+- Waiting for the user: gate B. Keep or change the choices made in their place; approve the push and the merge. Not approved: push, merge, archive
+- Next: after the approval: push, CI, merge, archive, follow-up list, roadmap
 
 ## Current orchestrator
 
@@ -43,25 +43,25 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Final review: all tasks, the inventory against the result, task 7.1 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 | 2026-12-24 15:37 | handed off | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 | 2026-12-24 15:37 | handed off | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
 | Build 5 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Fix round 1: QA-001, QA-002, QA-003, ANALYSIS-001-007 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 15:37 | 2026-12-24 16:24 | handed off | handoff in History | none |
-| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, QA-003; task 7.1 for what changed since QA 1; run time against the baseline | `81086ac` + `files=47 diff=78df6dd696ca untracked=22/a49842989665` | 2026-12-24 16:24 |  | running | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
-| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-001 to 007 | `81086ac` + `files=47 diff=78df6dd696ca untracked=22/a49842989665` | 2026-12-24 16:24 |  | running | [analysis-002.md](analysis-002.md); `evidence/analysis-002-*` | ANALYSIS-021-040 |
+| QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001, QA-002, QA-003; task 7.1 for what changed since QA 1; run time against the baseline | `81086ac` + `files=47 diff=78df6dd696ca untracked=22/a49842989665` | 2026-12-24 16:24 | 2026-12-24 17:59 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
+| Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-001 to 007 | `81086ac` + `files=47 diff=78df6dd696ca untracked=22/a49842989665` | 2026-12-24 16:24 | 2026-12-24 17:59 | handed off | [analysis-002.md](analysis-002.md); `evidence/analysis-002-*` | ANALYSIS-021-040 |
 
 ## Findings
 
-Open 8 · deferred 1 · verified 0 · dismissed 0 · duplicate 2
+Open 0 · deferred 1 · verified 8 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [qa-001.md](qa-001.md) | design decision 3 | warning | yes: an empty check | awaiting-verification | Build 5 | pending |
-| QA-002 | [qa-001.md](qa-001.md) | design decision 3; design risk on glue code | warning | yes: moved tests no longer fail when a shell or overlay method does nothing | awaiting-verification | Build 5 | pending |
-| QA-003 | [qa-001.md](qa-001.md) | 6.3 | suggestion | no | awaiting-verification | Build 5 | pending |
-| ANALYSIS-001 | [analysis-001.md](analysis-001.md) | steady unit tests | warning | yes: tests fail by file order | awaiting-verification | Build 5 | pending |
-| ANALYSIS-002 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: an empty check | awaiting-verification | Build 5 | pending |
-| ANALYSIS-003 | [analysis-001.md](analysis-001.md) | design risk on glue code | warning | part of QA-002 | duplicate | Build 5 | pending |
-| ANALYSIS-004 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: a weakened check | awaiting-verification | Build 5 | pending |
-| ANALYSIS-005 | [analysis-001.md](analysis-001.md) | design risk on glue code; inventory section 6 | warning | part of QA-002 | duplicate | Build 5 | pending |
-| ANALYSIS-006 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | awaiting-verification | Build 5 | pending |
-| ANALYSIS-007 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | awaiting-verification | Build 5 | pending |
+| QA-001 | [qa-001.md](qa-001.md) | design decision 3 | warning | yes: an empty check | verified | Build 5 | QA 2 |
+| QA-002 | [qa-001.md](qa-001.md) | design decision 3; design risk on glue code | warning | yes: moved tests no longer fail when a shell or overlay method does nothing | verified | Build 5 | QA 2 |
+| QA-003 | [qa-001.md](qa-001.md) | 6.3 | suggestion | no | verified | Build 5 | QA 2 |
+| ANALYSIS-001 | [analysis-001.md](analysis-001.md) | steady unit tests | warning | yes: tests fail by file order | verified | Build 5 | Analysis 2 |
+| ANALYSIS-002 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: an empty check | verified | Build 5 | Analysis 2 |
+| ANALYSIS-003 | [analysis-001.md](analysis-001.md) | design risk on glue code | warning | part of QA-002 | duplicate | Build 5 | QA 2 and Analysis 2, with QA-002 |
+| ANALYSIS-004 | [analysis-001.md](analysis-001.md) | design decision 3 | warning | yes: a weakened check | verified | Build 5 | Analysis 2 |
+| ANALYSIS-005 | [analysis-001.md](analysis-001.md) | design risk on glue code; inventory section 6 | warning | part of QA-002 | duplicate | Build 5 | QA 2 and Analysis 2, with QA-002 |
+| ANALYSIS-006 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | verified | Build 5 | Analysis 2 |
+| ANALYSIS-007 | [analysis-001.md](analysis-001.md) | simplification | suggestion | no | verified | Build 5 | Analysis 2 |
 | ANALYSIS-008 | [analysis-001.md](analysis-001.md) | steady unit tests | suggestion | no | deferred | unassigned | pending |
 
 
@@ -124,6 +124,16 @@ Open 8 · deferred 1 · verified 0 · dismissed 0 · duplicate 2
 - Correction: the count line of the Findings table said 9 open; 8 findings were assigned.
 - QA 2 and Analysis 2 assigned on the same target.
 
+### 2026-12-24 17:59 · Recheck passed, accepted, committed on the branch
+
+- QA 2 and Analysis 2 cover the same identity, before and after; the PM ran the review identity and got the same value. No new finding in either report.
+- QA 2: QA-001, QA-002 and QA-003 verified. QA finished the sweep: 40 methods of the views and the ticket list and 10 arrow functions emptied; nothing that failed a test at the baseline passes now. 13 methods and 4 arrow functions fail a unit test in neither tree: gaps older than this change, to the follow-up list. No test is missing against the baseline beyond the 12 duplicates and the reworded title; no product file differs from `81086ac`.
+- Analysis 2: ANALYSIS-001, 002, 004, 006 and the assigned part of 007 verified; the parts ANALYSIS-003 and 005 of QA-002 verified. All 563 tests pass in one worker in 5 file orders. 496 faults in the reader, live-sync, review and time-refresh slices: none is caught only by an old test; 2 made an endless loop and gave no result.
+- Task 7.1 checked. On the final tree QA 2 ran the Release build (no warnings), the unit tests three times (563 of 563) and the type check. The .NET tests (575 of 575) and both browser suites (61 of 61) passed in QA 1 and were not repeated: since then only test files of the dashboard unit tests and one document changed, and neither is an input of those runs.
+- Run time, baseline and current tree in turn on a machine loaded by the other review: wall 52.7, 27.0, 23.6 seconds before and 25.4, 22.0, 19.7 seconds now; Vitest's own time 28.96, 14.38, 12.99 before and 11.13, 9.69, 8.67 now. The first baseline run was probably cold.
+- Acceptance by the PM: the change has no user-visible result; the PM compared the committed paths with the intent (test files, test helpers, two documents, the change's records) and searched them for secrets and links with a connect fragment: none.
+- Not verified: the arrow functions of the reader, the coordinator and the store were not swept; the faults of the smaller slices were not run.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -132,13 +142,14 @@ Open 8 · deferred 1 · verified 0 · dismissed 0 · duplicate 2
 | ANALYSIS-007 (part) | One shared live-connection fake in place of 16 hand-written copies in the tests | at close: `docs/follow-ups.md` |
 | Analysis 1, ideas | A check on a static member that can never fail (`dashboard-shell.startup.spec.ts`, from the baseline); three nearly equal board setups in `dashboard-shell.spec.ts` | at close: `docs/follow-ups.md` |
 | Build 5, note | `state/with-session.spec.ts` leaves a `fetch` mock behind for the next file; older than this change | at close: `docs/follow-ups.md` |
+| QA 2, older gaps | Emptied with no unit test failing, in the baseline too: eight control handlers of the history view; `setScope`, `changeEditor`, `repositoryLabel`, `sourceShort`, `formatTime` of the Ongoing view; `applyTheme`, the link guard handler, `selectedRepoLabel`, `reviewTotal` | at close: `docs/follow-ups.md` |
 | Inventory, section 6 | Gaps in coverage that the inventory lists and this change does not fill | at close: `docs/follow-ups.md` |
 
 ## Completion
 
-- Current reports: none yet
-- Acceptance: open
-- Findings: none yet
-- Gaps not verified: none recorded yet
-- Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 11 of 12 done; open: 7.1
+- Current reports: [qa-002.md](qa-002.md), [analysis-002.md](analysis-002.md); the first round: [qa-001.md](qa-001.md), [analysis-001.md](analysis-001.md)
+- Acceptance: accepted by the PM on 2026-12-24 17:59; waits for the user at gate B
+- Findings: 8 verified, 2 duplicates of QA-002 verified with it, 1 deferred (ANALYSIS-008)
+- Gaps not verified: arrow functions of the reader, the coordinator and the store not swept; faults of the smaller slices not run; the .NET tests and the browser suites ran on the tree before fix round 1, which changed none of their inputs
+- Commit: on the branch `retarget-dashboard-view-tests`, not pushed; its CI run: not run
+- OpenSpec tasks: 12 of 12 done
