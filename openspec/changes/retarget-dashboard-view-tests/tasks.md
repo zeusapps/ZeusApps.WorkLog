@@ -21,13 +21,13 @@
 
 ## 5. Reliability
 
-- [ ] 5.1 Split `app.reliability.spec.ts` by owner per the inventory, apply the duplicate list for these tests, and delete the file. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
+- [x] 5.1 Split `app.reliability.spec.ts` by owner per the inventory, apply the duplicate list for these tests, and delete the file. Verify: the unit tests pass three times, the counts add up, and the mutation spot check is recorded.
 
 ## 6. Cleanup and documents
 
-- [ ] 6.1 Apply the rest of the duplicate list (slice and helper tests) and remove test-only members of product files that no test uses any more. Verify: no `app.spec.ts` or `app.*.spec.ts` remains except files on the "could not move" list, `git diff` of the product files shows only removed test-only members, and the unit tests and the production build pass.
-- [ ] 6.2 Complete `inventory.md`: final place of every test, the removed tests with the test that covers each, the "could not move" list, and the wall time of three runs after the change next to the baseline. Verify the numbers add up from the baseline to the final count.
-- [ ] 6.3 Update `docs/architecture.md` and `docs/dashboard-validation.md` where they say where the dashboard tests live. Verify each named file exists.
+- [x] 6.1 Apply the rest of the duplicate list (slice and helper tests) and remove test-only members of product files that no test uses any more. Verify: no `app.spec.ts` or `app.*.spec.ts` remains except files on the "could not move" list, `git diff` of the product files shows only removed test-only members, and the unit tests and the production build pass.
+- [x] 6.2 Complete `inventory.md`: final place of every test, the removed tests with the test that covers each, the "could not move" list, and the wall time of three runs after the change next to the baseline. Verify the numbers add up from the baseline to the final count.
+- [x] 6.3 Update `docs/architecture.md` and `docs/dashboard-validation.md` where they say where the dashboard tests live. Verify each named file exists.
 
 ## 7. Final validation
 

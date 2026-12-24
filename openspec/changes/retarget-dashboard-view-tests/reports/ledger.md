@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 14:09
-- Stage: 2 Build; Build 4 (groups 5 and 6: reliability, cleanup, documents) is running
-- Target: baseline `81086ac`, identity after Build 3 `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1`
+- Updated (UTC): 2026-12-24 14:21
+- Stage: 3 Review; the final review is running: QA 1 (with the full validation of task 7.1) and Analysis 1
+- Target: baseline `81086ac`, final build identity `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e`
 - Waiting for the user: nothing. Unattended work, up to gate B
-- Next: the final review by QA (with the full validation of task 7.1) and the code analyzer, the final review by QA and the code analyzer, acceptance, and the stop before the push
+- Next: triage, fixes if needed, acceptance, the commit on the branch, and the stop before the push, the final review by QA and the code analyzer, acceptance, and the stop before the push
 
 ## Current orchestrator
 
@@ -39,7 +39,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: tasks 1.1-1.3 | `81086ac` | 2026-12-24 13:35 | 2026-12-24 13:48 | handed off | `inventory.md`; handoff in History | none |
 | Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Group 2: tasks 2.1, 2.2; duplicates D11, D12 | `81086ac` + `files=0`, inventory written | 2026-12-24 13:48 | 2026-12-24 13:55 | handed off | handoff in History | none |
 | Build 3 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 3 and 4: tasks 3.1, 4.1; duplicates D7-D10 | `81086ac` + `files=21 diff=ff163048fd5f untracked=8/2f3747e1582f` | 2026-12-24 13:55 | 2026-12-24 14:09 | handed off | handoff in History | none |
-| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 5 and 6: tasks 5.1, 6.1-6.3; duplicates D1-D6 | `81086ac` + `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1` | 2026-12-24 14:09 |  | running | handoff in History | none |
+| Build 4 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Groups 5 and 6: tasks 5.1, 6.1-6.3; duplicates D1-D6 | `81086ac` + `files=36 diff=f62e57d76e7f untracked=16/28a092b167d1` | 2026-12-24 14:09 | 2026-12-24 14:21 | handed off | handoff in History | none |
+| QA 1 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Final review: all tasks, the inventory against the result, task 7.1 | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 |  | running | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
+| Analysis 1 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Final review of the whole change, with the `steady-state` add-on | `81086ac` + `files=47 diff=4efc962962fd untracked=22/e5a068a7db0e` | 2026-12-24 14:21 |  | running | [analysis-001.md](analysis-001.md); `evidence/analysis-001-*` | ANALYSIS-001-020 |
 
 ## Findings
 
@@ -81,6 +83,16 @@ No review has run yet.
 - Only `app.reliability.spec.ts` is left at the root (`app-window.spec.ts` tests the module `app-window.ts` and is not a root-level test).
 - Tasks 3.1 and 4.1 checked. Build 4 takes groups 5 and 6 in one run.
 
+### 2026-12-24 14:21 · Build 4 handed off, final review started
+
+- Build 4: `app.reliability.spec.ts` deleted; 72 tests moved, 5 merged (D1, D2, D4, D5, D6), 1 removed (D3); 563 tests in 49 files; three runs passed in 16.6, 16.8 and 16.7 seconds (baseline 39.0, 24.7, 21.0); type check and production build passed. Six mutation checks failed moved tests as expected; product code restored.
+- From 575 to 563: 225 moved, 9 merged, 3 removed, none that could not move. One title reworded.
+- Task 6.1 removed nothing: the inventory was wrong about the shell's `keyboard`; it is the shell's key handler, not a test-only member. Every other listed member still has a test user. So no product file changes in this change.
+- The PM ran the review identity and got the developer's value. Outside `openspec/`, the changed paths are test files, test helper files, `docs/architecture.md` and `docs/dashboard-validation.md`.
+- Flags from the developer for the reviewers: two reader tests also attach the coordinator; one test replaces the shell destroy by `store.disposeSession()`; a helper in the daily-refresh tests repeats three steps of the shell and can drift; `dashboard-shell.spec.ts` has 598 lines.
+- The roadmap's text on step 8 still describes the old files; the PM updates it at the close.
+- Tasks 5.1 and 6.1-6.3 checked. QA 1 and Analysis 1 assigned on the same target.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -93,4 +105,4 @@ No review has run yet.
 - Findings: none yet
 - Gaps not verified: none recorded yet
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 7 of 12 done
+- OpenSpec tasks: 11 of 12 done; open: 7.1
