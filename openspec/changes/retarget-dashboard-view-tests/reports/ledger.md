@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 13:35
-- Stage: 2 Build; Build 1 (group 1, inventory and baseline) is about to start
-- Target: baseline `81086ac`
+- Updated (UTC): 2026-12-24 13:48
+- Stage: 2 Build; Build 2 (group 2, helpers and the small files) is running
+- Target: baseline `81086ac`; no file outside `openspec/` changed yet
 - Waiting for the user: nothing. Unattended work, up to gate B
-- Next: Build 1, then groups 2-7, the final review by QA and the code analyzer, acceptance, and the stop before the push
+- Next: groups 3-7, the final review by QA and the code analyzer, acceptance, and the stop before the push
 
 ## Current orchestrator
 
@@ -28,12 +28,16 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24 13:35 | In the user's place: an owner's test file that would grow beyond about 600 lines is split by topic as `<owner>.<topic>.spec.ts`. The other option: one file per owner, however long | The inventory names target files this way |
 | 2026-12-24 13:35 | In the user's place: test-only members of product files that no test uses after the move are removed, as step 7 of the approved plan says, although the limit says no product code change. The other option: leave them and list them | Group 6 may remove them; nothing else in product files changes |
 | 2026-12-24 13:35 | In the user's place: a gap in coverage that the inventory finds goes on a list and is not filled in this change. The other option: add the missing tests here | The change stays a move, with no new behavior tests |
+| 2026-12-24 13:48 | In the user's place: one test file per owner; a second file by topic only when the first passes about 600 lines with its setup. The developer's inventory proposed 34 target files, many with fewer than 8 tests. The other option: the 34 small files | Fewer, larger test files |
+| 2026-12-24 13:48 | In the user's place: the board test that also checks that a phrase is absent keeps its full check and mounts the shell. The other option: mount only the Ongoing view and check less | No assertion is weakened |
+| 2026-12-24 13:48 | In the user's place: a test title that names the wrong owner after the move (two reliability tests say "DashboardShell" and go to the search slice) is reworded, and the inventory records the old and the new title. The other option: keep every title | Titles stay true |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: tasks 1.1-1.3 | `81086ac` | 2026-12-24 13:35 |  | running | `inventory.md`; handoff in History | none |
+| Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: tasks 1.1-1.3 | `81086ac` | 2026-12-24 13:35 | 2026-12-24 13:48 | handed off | `inventory.md`; handoff in History | none |
+| Build 2 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Group 2: tasks 2.1, 2.2; duplicates D11, D12 | `81086ac` + `files=0`, inventory written | 2026-12-24 13:48 |  | running | handoff in History | none |
 
 ## Findings
 
@@ -53,6 +57,14 @@ No review has run yet.
 - The PM approved the plan in the user's place, as the user allowed.
 - Build 1 assigned: the inventory, the duplicate list and the baseline. It writes only `inventory.md`.
 
+### 2026-12-24 13:48 · Build 1 handed off, Build 2 assigned
+
+- Build 1: `inventory.md` written. 237 root-level tests in 11 files (the plan said about 230): 225 move, 12 leave through the duplicate list (3 removed, 9 merged into the test that stays). No test is marked "cannot move", by reading the code, not by a trial move. The PM read the duplicate list, the list of test-only members and the gaps; `git status` showed only `inventory.md`.
+- Baseline: 575 tests in 45 files; three runs passed in 39.0, 24.7 and 21.0 seconds wall time. The whole run is short already, so the gain in time from this change will be small; the gain is in where the tests live.
+- Only one test-only member loses its user after the move: the getter `keyboard` of the shell. Ten gaps in coverage are listed in the inventory and are not filled here.
+- Tasks 1.1-1.3 checked.
+- Build 2 assigned with the three choices above.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -65,4 +77,4 @@ No review has run yet.
 - Findings: none yet
 - Gaps not verified: none recorded yet
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 0 of 12 done
+- OpenSpec tasks: 3 of 12 done

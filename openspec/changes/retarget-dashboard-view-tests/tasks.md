@@ -2,9 +2,9 @@
 
 ## 1. Inventory and baseline
 
-- [ ] 1.1 Write `inventory.md` in the change folder: one row per test of `app.spec.ts` and the ten `app.*.spec.ts` files (file, test name, owner, target file, what it mounts there). Verify the number of rows equals the number of tests that the test runner reports for these files.
-- [ ] 1.2 Add the duplicate list to `inventory.md` over all dashboard unit tests: each group of tests that check the same behavior, the test that stays, and the assertion that proves it covers the others. Verify each listed test exists under the given name.
-- [ ] 1.3 Record the baseline in `inventory.md`: the total number of unit tests, the wall time of three runs of `npm test --prefix dashboard`, and the ten slowest files. Verify the three runs pass.
+- [x] 1.1 Write `inventory.md` in the change folder: one row per test of `app.spec.ts` and the ten `app.*.spec.ts` files (file, test name, owner, target file, what it mounts there). Verify the number of rows equals the number of tests that the test runner reports for these files.
+- [x] 1.2 Add the duplicate list to `inventory.md` over all dashboard unit tests: each group of tests that check the same behavior, the test that stays, and the assertion that proves it covers the others. Verify each listed test exists under the given name.
+- [x] 1.3 Record the baseline in `inventory.md`: the total number of unit tests, the wall time of three runs of `npm test --prefix dashboard`, and the ten slowest files. Verify the three runs pass.
 
 ## 2. Helpers and the small files
 
