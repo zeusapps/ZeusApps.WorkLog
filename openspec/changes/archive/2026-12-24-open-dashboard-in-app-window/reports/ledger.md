@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:50
-- Stage: Gate B; the user tried the development build 0.5.9001 and reported that it looks good. The build is still selected in the user's installation
-- Target: baseline `582dbbf`, final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`, committed on the branch `open-dashboard-in-app-window`
-- Waiting for the user: (1) approval of push and merge; (2) whether to roll the installation back to 0.5.0 or keep the development build
-- Next: after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
+- Updated (UTC): 2026-12-24 13:40
+- Stage: Closed
+- Target: merged to `main` at `80a94c5`; the CI check `Validate` passed on that commit
+- Waiting for the user: nothing for this change. The development build 0.5.9001 stays selected in the user's installation until the user asks for a rollback
+- Next: roadmap step 8, the change `retarget-dashboard-view-tests`
 
 ## Current orchestrator
 
@@ -38,6 +38,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24 10:33 | The user wants to try a development build, and confirms the narrower scenario "Unsupported address" (links only) | The PM narrows the scenario and starts the skill `install-dev-build`, asking before each operation. QA-081 is resolved by the plan revision |
 | 2026-12-24 10:35 | The user authorizes the switch of the installation to the development build 0.5.9001 | The PM ran the switch through the skill `install-dev-build`. Previous selection 0.5.0 is recorded for rollback |
 | 2026-12-24 10:50 | After the trial of the development build the user reports: "looks good". The user named no problem and no skipped step | The PM records the trial as passed and checks tasks 3.2 and 4.5. This is not an approval of push or merge |
+| 2026-12-24 13:20 | Gate B: the user approves push and merge ("yes, go ahead"), after the PM listed push of the branch and of `main` with its 8 earlier commits, merge after the CI check, archive, follow-up list and roadmap. The user gave no word on a rollback | The PM pushes, merges, archives and closes. The installation is left as it is, on the development build, as the PM recommended |
 
 ## Runs
 
@@ -281,13 +282,19 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 - The user did not report on each step separately. The PM takes the answer as covering the steps and tells the user so.
 - Task 4.5 is checked. Task 3.2 is checked: QA 5 saw the copy of a ticket ID in the real window, and the copy of a work item and a document link was a step of the user's trial.
 
+### 2026-12-24 13:40 · Close
+
+- Pushed the branch; the CI check `Validate` passed on `80a94c5` (run 51593721464). Fast-forwarded `main` to it and pushed `main`.
+- Archived the change with its spec changes applied to `work-dashboard` (8 requirements added, 2 modified). `openspec validate --specs` passes; with `--strict` it reports only the long-requirement warnings that the main specs already had.
+- Wrote `docs/follow-ups.md` with this change's section and marked roadmap step 7 done.
+
 ## Follow-ups
 | ID | What | Moved to |
 | --- | --- | --- |
-| ANALYSIS-009 (part) | The three older copies of the installation fixture move to `FakeInstallation` | at acceptance: `docs/follow-ups.md` |
-| Tests | Four tests fail now and then, none caused by this change: `DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow` (a race in the test, see [Analysis 1](analysis-001.md)), `DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision`, `DevInstallTests.RetireRefusesAPayloadWhoseExecutableIsRunningAndNeverStopsIt`, `c06-realtime.spec.ts:138` | at close: `docs/follow-ups.md` |
-| Entry | The failed-start message from the Start menu entry suggests `--port`, which the entry cannot take | at close: `docs/follow-ups.md` |
-| Limits | Known limitations noted by [Analysis 1](analysis-001.md): a repeat launch in the moment the window closes; placement not saved when the user logs off with the window open | at close: `docs/follow-ups.md` |
+| ANALYSIS-009 (part) | The three older copies of the installation fixture move to `FakeInstallation` | `docs/follow-ups.md` |
+| Tests | Four tests fail now and then, none caused by this change: `DashboardLiveCoordinatorTests.InjectedClockPromotesExactlyTheOneHundredTwentyNinthHintToOverflow` (a race in the test, see [Analysis 1](analysis-001.md)), `DashboardLiveCoordinatorTests.SlowOpenSpecSourceDoesNotBlockIndependentJournalRevision`, `DevInstallTests.RetireRefusesAPayloadWhoseExecutableIsRunningAndNeverStopsIt`, `c06-realtime.spec.ts:138` | `docs/follow-ups.md` |
+| Entry | The failed-start message from the Start menu entry suggests `--port`, which the entry cannot take | `docs/follow-ups.md` |
+| Limits | Known limitations noted by [Analysis 1](analysis-001.md): a repeat launch in the moment the window closes; placement not saved when the user logs off with the window open | `docs/follow-ups.md` |
 
 ## Completion
 
@@ -295,5 +302,5 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 - Acceptance: done by the PM on 2026-12-24 10:31 UTC; the user's trial passed on 2026-12-24 10:50 UTC
 - Findings: 17 verified, 3 dismissed, 1 deferred part, none open
 - Gaps not verified: see History, "QA 7, acceptance"
-- Commit: the commit after this ledger entry on the branch `open-dashboard-in-app-window`, and its CI run: not run, nothing is pushed
+- Commit: the commit after this ledger entry on the branch `open-dashboard-in-app-window`, and its CI run: `Validate` passed on `80a94c5`, merged to `main` and pushed on 2026-12-24
 - OpenSpec tasks: 19 of 19 done

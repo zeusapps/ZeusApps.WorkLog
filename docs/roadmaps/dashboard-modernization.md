@@ -84,7 +84,7 @@ These apply to every step unless a change records a justified exception.
 | 5 | [`extract-dashboard-reader`](../../openspec/changes/archive/2026-12-02-extract-dashboard-reader/proposal.md) | `withSession`, `withPreferences`, `withReviewState`, `withReader`, `withDetail`; `ReaderOverlay` and `DetailDrawer` with component-owned DOM and styles | done (2026-12-02) |
 | 5b | [`extract-dashboard-shell`](../../openspec/changes/archive/2026-12-21-extract-dashboard-shell/proposal.md) | Persistent `DashboardShell` and `DashboardCoordinator`; `App` reduced to root composition | done (2026-12-21) |
 | 6 | `route-dashboard-views` (optional) | Routed components and lazy loading in place of the `view()` switch | planned |
-| 7 | [`open-dashboard-in-app-window`](../../openspec/changes/open-dashboard-in-app-window/proposal.md) | Application window hosted by `worklog.exe`, detached default launch, repeat launch that fronts the window, Start menu entry | in progress |
+| 7 | [`open-dashboard-in-app-window`](../../openspec/changes/archive/2026-12-24-open-dashboard-in-app-window/proposal.md) | Application window hosted by `worklog.exe`, repeat launch that fronts the window, Start menu entry | done (2026-12-24) |
 | 8 | `retarget-dashboard-view-tests` (after step 7 is merged) | The root-level `app.*.spec.ts` tests move to the view, component or slice they cover; duplicate unit tests are merged or removed | planned |
 
 Step 2 takes the board as an input of `DailyView`: the board's inputs are tied to the paged timeline load, the shared journal-view job, preferences persistence and the clock arming, so it stays in `App` until then. Step 4 now owns Ongoing board data, order, repository presentation, Daily projections and the root time-boundary scheduler through `AppStore`; `DailyView` and `OngoingView` consume those selectors directly.
@@ -111,18 +111,18 @@ Visual acceptance covers the full 222-case design matrix through the verified 21
 
 Capture states use synthetic fixture data and controlled API responses. Clipboard success and failure are exercised through a synthetic Clipboard API; this does not test native browser clipboard permissions. Routed views with lazy loading (step 6) and the application window (step 7) were still planned at that time.
 
-## Step 7 outline: application window
+## Step 7: application window (done)
 
-This step changes behavior, so unlike steps 1-6 its change carries spec deltas for `work-dashboard`. The plan is in [`open-dashboard-in-app-window`](../../openspec/changes/open-dashboard-in-app-window/proposal.md). It replaces the earlier plan, an installable web app with a service worker: that app could not start the server, could show a stale interface against a newer server, and was bound to one port.
+This step changes behavior, so unlike steps 1-6 its change carries spec deltas for `work-dashboard`. The change is [`open-dashboard-in-app-window`](../../openspec/changes/archive/2026-12-24-open-dashboard-in-app-window/proposal.md). It replaces the earlier plan, an installable web app with a service worker: that app could not start the server, could show a stale interface against a newer server, and was bound to one port.
 
 - **What makes it possible:** the dashboard already has a loopback server, a lock per data directory, a signed call for a repeat launch, and a one-time connect token that becomes a cookie. A window is authorized the same way as a browser.
-- **Window:** `worklog dashboard` starts the server and shows the dashboard in its own desktop window, hosted by the existing `worklog.exe`. The command returns once the window's dashboard runs. Closing the window stops the dashboard.
+- **Window:** `worklog dashboard` starts the server and shows the dashboard in its own desktop window, hosted by the existing `worklog.exe`. The command holds the window and returns when it closes. Closing the window stops the dashboard.
 - **Repeat launch:** a second `worklog dashboard` brings the running window to the front.
 - **Browser mode:** `--no-open` keeps the foreground server without a window or browser. Both browser test suites use it and stay unchanged.
-- **Start menu:** the first launch from an installation adds a "WorkLog" entry, once.
-- **Without the web view runtime:** the command says so and opens the default browser, as before.
-- **Known limits:** Windows only. The Start menu entry shows a minimized console for a moment. A browser tab on the same dashboard loses its connection when the window closes.
-- **First task:** a trial that the window library loads from the packaged single-file executable. If it does not, the work stops for a decision on the package.
+- **Start menu:** the first launch from an installation adds a "WorkLog" entry, once. The entry is the main way to start the dashboard and shows no console.
+- **Without the web view runtime:** a launch from a terminal says so and opens the default browser, as before. A start from the entry shows a message and stops.
+- **Known limits:** Windows only. The entry relies on an undocumented option of `conhost.exe`. A browser tab on the same dashboard loses its connection when the window closes.
+- **Left for later:** see [follow-ups](../follow-ups.md).
 
 ## Step 8 outline: tests follow the parts
 
