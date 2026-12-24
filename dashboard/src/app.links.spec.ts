@@ -2,7 +2,10 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { Subject } from "rxjs";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { By } from "@angular/platform-browser";
 import { DashboardShell } from "./components/dashboard-shell";
+import { ReaderOverlay } from "./components/reader-overlay";
+import { enterAppWindow } from "./app-window.testing";
 import { seed, seedLiveSnapshot, setNow } from "./state/app-store.testing";
 import { AppStore } from "./state/app-store";
 import { LiveSyncService } from "./state/live-sync";
@@ -203,6 +206,57 @@ describe("quiet active changes", () => {
     seedLiveSnapshot(6);
     await TestBed.inject(AppStore).loadActivity();
     expect(calls).toHaveLength(2);
+    fixture.destroy();
+  });
+});
+
+describe("links in the application window", () => {
+  let leave: () => void;
+  const opened: unknown[] = [];
+  function enter() {
+    leave = enterAppWindow();
+    opened.length = 0;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((path: string, init: RequestInit) => {
+      opened.push([path, JSON.parse(init.body as string)]);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }));
+  }
+  afterEach(() => {
+    leave();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens a ticket link through the server, once, and opens no window", () => {
+    const { fixture, element } = setup();
+    enter();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    seed({ ongoing: [row("a", [linked])] });
+    fixture.detectChanges();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    element.ownerDocument.body.append(element);
+    element.querySelector<HTMLAnchorElement>(".ticket-link")!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(opened).toEqual([["/api/open-external", { url: "https://company.atlassian.net/browse/DEP-12" }]]);
+    expect(open).not.toHaveBeenCalled();
+    fixture.destroy();
+    element.remove();
+  });
+
+  it.each([true, false])("opens a reader link the right way, in the window: %s", (inWindow) => {
+    const { fixture } = setup();
+    if (inWindow) enter();
+    else leave = () => {};
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    seed({ selectedChange: change("recent"), document: { sourceId: "s", change: "recent", path: "design.md", text: "", tasks: [] } as never, headings: [] });
+    fixture.detectChanges();
+    const reader = fixture.debugElement.query(By.directive(ReaderOverlay)).componentInstance as ReaderOverlay;
+    const anchor = document.createElement("a");
+    anchor.setAttribute("href", "https://example.com/doc");
+    reader.readerClick({ target: anchor, preventDefault: vi.fn() } as unknown as MouseEvent);
+    if (inWindow) {
+      expect(opened).toEqual([["/api/open-external", { url: "https://example.com/doc" }]]);
+      expect(open).not.toHaveBeenCalled();
+    } else expect(open).toHaveBeenCalledExactlyOnceWith("https://example.com/doc", "_blank", "noopener,noreferrer");
     fixture.destroy();
   });
 });

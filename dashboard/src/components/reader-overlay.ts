@@ -12,6 +12,7 @@ import { AppStore } from "../state/app-store";
 import { LiveSyncService } from "../state/live-sync";
 import { ReaderBaselineCapture, ReaderBaselinePresentation, ReaderFocusKey, ReaderLoadCapture, ReaderLoadPresentation, ReaderPresentationBridge } from "../state/with-reader";
 import { updatedDocuments } from "../reviews";
+import { openAddress } from "../external-link";
 
 const scrollSaveDelay = 1000;
 
@@ -274,7 +275,7 @@ export class ReaderOverlay implements OnDestroy {
 
   private async followLink(target: string) {
     if (/^https?:\/\//i.test(target)) {
-      window.open(target, "_blank", "noopener,noreferrer");
+      openAddress(target).catch((error) => this.store.reportError(error));
       return;
     }
     if (/^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith("//")) {

@@ -17,6 +17,8 @@ import { editorPresets } from "../archive";
 import type { Change, Match, ReviewItem } from "../models";
 import type { ViewName } from "../state/with-view-state";
 import { AppStore } from "../state/app-store";
+import { openAddress } from "../external-link";
+import { guardLinks } from "../link-guard";
 import { LiveSyncService } from "../state/live-sync";
 import { DashboardCoordinator } from "../dashboard-coordinator";
 import { ReaderOverlay } from "./reader-overlay";
@@ -56,6 +58,9 @@ export class DashboardShell implements AfterViewInit, OnDestroy {
   readonly preferencesNotice = this.store.preferencesNotice;
   readonly copyToast = this.store.copyToast;
   readonly manualCopy = this.store.manualCopy;
+  private readonly removeLinkGuard = guardLinks(globalThis.document, (url) => {
+    openAddress(url).catch((error) => this.store.reportError(error));
+  });
   readonly liveRetrying = signal(false);
   readonly repoMenu = signal(false);
   @ViewChild(ReaderOverlay) private readerOverlay!: ReaderOverlay;
@@ -78,7 +83,10 @@ export class DashboardShell implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() { this.coordinator.presentationReady(); }
-  ngOnDestroy() { this.store.disposeSession(); }
+  ngOnDestroy() {
+    this.removeLinkGuard();
+    this.store.disposeSession();
+  }
 
   async retryStartup() { await this.coordinator.retryStartup(); }
   private keepFocusOffRetry(event: Event | undefined, target: HTMLElement | null | undefined) {

@@ -57,6 +57,7 @@ public sealed class StalenessTests
 
     [Theory]
     [InlineData("README.md")]
+    [InlineData("THIRD-PARTY-NOTICES.md")]
     [InlineData("dashboard/tsconfig.json")]
     public void ADeletedListedInputMakesACleanPackageStale(string input)
     {
@@ -106,7 +107,7 @@ public sealed class StalenessTests
             foreach (var file in new[]
             {
                 "src/WorkLog/A.cs", "src/WorkLog/B.cs", "dashboard/src/app.ts", "dashboard/package.json", "dashboard/tsconfig.json",
-                "Directory.Build.props", "README.md", "tests/T.cs"
+                "Directory.Build.props", "README.md", "THIRD-PARTY-NOTICES.md", "tests/T.cs"
             })
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path(file))!);

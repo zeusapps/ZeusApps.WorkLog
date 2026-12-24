@@ -15,7 +15,7 @@ namespace WorkLog.DevInstall;
 public static class Staleness
 {
     private static readonly string[] ExcludedDirectories = ["bin", "obj", "node_modules", "dist", ".angular", "TestResults", "test-results", "playwright-report", "out-tsc", "e2e"];
-    private static readonly string[] SourceFiles = ["Directory.Build.props", "global.json", "README.md", "docs/installation.md",
+    private static readonly string[] SourceFiles = ["Directory.Build.props", "global.json", "README.md", "docs/installation.md", "THIRD-PARTY-NOTICES.md",
         "dashboard/package.json", "dashboard/package-lock.json", "dashboard/angular.json"];
     private static readonly string[] SourceDirectories = ["src", "dashboard/src", "dashboard/scripts"];
 

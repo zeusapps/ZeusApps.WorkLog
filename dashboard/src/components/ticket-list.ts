@@ -25,7 +25,9 @@ export class TicketList {
   readonly ticketTitle = ticketTitle;
 
   /** A ticket link opens through the shared external navigation (`external-link.ts`). */
-  readonly openExternal = openExternal;
+  openExternal(event: Event, url: string) {
+    openExternal(event, url).catch((error) => this.store.reportError(error));
+  }
   copyTicket(id: string) {
     return this.store.copy(id, "Copy this ticket ID", "Ticket ID copied.");
   }

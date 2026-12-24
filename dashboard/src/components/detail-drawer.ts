@@ -20,7 +20,9 @@ export class DetailDrawer {
   @Output() readonly openChange = new EventEmitter<Change>();
   readonly branchUrl = branchUrl;
   readonly repositoryUrl = repositoryUrl;
-  readonly openExternal = openExternal;
+  openExternal(event: Event, url: string) {
+    openExternal(event, url).catch((error) => this.store.reportError(error));
+  }
   readonly elapsed = elapsed;
   readonly humanize = humanize;
 

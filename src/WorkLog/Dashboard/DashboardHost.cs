@@ -20,50 +20,109 @@ using WorkLog.Persistence;
 
 namespace WorkLog.Dashboard;
 
-internal sealed record DashboardLock(int Pid, int Port, string Instance);
+internal sealed record DashboardLock(int Pid, int Port, string Instance, bool Window = false);
 internal sealed record ObservationRequest(TimelineQuery Query, string Id, int Offset = 0, string? Day = null);
 internal sealed record LinkRequest(DocumentRequest Document, string Target);
 internal sealed record BootstrapRequest(string Token);
 internal sealed record ActivityRequest(string[]? Repositories = null);
+internal sealed record ExternalRequest(string? Url);
 
 internal static class DashboardHost
 {
-    public static async Task RunAsync(LocalSettings settings, string? repository, int port, bool noOpen, CancellationToken token)
+    private const string FrontHeader = "X-WorkLog-Front";
+
+    // A repeat launch waits this long for an instance that is still starting or stopping.
+    private static readonly TimeSpan ReuseWait = TimeSpan.FromSeconds(5);
+
+    // With a window, the address goes to it instead of the console or browser, and the server stops when it is closed.
+    // ready runs once, after the page first loaded data, and observe receives the line that records it.
+    public static async Task RunAsync(LocalSettings settings, string? repository, int port, bool noOpen, CancellationToken token,
+        DashboardEnvironment? environment = null, IWindowHost? window = null, Action<string>? observe = null, Action? ready = null)
     {
+        environment ??= new DashboardEnvironment();
         Directory.CreateDirectory(settings.DataDirectory);
         var lockPath = Path.Combine(settings.DataDirectory, "dashboard.lock");
         var authorization = new DashboardAuthorization(settings.DataDirectory);
         FileStream lease;
-        try { lease = new FileStream(lockPath + ".lease", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read); }
-        catch (IOException)
+        var deadline = environment.Time.GetUtcNow() + ReuseWait;
+        while (true)
         {
-            await ReuseAsync(lockPath, authorization, noOpen, token);
-            return;
+            try
+            {
+                lease = new FileStream(lockPath + ".lease", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+                break;
+            }
+            catch (IOException)
+            {
+                try
+                {
+                    await ReuseAsync(lockPath, authorization, noOpen, environment, token);
+                    return;
+                }
+                catch (IOException) when (!noOpen && environment.Time.GetUtcNow() < deadline)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(200), environment.Time, token);
+                }
+            }
         }
         using (lease)
         {
             var instance = Guid.NewGuid().ToString("N");
-            await using var app = Create(settings, repository, port, instance, authorization);
+            await using var app = Create(settings, repository, port, instance, authorization, bringToFront: window is null ? null : window.BringToFront,
+                openAddress: window is null ? null : environment.OpenAddress);
+            var offered = Task.CompletedTask;
             try
             {
+                if (observe is not null) Observe(app, observe, ready is null ? null : () => offered = Task.Run(ready, CancellationToken.None));
                 try { await app.StartAsync(token); }
                 catch (IOException e) { throw new IOException($"Dashboard port {port} is unavailable. Choose another with --port. No process was adopted.", e); }
                 var address = Address(app);
                 var actualPort = new Uri(address).Port;
-                AtomicFile.Write(lockPath, Json.Encode(new DashboardLock(Environment.ProcessId, actualPort, instance)));
-                OpenOrPrint(address + "/#connect=" + authorization.Bootstrap(), noOpen);
-                await app.WaitForShutdownAsync(token);
+                AtomicFile.Write(lockPath, Json.Encode(new DashboardLock(Environment.ProcessId, actualPort, instance, window is not null)));
+                if (window is null)
+                {
+                    OpenOrPrint(address + "/#connect=" + authorization.Bootstrap(), noOpen, environment);
+                    await app.WaitForShutdownAsync(token);
+                }
+                else
+                {
+                    environment.Print("The dashboard is open in its own window. Close the window to stop it.");
+                    using var stop = CancellationTokenSource.CreateLinkedTokenSource(token, app.Lifetime.ApplicationStopping);
+                    var closed = window.RunAsync(address + "/#connect=" + authorization.Bootstrap());
+                    using (stop.Token.Register(window.Close)) await closed;
+                }
             }
             finally
             {
                 await app.StopAsync(CancellationToken.None);
+                await offered;
                 try { if (File.Exists(lockPath) && Json.Decode<DashboardLock>(File.ReadAllText(lockPath)).Instance == instance) File.Delete(lockPath); }
                 catch (Exception e) when (e is IOException or JsonException) { }
             }
         }
     }
 
-    private static async Task ReuseAsync(string lockPath, DashboardAuthorization authorization, bool noOpen, CancellationToken token)
+    // Runs after the authorization check, so a logged API request is an authorized one. The first one that succeeds is logged
+    // once and runs ready: the page has loaded data.
+    private static void Observe(WebApplication app, Action<string> observe, Action? ready)
+    {
+        var loaded = 0;
+        app.Use(async (context, next) =>
+        {
+            await next(context);
+            var path = context.Request.Path.Value ?? "/";
+            var status = context.Response.StatusCode;
+            if (path.StartsWith("/api/", StringComparison.Ordinal) && path is not ("/api/bootstrap" or "/api/launch")
+                && status < 400 && Interlocked.Exchange(ref loaded, 1) == 0)
+            {
+                observe($"page loaded (first authorized request {path}): {status}");
+                ready?.Invoke();
+            }
+        });
+    }
+
+    private static async Task ReuseAsync(string lockPath, DashboardAuthorization authorization, bool noOpen,
+        DashboardEnvironment environment, CancellationToken token)
     {
         try
         {
@@ -75,10 +134,21 @@ internal static class DashboardHost
             if (health?.Instance != saved.Instance || health.Pid != saved.Pid) throw new IOException("The port does not belong to the recorded dashboard.");
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/launch");
             request.Headers.Add("X-WorkLog-Launch", authorization.Sign("launch:" + saved.Instance));
+            var front = saved.Window && !noOpen;
+            if (front)
+            {
+                environment.AllowForeground(saved.Pid);
+                request.Headers.Add(FrontHeader, "1");
+            }
             using var response = await client.SendAsync(request, token);
             response.EnsureSuccessStatusCode();
+            if (front)
+            {
+                environment.Print("Brought the running dashboard window to the front.");
+                return;
+            }
             var value = await response.Content.ReadFromJsonAsync<BootstrapRequest>(token) ?? throw new IOException("Invalid dashboard launch response.");
-            OpenOrPrint(client.BaseAddress.ToString().TrimEnd('/') + "/#connect=" + value.Token, noOpen);
+            OpenOrPrint(client.BaseAddress.ToString().TrimEnd('/') + "/#connect=" + value.Token, noOpen, environment);
         }
         catch (Exception e) when (e is IOException or HttpRequestException or JsonException or ArgumentException or InvalidOperationException)
         { throw new IOException("Cannot reuse the running dashboard. Check its process or choose another data directory. " + e.Message, e); }
@@ -87,7 +157,8 @@ internal static class DashboardHost
     internal static string Address(WebApplication app) => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
     internal static WebApplication Create(LocalSettings settings, string? repository, int port, string instance, DashboardAuthorization authorization,
-        LocalCommand? commands = null, IEditorLauncher? launcher = null, IDashboardChangeSource? changeSource = null, TimeProvider? timeProvider = null)
+        LocalCommand? commands = null, IEditorLauncher? launcher = null, IDashboardChangeSource? changeSource = null, TimeProvider? timeProvider = null,
+        Action? bringToFront = null, Action<string>? openAddress = null)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [], ApplicationName = typeof(DashboardHost).Assembly.FullName });
         builder.Logging.ClearProviders();
@@ -154,9 +225,18 @@ internal static class DashboardHost
                 await context.Response.WriteAsJsonAsync(new { error = e.Message }, context.RequestAborted);
             }
         });
-        app.MapGet("/health", (HttpContext context) => new DashboardLock(Environment.ProcessId, context.Connection.LocalPort, instance));
-        app.MapPost("/api/launch", (HttpContext context) => authorization.ValidLaunch(context.Request.Headers["X-WorkLog-Launch"], instance)
-            ? Results.Json(new BootstrapRequest(authorization.Bootstrap())) : Results.StatusCode(403));
+        app.MapGet("/health", (HttpContext context) => new DashboardLock(Environment.ProcessId, context.Connection.LocalPort, instance, bringToFront is not null));
+        app.MapPost("/api/launch", (HttpContext context) =>
+        {
+            if (!authorization.ValidLaunch(context.Request.Headers["X-WorkLog-Launch"], instance)) return Results.StatusCode(403);
+            // A front request shows the running window and issues no connect token.
+            if (bringToFront is not null && context.Request.Headers[FrontHeader] == "1")
+            {
+                bringToFront();
+                return Results.Ok();
+            }
+            return Results.Json(new BootstrapRequest(authorization.Bootstrap()));
+        });
         app.MapPost("/api/bootstrap", (BootstrapRequest request, HttpContext context) =>
         {
             if (!authorization.Exchange(request.Token)) return Results.StatusCode(401);
@@ -188,6 +268,14 @@ internal static class DashboardHost
         app.MapGet("/api/reads/summary", (CancellationToken ct) => reads.SummaryAsync(ct));
         app.MapPost("/api/activity/changes", (ActivityRequest request, CancellationToken ct) => journal.Activity(request.Repositories ?? [], ct));
         app.MapPost("/api/open", async (OpenRequest request, CancellationToken ct) => { await opener.OpenAsync(request, ct); return Results.NoContent(); });
+        // Only the application window needs this: a browser tab opens its own links.
+        app.MapPost("/api/open-external", (ExternalRequest request) =>
+        {
+            if (openAddress is null) return Results.Json(new { error = "This dashboard has no application window." }, statusCode: 403);
+            if (ExternalAddress.Accept(request.Url) is not { } address) return Results.Json(new { error = "Only http and https addresses can be opened." }, statusCode: 400);
+            openAddress(address);
+            return Results.NoContent();
+        });
         app.MapPost("/api/search", (SearchRequest request, CancellationToken ct) => documents.SearchAsync(request, ct));
         app.MapPost("/api/link", (LinkRequest request, CancellationToken ct) => documents.LinkAsync(request.Document, request.Target, ct));
         app.MapFallback("/{**path}", (HttpContext context) => Asset(context.Request.Path.Value ?? "/"));
@@ -206,12 +294,9 @@ internal static class DashboardHost
         return Results.Stream(stream, type);
     }
 
-    private static void OpenOrPrint(string url, bool noOpen)
+    private static void OpenOrPrint(string url, bool noOpen, DashboardEnvironment environment)
     {
-        Console.WriteLine(url);
-        if (noOpen) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
-        { Console.Error.WriteLine("Could not open the browser. Open the printed local URL. " + e.Message); }
+        environment.Print(url);
+        if (!noOpen) environment.OpenBrowser(url);
     }
 }

@@ -475,3 +475,36 @@ Recorded on 2026-11-12 on Windows 11, using headless Microsoft Edge and isolated
 - The e2e fixture's digests are single-text digests saved through the real save path, so those browser scenarios show them under Done and copy them inline. A further browser scenario saves a structured digest with a blocker through the real save path and checks its Done, Next and Blockers lists, the derived Blockers entry and the labelled copy. The client and Angular tests cover the same wire format `DailyService` returns.
 - Copy for daily writes a line with exactly one Done bullet as one inline line (title, status, text), whatever its source, and a line with Next or Blockers bullets or several Done bullets as labelled lists.
 - Live observation on the maintainer's installation was not performed.
+
+## Packaged window check (open-dashboard-in-app-window)
+
+This check opens a real window. It is a visible check: see "Visible checks" in `.agents/profile.md`.
+
+Run it from the repository root, after the Release build and `./scripts/package.ps1`:
+
+```powershell
+dotnet run --project tools/WorkLog.Smoke -c Release --no-build -- --window-check artifacts/releases/worklog-<version>-win-x64/worklog.exe
+```
+
+Add `--dry-run` to print the folders and the port and to start nothing.
+
+### What it does
+
+1. It copies the package to `artifacts/window-check/<id>/installation`, so the package stays unchanged.
+2. It runs the default launch of the copied top-level `worklog.exe` with a new data directory, a new repository, a free port, and `WORKLOG_START_MENU_DIR` set to a folder of the fixture.
+3. It waits until the app log records the first authorized request of the interface.
+4. It checks the Start menu entry: its place, the launcher path in its arguments and its application ID.
+5. It starts a second launch, which must bring the window to the front and exit.
+6. It closes the window. The launch must exit with code 0.
+7. It checks that every process it started has ended, that the port and the lock are free, and that the real Start menu has no new or changed WorkLog entry.
+
+It does not check what the window shows, whether the window came to the front, or the taskbar. It prints whether the window was in the foreground, for information only.
+
+### Limits and results
+
+- The whole check has a limit of 3 minutes. A job object ends every process of the check when the check ends.
+- It takes no folder or port: it always uses its own fixture and a free port that is not 47831.
+- Exit code 0: passed. 1: failed or wrong arguments. 2: not run, because the machine has no WebView2 runtime.
+- `artifacts/window-check/<id>/` holds `output.log` and `app-window.log`.
+
+In Validate, the check runs after the packaged bootstrap acceptance. When the runner has no WebView2 runtime, the run records a warning and a line in the job summary, and does not fail.

@@ -84,6 +84,13 @@ What is not supported, so add no code for it and raise no findings about it:
 - Residue patterns: lines that start with `<!-- REVIEW` in a document that is not under review, `test comment`, `foo bar`, `lorem`, `TODO remove`, and fixture text in a real document
 - Screenshots: each dashboard view or state whose look the change alters, in light and dark, from the browser tests with fixture data. Never of the user's dashboard or screen. None when the look does not change. A comparison of many states before and after is made only when the change's design asks for it.
 
+## Visible checks
+
+- Packaged window check: `dotnet run --project tools/WorkLog.Smoke -c Release --no-build -- --window-check <packaged worklog.exe>`
+  - Opens: the real WorkLog window, on a disposable data directory, for a few seconds.
+  - Applies to: changes to the window host, the launch flow, the Start menu entry, or the packaging of the window library.
+  - Needs: a packaged build (`./scripts/package.ps1`) and the Release build.
+
 ## Safety
 
 - Never use the user's real data directory (`%LOCALAPPDATA%\ZeusApps.WorkLog`, or the one `WORKLOG_DATA_DIR` points to). Always pass `--data-dir` (or set `WORKLOG_DATA_DIR`) to a disposable directory under `artifacts/` or the system temp directory.

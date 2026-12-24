@@ -40,6 +40,7 @@ public sealed class CliTests
     [InlineData("init", "--ticket-provider", "--ticket-scope")]
     [InlineData("init", "--instructions", "--no-instructions")]
     [InlineData("serve", "--repository", "--data-dir")]
+    [InlineData("dashboard", "--no-open", "--port")]
     [InlineData("update", "--check", "--status")]
     public async Task CommandHelpDescribesOnlyItsOwnOptions(string command, string firstOption, string secondOption)
     {

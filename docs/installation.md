@@ -10,7 +10,23 @@ Windows x64 is the supported release target. The packaged executable includes .N
 
 ## Dashboard operations
 
-Run `worklog dashboard` to start the local browser interface. Use `--repository PATH` to supply a checkout, `--data-dir PATH` to select the journal, `--port NUMBER` to change the default 47831, and `--no-open` to copy the printed URL into a browser yourself. Repeat launches for the same data directory reuse its running listener and honor `--no-open`. Another process occupying the port produces an error; select another port rather than sharing an unrelated listener.
+Run `worklog dashboard` to open the dashboard in its own window. The command runs until you close the window, and holds its terminal for that time; closing the window stops the dashboard. Use `--repository PATH` to supply a checkout, `--data-dir PATH` to select the journal and `--port NUMBER` to change the default 47831. Another process occupying the port produces an error; select another port rather than sharing an unrelated listener.
+
+Use `--no-open` to keep the browser way: no window and no browser is opened, the command prints the URL for you to open, and it runs until you stop it with Ctrl+C.
+
+A repeat launch for the same data directory reuses the running dashboard and exits at once. It brings an open window to the front, or opens your browser on a dashboard that runs without a window. With `--no-open` it only prints the URL.
+
+The window needs the Microsoft Edge WebView2 runtime, which current Windows includes. Without it, `worklog dashboard` says so, keeps running in the foreground and opens your default browser. The Start menu entry has no terminal, so without the runtime it only shows a message and starts nothing; install the runtime, or run `worklog dashboard --no-open` in a terminal. The window keeps its size, position and maximized state in `window-placement.json` and the web view's files in `webview/`, both in the data directory; delete them to reset. If the saved screen is no longer connected, the window opens on the primary screen. The window does not work with a data directory whose path is about 250 characters or longer; `--no-open` does. Launch failures are printed and written to `app-window.log` in the data directory.
+
+### Start menu entry
+
+The first time `worklog dashboard` opens its window from an installed version, it adds a "WorkLog" entry to your Start menu. The entry starts the dashboard with no console window and follows updates, because it goes through the installation's top-level `worklog.exe`. It is added once: if you delete it, it is not created again, and a "WorkLog" shortcut that is already there is left as it is. To have it offered again, delete `start-menu.offered` in the installation folder. `--no-open` and builds outside an installation add nothing. If the entry cannot start the dashboard, a message names the failure and the log file. When the launcher itself cannot start (for example with a damaged installation), no message appears; run `worklog dashboard` in a terminal to see the reason. The entry works from the first version that has the window: after a rollback to an older version it does nothing until a newer version is active again, while `worklog dashboard` in a terminal still works. The entry uses the default data directory and port.
+
+The entry runs `conhost.exe --headless`, a Windows option that Microsoft does not document. If a Windows version drops it, the entry stops working; `worklog dashboard` from a terminal still works.
+
+### Links in the window
+
+In the window, ticket, repository, branch and document links open in your default browser. Only `http` and `https` addresses are opened; other links do nothing, and the window always keeps showing the dashboard. Copy actions work as in a browser.
 
 The launch URL authorizes the browser automatically. Keep it private; links copied from the document reader contain no launch secret. A previously authorized browser remains authorized after restarting at the same endpoint. To revoke sessions, stop the dashboard, remove only `dashboard.secret` from the selected data directory, and relaunch. Removing `dashboard-state.json` resets repository selection, history preferences, and reading positions without changing your journal or integration configuration. `dashboard.lock` and its lease coordinate running instances; stale locks are replaced once no process holds the lease.
 
@@ -34,11 +50,11 @@ The Archive view (`/archive`) lists archived changes found in the sources of the
 
 Open in editor opens the current document at the first visible block in the reader, and the matching line for headings, search results and review comments. Presets are fixed: VS Code (`vscode://file/<path>:<line>:<column>`), Cursor (`cursor://file/<path>:<line>:<column>`) and System default app (the file path itself, opened without a position). The choice is remembered in `dashboard-state.json`. If the editor's URL handler is not registered (for example a portable install) the dashboard reports that the editor could not be opened and you can choose another preset. Archived documents can be opened as well; the action never changes a file.
 
-Security boundary: `POST /api/open` accepts only a document identity (source, change, document path), a line, and one of the preset names. The server resolves the file itself under the same containment rules as reading documents (traversal, absolute paths and links leaving the source are refused), builds the link, and launches it through the operating system. Unknown presets, unauthorized, cross-origin and unexpected-host requests are rejected without launching anything. No command line, argument, or file path from the browser is ever used.
+Security boundary: `POST /api/open` accepts only a document identity (source, change, document path), a line, and one of the preset names. The server resolves the file itself under the same containment rules as reading documents (traversal, absolute paths and links leaving the source are refused), builds the link, and launches it through the operating system. Unknown presets, unauthorized, cross-origin and unexpected-host requests are rejected without launching anything. No command line, argument, or file path from the browser is ever used. The dashboard has a second local launch operation: it opens an `http` or `https` address in the default browser, only for a dashboard that runs in the window, under the same session and origin checks as other requests.
 
 Test switch: when the environment variable `WORKLOG_DASHBOARD_TEST_LAUNCH_LOG` names a file, the dashboard appends each editor target to that file instead of launching anything. It exists for the browser acceptance suite only; leave it unset in normal use.
 
-Stop the original dashboard command with Ctrl+C when finished. Its MCP peers continue independently. Installation updates do not transfer a running dashboard into another payload; restart it to adopt the selected version. The dashboard uses separate private UI files and retains journal schema 2 and existing repository identities.
+Close the dashboard window, or stop the original command with Ctrl+C, when finished. Its MCP peers continue independently. Installation updates do not transfer a running dashboard into another payload; restart it to adopt the selected version. The dashboard uses separate private UI files and retains journal schema 2 and existing repository identities.
 
 A new review marker looks like this in the raw Markdown file:
 

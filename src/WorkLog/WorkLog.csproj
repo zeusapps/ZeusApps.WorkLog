@@ -6,6 +6,7 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <ApplicationIcon>Dashboard/worklog.ico</ApplicationIcon>
     <DashboardRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../dashboard'))</DashboardRoot>
   </PropertyGroup>
   <ItemGroup>
@@ -17,6 +18,12 @@
     <PackageReference Include="ModelContextProtocol" Version="2.2.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
     <PackageReference Include="Tomlyn" Version="0.19.0" />
+    <PackageReference Include="Photino.NET" Version="[4.0.16]" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Dashboard/worklog.ico" LogicalName="WorkLog.Dashboard.worklog.ico" />
+    <!-- Ships inside the executable, so the package keeps its files; the dashboard serves it as /third-party-notices.txt. -->
+    <EmbeddedResource Include="../../THIRD-PARTY-NOTICES.md" LogicalName="WorkLog.Dashboard.Assets.third-party-notices.txt" />
   </ItemGroup>
   <ItemGroup>
     <DashboardInput Include="$(DashboardRoot)/src/**/*;$(DashboardRoot)/package.json;$(DashboardRoot)/package-lock.json;$(DashboardRoot)/angular.json;$(DashboardRoot)/tsconfig*.json;$(DashboardRoot)/scripts/stamp.mjs" />

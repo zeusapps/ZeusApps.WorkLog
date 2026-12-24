@@ -35,6 +35,20 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           dotnet run --project tools/WorkLog.Smoke -c Release --no-build -- --updates-only "artifacts/releases/worklog-$version-win-x64/worklog.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Packaged update acceptance failed' }
+      # The window opens on the runner's desktop, so nobody sees it. Exit code 2 means the runner lacks the WebView2 runtime.
+      - name: Packaged window check
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          dotnet run --project tools/WorkLog.Smoke -c Release --no-build -- --window-check "artifacts/releases/worklog-$version-win-x64/worklog.exe"
+          if ($LASTEXITCODE -eq 2) {
+            $skipped = 'Packaged window check skipped: the runner has no Microsoft Edge WebView2 runtime.'
+            Write-Host "::warning::$skipped"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $skipped
+            exit 0
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged window check failed' }
       - name: Packaged dashboard browser acceptance
         shell: pwsh
         run: |
@@ -60,6 +74,7 @@ jobs:
             artifacts/update-smoke/**/*.log
             artifacts/update-smoke/**/evidence.json
             artifacts/launcher-smoke/**/*.json
+            artifacts/window-check/*/*.log
             dashboard/test-results/results/**
             dashboard/test-results/report.json
             dashboard/test-results/report.first.json

@@ -93,6 +93,15 @@ if (args is ["--launcher-only", var launcherExecutable, var probeExecutable])
     return;
 }
 
+// Opens a real window: only on request, never part of the default or the update run.
+if (args is ["--window-check", .. var windowArguments])
+{
+    if (!OperatingSystem.IsWindows())
+        throw new PlatformNotSupportedException("The window check requires Windows.");
+    Environment.ExitCode = await WindowCheck.RunAsync(windowArguments);
+    return;
+}
+
 if (args is ["--updates-only", var updateExecutable])
 {
     await new UpdateAcceptanceChecks(updateExecutable).RunAsync();

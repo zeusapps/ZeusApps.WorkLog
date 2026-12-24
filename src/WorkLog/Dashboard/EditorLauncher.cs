@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace WorkLog.Dashboard;
@@ -13,7 +12,7 @@ internal interface IEditorLauncher
 /// <summary>Hands the target to the operating system shell, which resolves the registered URL handler or file association.</summary>
 internal sealed class ShellEditorLauncher : IEditorLauncher
 {
-    public void Launch(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+    public void Launch(string target) => ShellOpener.Open(target);
 }
 
 /// <summary>
