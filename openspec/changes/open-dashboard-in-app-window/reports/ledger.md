@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:31
-- Stage: 5. Accept done; the change is committed on its branch. Gate B waits for the user
+- Updated (UTC): 2026-12-24 10:33
+- Stage: Gate B; the user's own trial of a development build is being prepared
 - Target: baseline `582dbbf`, final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`, committed on the branch `open-dashboard-in-app-window`
-- Waiting for the user: (1) the user's own trial of a development build, through the skill `install-dev-build`, or the choice not to try; (2) confirmation of the narrower wording of the scenario "Unsupported address" (QA-081); (3) approval of push and merge
+- Waiting for the user: (1) approval of each operation of the skill `install-dev-build`, then the outcome of the trial; (2) approval of push and merge
 - Next: after the trial, record its outcome (tasks 3.2 and 4.5); after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
 
 ## Current orchestrator
@@ -35,6 +35,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:42 | The plan revision for the shortcut route is confirmed, including the Start menu entry that relies on the undocumented `conhost.exe --headless` option | The PM writes the revision; group 2 may start |
 | 2026-12-24 08:40 | A start from the Start menu entry without the web view runtime shows a clear message and stops; no hidden server and no browser | The PM revises the spec, design, proposal and tasks (new task 2.7) and assigns it to the developer |
 | 2026-12-24 09:58 | Three answers in one: QA may open the real window on the desktop for the final review, including a ticket link in the default browser, one clipboard write and a step with the browser closed; the PM may add the design notes and the sentence on the second launch operation to the plan; the fix of ANALYSIS-001 is kept although a registered program that fails to start is no longer reported | QA 5 may run its visible checks once on the current target. The PM revises the planning files. ANALYSIS-001 keeps its fix |
+| 2026-12-24 10:33 | The user wants to try a development build, and confirms the narrower scenario "Unsupported address" (links only) | The PM narrows the scenario and starts the skill `install-dev-build`, asking before each operation. QA-081 is resolved by the plan revision |
 
 ## Runs
 
@@ -62,11 +63,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Findings
 
-Open 1 · deferred 1 · verified 16 · dismissed 3 · duplicate 0
+Open 0 · deferred 1 · verified 17 · dismissed 3 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-081 | [QA 5](qa-005.md) | 3.1, scenario "Unsupported address" | suggestion | No | open: a wording change of the scenario, waits for the user's confirmation | PM | pending |
+| QA-081 | [QA 5](qa-005.md) | 3.1, scenario "Unsupported address" | suggestion | No | verified: the scenario now covers links with other schemes only | PM | plan revision of 2026-12-24 10:33, confirmed by the user |
 | ANALYSIS-041 | [Analysis 3](analysis-003.md) | 3.1, test of ANALYSIS-021 | suggestion | No | verified | Build 8 | [QA 5](qa-005.md) |
 | ANALYSIS-021 | [Analysis 2](analysis-002.md) | 3.1; main spec `openspec-browser`, editor scenario | warning | Yes: an editor that is not installed is no longer reported | verified | Build 7 | [Analysis 3](analysis-003.md) |
 | ANALYSIS-022 | [Analysis 2](analysis-002.md) | 3.1; main spec `work-dashboard`, "Local data access boundary" | warning | Yes: the delta must modify the requirement | verified | PM, Build 7 | [QA 5](qa-005.md) |
@@ -280,7 +281,7 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 
 - Current reports: [qa-004.md](qa-004.md), [qa-005.md](qa-005.md), [qa-006.md](qa-006.md), [qa-007.md](qa-007.md), [analysis-001.md](analysis-001.md), [analysis-002.md](analysis-002.md), [analysis-003.md](analysis-003.md). QA 6 and QA 7 cover the final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`; the earlier ones cover the targets before the fixes they asked for
 - Acceptance: done by the PM on 2026-12-24 10:31 UTC; the user's trial is open
-- Findings: 16 verified, 3 dismissed, 1 deferred part, 1 open (QA-081, a wording question)
+- Findings: 17 verified, 3 dismissed, 1 deferred part, none open
 - Gaps not verified: see History, "QA 7, acceptance"
 - Commit: the commit after this ledger entry on the branch `open-dashboard-in-app-window`, and its CI run: not run, nothing is pushed
 - OpenSpec tasks: 17 of 19 done; open: 3.2 and 4.5
