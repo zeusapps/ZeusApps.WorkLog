@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:14
-- Stage: 2. Build; Build 9 runs: the fix of QA-063
-- Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` over all changed paths outside `openspec/`. The package for the window run is `artifacts/build7/final/`; the only change since is a test file
+- Updated (UTC): 2026-12-24 10:18
+- Stage: 3. Review; QA 6 rechecks QA-063 without a window
+- Target: baseline `582dbbf`, identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0` over all changed paths outside `openspec/`. Package: `artifacts/build9/final/`
 - Waiting for the user: confirmation of the narrower wording of the scenario "Unsupported address" (QA-081); asked at gate B
-- Next: check the Build 9 handoff; QA rechecks QA-063 without a window; then acceptance and gate B with the user's own trial. After this change is merged: roadmap step 8
+- Next: triage QA 6; then acceptance (task boxes, follow-ups, commit of the change on its branch) and gate B with the user's own trial, which includes the real-window check of QA-063. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -56,7 +56,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 3 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6, high | none | Recheck of ANALYSIS-021 and ANALYSIS-023 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:51 | 2026-12-24 09:52 | handed off | [analysis-003.md](analysis-003.md); `evidence/analysis-003-*` | ANALYSIS-041-060 |
 | Build 8 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for ANALYSIS-041, a test | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/4d211c8834c4` | 2026-12-24 09:52 | 2026-12-24 09:55 | handed off | handoff in History; logs in `artifacts/build8/` | none | none | none |
 | QA 5 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Final review, second part: recheck of QA-061, 062, 064, ANALYSIS-022, ANALYSIS-041 and QA-002; the visible checks of tasks 2.1, 2.7, 3.1, 3.2, 3.3, 4.2; ANALYSIS-001 with a real browser, ANALYSIS-002, QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 09:58 | 2026-12-24 10:14 | handed off | [qa-005.md](qa-005.md); `evidence/qa-005-*` | QA-081-100 |
-| Build 9 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 10:14 | | running | | none |
+| Build 9 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Fix round 1 for QA-063 | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/070b9ab6494b` | 2026-12-24 10:14 | 2026-12-24 10:18 | handed off | handoff in History; logs in `artifacts/build9/` |
+| QA 6 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Recheck of QA-063, no window | `582dbbf` + `files=54 diff=2becd8c1239e untracked=30/202053a928f0` | 2026-12-24 10:18 | | running | [qa-006.md](qa-006.md) | QA-101-120 | none |
 
 ## Findings
 
@@ -80,7 +81,7 @@ Open 2 · deferred 1 · verified 15 · dismissed 3 · duplicate 0
 | ANALYSIS-009 | [Analysis 1](analysis-001.md) | 2.3, 3.1, 3.4 | suggestion | No | verified for the fake window; the three older installation fixtures are deferred | Build 6 | [Analysis 2](analysis-002.md) |
 | QA-061 | [QA 4](qa-004.md) | 3.4, design "Migration Plan" | warning | Yes, until the limit is documented and the migration plan corrected | verified: the limit is documented and the migration plan corrected | Build 6, PM | [QA 5](qa-005.md) |
 | QA-062 | [QA 4](qa-004.md) | "Start menu entry", 2.4 | suggestion | No | verified | Build 6 | [QA 5](qa-005.md) |
-| QA-063 | [QA 4](qa-004.md), [QA 5](qa-005.md) | 2.2, "Placement restored" | warning (raised from suggestion: reproduced in the real window) | Yes: the maximized state is required behavior | fix-assigned (round 1) | Build 9 | pending |
+| QA-063 | [QA 4](qa-004.md), [QA 5](qa-005.md) | 2.2, "Placement restored" | warning (raised from suggestion: reproduced in the real window) | Yes: the maximized state is required behavior | awaiting-verification (round 1) | Build 9 | pending |
 | QA-064 | [QA 4](qa-004.md) | 4.1 | suggestion | No | verified | Build 6 | [QA 5](qa-005.md) |
 | QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | verified | Build 3 | [QA 5](qa-005.md) |
 | QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
@@ -249,6 +250,10 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 - Not run, and left for the user's own trial: the browser staying alive when no browser ran before the click (the user's browser was running, and QA did not close it); the real Start menu entry and pinning; copying a work item and a document link; a second screen. The missing-runtime message box cannot be produced on this machine.
 - QA's script cleanup stopped three `bash.exe` processes. QA reports that their command lines held the text of QA's own script. The PM tells the user.
 - Left on the user's desktop by QA: two browser tabs, and `WL-156` on the clipboard.
+### 2026-12-24 10:18 · Build 9 handed off, QA 6 assigned
+
+- Build 9: the placement tracker ignores observations of a minimized window and remembers the maximized state from the others; a window restored as maximized at start is told to the tracker directly. The PM checked: the identity matches, the build log shows no warnings, `test.log` shows 575 of 575, and the user's real Start menu has no WorkLog entry. No window was opened.
+- Not verified: the order of the window's events at minimize, restore and start in a real window. The user allowed the window for the review target of QA 5, not for this one. QA 6 rechecks by code and tests; the reproduction in the real window goes into the user's own trial.
 
 ## Follow-ups
 | ID | What | Moved to |
