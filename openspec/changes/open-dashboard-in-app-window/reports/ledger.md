@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-24 10:33
-- Stage: Gate B; the user's own trial of a development build is being prepared
+- Updated (UTC): 2026-12-24 10:35
+- Stage: Gate B; the development build 0.5.9001 is selected in the user's installation and the user is trying it
 - Target: baseline `582dbbf`, final identity `files=54 diff=2becd8c1239e untracked=30/202053a928f0`, committed on the branch `open-dashboard-in-app-window`
-- Waiting for the user: (1) approval of each operation of the skill `install-dev-build`, then the outcome of the trial; (2) approval of push and merge
+- Waiting for the user: (1) the outcome of the trial; (2) approval of push and merge; (3) whether to roll the installation back to 0.5.0 or keep the development build
 - Next: after the trial, record its outcome (tasks 3.2 and 4.5); after the approval, push, wait for the CI check `Validate`, merge to `main`, archive, write `docs/follow-ups.md`, mark roadmap step 7 done. Then roadmap step 8
 
 ## Current orchestrator
@@ -36,6 +36,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-24 08:40 | A start from the Start menu entry without the web view runtime shows a clear message and stops; no hidden server and no browser | The PM revises the spec, design, proposal and tasks (new task 2.7) and assigns it to the developer |
 | 2026-12-24 09:58 | Three answers in one: QA may open the real window on the desktop for the final review, including a ticket link in the default browser, one clipboard write and a step with the browser closed; the PM may add the design notes and the sentence on the second launch operation to the plan; the fix of ANALYSIS-001 is kept although a registered program that fails to start is no longer reported | QA 5 may run its visible checks once on the current target. The PM revises the planning files. ANALYSIS-001 keeps its fix |
 | 2026-12-24 10:33 | The user wants to try a development build, and confirms the narrower scenario "Unsupported address" (links only) | The PM narrows the scenario and starts the skill `install-dev-build`, asking before each operation. QA-081 is resolved by the plan revision |
+| 2026-12-24 10:35 | The user authorizes the switch of the installation to the development build 0.5.9001 | The PM ran the switch through the skill `install-dev-build`. Previous selection 0.5.0 is recorded for rollback |
 
 ## Runs
 
@@ -268,6 +269,10 @@ The final review ran: QA 4 and Analysis 1 to 3 without a window, QA 5 with the v
 - Not verified, for the user's trial: the browser staying alive when no browser ran before the click (ANALYSIS-001 in a real browser); the maximized state after a close while minimized, in the real window (QA-063); the real Start menu entry and pinning; a second screen. The missing-runtime message box is covered by tests only.
 - QA-081 stays open as a wording question for the user. It blocks nothing.
 - The real window check last ran in QA 5, before Build 9, which changed only the placement code.
+### 2026-12-24 10:35 · Development build installed for the user's trial
+
+- Built from commit `ed436a9` with a clean tree: `0.5.9001 dev ed436a9`. Preflight passed and changed nothing. After the user's authorization the switch selected 0.5.9001 for new processes (generation 14); no process was stopped or restarted. Operation record: `artifacts/dev-builds/operations/5716be7d4d8643d2870a5a6e4af63f2d.json`.
+- Rollback needs the user's authorization for that operation.
 
 ## Follow-ups
 | ID | What | Moved to |
