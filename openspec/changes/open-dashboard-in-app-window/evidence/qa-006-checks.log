@@ -1,0 +1,5 @@
+== build
+    0 Warning(s)
+    0 Error(s)
+== dotnet test
+Passed!  - Failed:     0, Passed:   575, Skipped:     0, Total:   575, Duration: 47 s - WorkLog.Tests.dll (net10.0)
