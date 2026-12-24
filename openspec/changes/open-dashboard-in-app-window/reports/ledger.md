@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-23 23:24
-- Stage: 2. Build; all four groups are handed off and nothing is running. The final review waits for the user
-- Target: baseline `582dbbf`, identity after group 4 `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` over the paths of the Build 4 assignment; one small addition may follow the user's answer
-- Waiting for the user: (1) what a start from the Start menu entry does when the web view runtime is missing; the PM recommends a message box and no hidden server; (2) whether QA may open the real window for the final review
-- Next: after the answers, a small developer run (the missing-runtime behavior if chosen, and a README link to the notices), then the final review by QA and the code analyzer on the stable target. After this change is merged: roadmap step 8
+- Updated (UTC): 2026-12-24 08:42
+- Stage: 2. Build; Build 5 runs (task 2.7 and the README link to the notices). The final review follows it
+- Target: baseline `582dbbf`, identity after group 4 `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` over the paths of the Build 4 assignment; Build 5 adds to it
+- Waiting for the user: whether QA may open the real window for the final review. The missing-runtime question is answered
+- Next: check the Build 5 handoff, then the final review by QA and the code analyzer on the stable target; QA's visible checks only after the user allows them. After this change is merged: roadmap step 8
 
 ## Current orchestrator
 
@@ -33,13 +33,12 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-23 22:31 | The plan for moving the dashboard tests to the parts they cover is approved, as a follow-up change that starts after this change is done. The user saw in that plan that the PM plans and builds it while the user is away, approves its plan in the user's place, changes no product code, and stops before the push | Roadmap step 8 is recorded. The change `retarget-dashboard-view-tests` starts after this change is merged; unattended work on it is allowed up to gate B |
 | 2026-12-23 22:35 | The shortcut route is chosen for design decision 2: the Start menu shortcut is the main entry, `worklog dashboard` holds the window with no detached launch, and QA may open the real window once more to try a shortcut that starts the launcher with no console, in a disposable folder | QA 3 may run its visible check once. The PM then revises the plan; QA-001 is resolved by the plan revision |
 | 2026-12-23 22:42 | The plan revision for the shortcut route is confirmed, including the Start menu entry that relies on the undocumented `conhost.exe --headless` option | The PM writes the revision; group 2 may start |
+| 2026-12-24 08:40 | A start from the Start menu entry without the web view runtime shows a clear message and stops; no hidden server and no browser | The PM revises the spec, design, proposal and tasks (new task 2.7) and assigns it to the developer |
 
 ## Runs
 
 | Run | Role | Client / model | Override reason | Scope | Base | Started (UTC) | Ended (UTC) | Outcome | Outputs | Reserved IDs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-002 | [QA 1](qa-001.md), [QA 2](qa-002.md) | 1.2, 3.1, design decision 5 | warning | Yes: outside links and blocked navigation are required behavior | awaiting-verification | Build 3 | pending |
-| QA-001 | [QA 1](qa-001.md) | 2.4, design decision 2 | critical | No longer: the user dropped the detached launch from the required behavior | dismissed | none | plan revision of 2026-12-23, recorded in History |
 | Build 1 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 1: developer part of task 1.1 | `582dbbf` | 2026-12-23 22:15 | 2026-12-23 22:20 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | QA 1 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: QA part of tasks 1.1 and 1.2, with visible checks | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:25 | 2026-12-23 22:28 | partial | [qa-001.md](qa-001.md); `evidence/qa-001-*` | QA-001-020 |
 | QA 2 | qa | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Trial: the rest of task 1.2 (`window.open`, navigation), one visible run | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:30 | 2026-12-23 22:33 | handed off | [qa-002.md](qa-002.md); `evidence/qa-002-*` | QA-021-040 |
@@ -47,6 +46,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Build 2 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 2: tasks 2.1-2.6 | `582dbbf` + `files=10 diff=588e72bad82c untracked=3/6b9174d72d9f` | 2026-12-23 22:42 | 2026-12-23 22:50 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 3 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 3: tasks 3.1-3.4, fix for QA-002 | `582dbbf` + `files=21 diff=5a3da928102b untracked=10/f7a3929f55e6` | 2026-12-23 22:50 | 2026-12-23 23:04 | handed off | handoff in History; logs in `artifacts/trial-window/` | none |
 | Build 4 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Group 4: tasks 4.1 and 4.2, and the window's application ID | `582dbbf` + `files=41 diff=bf4cb6d021fc untracked=24/610f43771e1e` | 2026-12-23 23:04 | 2026-12-23 23:24 | partial | handoff in History; logs `artifacts/trial-window/b4-*` | none |
+| Build 5 | developer | Claude Code 2.1.357 / claude-sonnet-5-6 | none | Task 2.7 and a README link to the notices | `582dbbf` + `files=52 diff=cbc2cce2c1b6 untracked=30/ab8bc954920c` | 2026-12-24 08:42 | | running | | none |
 
 ## Findings
 
@@ -153,6 +153,11 @@ The trial review QA 1 ran. The final review has not run yet.
 - Build 4, 4.1: no notices file existed. The developer added `THIRD-PARTY-NOTICES.md`, embedded in the program and served by the dashboard. A README link to it is still missing.
 - Build 4, application ID: set on the process and on the entry. Grouping and pinning in the taskbar are not verified without a real window.
 - Design decisions 7 and 8 do not mention the application ID or the notices yet; they get a line at the next revision of the design.
+### 2026-12-24 08:42 · Missing-runtime decision, plan revision, Build 5 assigned
+
+- The user chose the message for a start from the Start menu entry without the web view runtime. The PM revised the planning files: the launch-modes requirement now speaks of a launch from a terminal, the Start menu entry requirement has a new scenario, design decision 6 has the entry's behavior, and task 2.7 is new. Strict validation passes.
+- Correction: two finding rows had been copied into the Runs table by mistake. The PM removed them there; the Findings table is unchanged.
+- Build 5 assigned: task 2.7 and a README link to the notices. No window, message box or browser is opened.
 
 ## Follow-ups
 | ID | What | Moved to |
@@ -165,4 +170,4 @@ The trial review QA 1 ran. The final review has not run yet.
 - Findings: none
 - Gaps not verified: none recorded yet
 - Commit: not yet committed, and its CI run: not run
-- OpenSpec tasks: 3 of 18 done (1.1, 1.2, 1.3)
+- OpenSpec tasks: 3 of 19 done (1.1, 1.2, 1.3)

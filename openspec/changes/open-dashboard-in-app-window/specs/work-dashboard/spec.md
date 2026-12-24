@@ -32,7 +32,7 @@ The application SHALL provide `worklog dashboard` with repository, data-director
 ## ADDED Requirements
 
 ### Requirement: Dashboard launch modes
-By default `worklog dashboard` SHALL open the dashboard in its own application window and run until that window is closed; closing the window SHALL stop the dashboard, release its listener and end the command. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime the command SHALL say so and run in the foreground with the default browser.
+By default `worklog dashboard` SHALL open the dashboard in its own application window and run until that window is closed; closing the window SHALL stop the dashboard, release its listener and end the command. With --no-open the command SHALL run in the foreground without a window or browser, print its local URL, and release its listener on cancellation. Without the web view runtime a launch from a terminal SHALL say so and run in the foreground with the default browser.
 
 #### Scenario: Open in the application window
 - **WHEN** the user runs the dashboard command without --no-open and no dashboard for the data directory is running
@@ -43,7 +43,7 @@ By default `worklog dashboard` SHALL open the dashboard in its own application w
 - **THEN** its dashboard stops, its listener is released, the command that opened it exits successfully, and a later launch starts a new dashboard
 
 #### Scenario: Web view runtime missing
-- **WHEN** the user runs the dashboard command without --no-open on a computer without the web view runtime
+- **WHEN** the user runs the dashboard command from a terminal without --no-open on a computer without the web view runtime
 - **THEN** the command names the missing runtime, keeps a working foreground server, and opens the default browser or shows a copyable URL when the browser cannot be opened
 
 ### Requirement: Repeat dashboard launch
@@ -93,6 +93,10 @@ The first default launch from a versioned installation SHALL add one "WorkLog" S
 #### Scenario: Start from the entry fails
 - **WHEN** the user chooses the Start menu entry and the dashboard cannot start
 - **THEN** a message names the failure and where its log is, and no process is left running
+
+#### Scenario: Start from the entry without the web view runtime
+- **WHEN** the user chooses the Start menu entry on a computer without the web view runtime
+- **THEN** a message names the missing runtime and the command that opens the dashboard in a browser, no browser opens, and no process is left running
 
 #### Scenario: Entry survives an update
 - **WHEN** a newer version is activated and the user chooses the existing Start menu entry

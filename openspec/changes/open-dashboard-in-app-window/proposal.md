@@ -16,7 +16,7 @@ ZeusApps.Git already solves this the other way round: the program starts its loc
 - The window remembers its size, position and maximized state.
 - Links that leave the dashboard (tickets, repositories, branches) open in the default browser; the window never navigates away from the dashboard.
 - The first launch from an installation adds a "WorkLog" entry to the Start menu, once. The entry starts the dashboard with no console window. When such a start fails, a message box says why.
-- When the web view runtime that the window needs is missing, the command says so and falls back to today's behavior (foreground server and default browser).
+- When the web view runtime that the window needs is missing, the command says so and falls back to today's behavior (foreground server and default browser). A start from the Start menu entry shows a message instead, and nothing keeps running.
 - The roadmap's step 7 is rewritten to this plan. No web app manifest, service worker or "not running" screen is added.
 - Windows only, matching the current `win-x64` release. No code or package is shared with ZeusApps.Git: the few window-host files are copied and adapted.
 

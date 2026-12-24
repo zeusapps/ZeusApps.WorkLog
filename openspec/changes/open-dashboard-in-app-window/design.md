@@ -88,6 +88,8 @@ Clipboard writes work in the window: the trial confirmed `navigator.clipboard.wr
 
 Before any window-library call, the command checks for the WebView2 runtime the way the reference does (`WebViewRuntime`), because the library would otherwise try to download an installer. When it is missing, the command prints one line naming the runtime and continues as a foreground server that opens the default browser, which is today's behavior.
 
+A start from the Start menu entry (the internal hidden option of decision 2) is different, because it has no console: a foreground server there would be a hidden process that runs until the user logs off. So with the runtime missing, that start shows a message box that names the runtime and the command `worklog dashboard --no-open`, starts no server, opens no browser, and exits. The user chose this over a browser on a hidden server.
+
 ### 7. Start menu entry
 
 Created by the app mode after the window's dashboard is ready, only when the process runs from a versioned installation (detected from the installation layout the program already knows). A marker in the installation root records that it was offered, which is what keeps a deleted entry deleted. The `.lnk` is written with the reference's `WindowsShellLink` approach.
